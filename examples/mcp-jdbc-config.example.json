@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "dbnavi-postgres": {
+      "command": "C:/path/to/venv/Scripts/python.exe",
+      "args": ["-m", "dbnavi", "mcp-serve", "--engine", "jdbc", "--jdbc-jar", "C:/path/to/dbnavi/java-core/build/dbnavi-wire.jar", "--pgjdbc-jar", "C:/path/to/driver/postgresql.jar"]
+    }
+  }
+}

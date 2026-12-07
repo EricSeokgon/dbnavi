@@ -1,0 +1,47 @@
+# DBNavi (가칭)
+
+**하나의 인터페이스로 모든 데이터베이스와 AI를 연결합니다.**
+
+AI 시대의 범용 데이터베이스 인터페이스를 지향하는 오픈소스 프로젝트 초기 버전입니다. 공식 표준은 아니며, 현재 SQLite 읽기 전용 참조 구현, 공개 명세 초안, Java 21/JDBC PostgreSQL 어댑터 실험 구현을 제공합니다.
+
+## Windows에서 실행하기
+
+ZIP 압축을 풀고 PowerShell에서 `dbnavi-v020` 폴더로 이동합니다. Python 3.11 이상이 필요합니다. CLI에는 별도 라이브러리가 필요 없습니다.
+
+```powershell
+python -m dbnavi init-demo --db demo.sqlite
+python -m dbnavi call --db demo.sqlite --allow-table customers --allow-table orders --request spec/examples/list.json
+python -m dbnavi call --db demo.sqlite --allow-table customers --allow-table orders --request spec/examples/describe.json
+python -m dbnavi call --db demo.sqlite --allow-table customers --allow-table orders --request spec/examples/query.json
+python -m unittest discover -s tests -v
+```
+
+`python` 명령이 없다면 설치된 Python에 따라 `py -3`를 사용할 수 있습니다. `init-demo`는 가상의 데이터를 생성하며 기존 파일을 덮어쓰지 않습니다. JSON Schema 검증 테스트까지 실행하려면 `python -m pip install -e ".[test]"`를 추가 실행합니다.
+
+MCP 연동은 선택 기능으로 `python -m pip install -e ".[mcp]"` 실행 후 `examples/mcp-config.example.json`을 실제 절대 경로에 맞게 수정합니다. 공식 SDK v2 대상의 연동 코드이며 실제 호스트 연동 테스트는 아직 필요합니다. 상세 내용은 영어 README를 참조하십시오.
+
+## 기획 및 명세
+
+- [프로젝트 헌장](docs/CHARTER.ko.md)
+- [인터페이스 표준 초안](spec/README.md)
+- [개발 로드맵](docs/ROADMAP.ko.md)
+- [쓰기 승인 표준 초안](docs/rfcs/0002-governed-write.md)
+- [테스트 보고서](docs/TEST_REPORT.md)
+
+## 현 단계의 한계
+
+SQLite 실제 실행 및 Java 로컬 계약/SQL 정책 검증을 완료했습니다. PostgreSQL 서버 통합 테스트, 실제 MCP 호스트 연동, GUI, 내장 LLM, 쓰기 기능, 사용자 인증 및 정책/감사 고도화는 미완료입니다. 운영/개인정보 데이터에 사용하지 마십시오. 패키지 및 GitHub 공개 등록은 하지 않았습니다. 프로젝트명과 라이선스는 잠정안입니다.
+
+## M1 개발 산출물
+
+- [Java/JDBC 모듈 실행 가이드](java-core/README.md)
+- [M1 개발 및 테스트 보고서](docs/M1_REPORT.ko.md)
+- [GitHub 최초 등록 방법](docs/PUBLISH.ko.md)
+- [GitHub 초기 이슈 후보](docs/INITIAL_ISSUES.md)
+
+## v0.2.0-alpha.1 개발 프리뷰
+
+- Java JSON 실행 인터페이스, 공통 CLI의 JDBC 엔진 선택, 공통 MCP 라우팅 구현
+- [개발 결과 및 Windows 실행 가이드](docs/V020_REPORT.ko.md)
+- [RFC-0003 JSON Wire](docs/rfcs/0003-json-wire.md)
+- [Python 검증 로그](docs/python-preview-test-output.txt) / [Java 검증 로그](docs/java-preview-test-output.txt)

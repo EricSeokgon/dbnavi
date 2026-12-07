@@ -1,0 +1,30 @@
+test_capabilities (test_core.CoreTests.test_capabilities) ... ok
+test_cli_roundtrip (test_core.CoreTests.test_cli_roundtrip) ... ok
+test_cte_read (test_core.CoreTests.test_cte_read) ... ok
+test_ddl_denied (test_core.CoreTests.test_ddl_denied) ... ok
+test_demo_cannot_overwrite (test_core.CoreTests.test_demo_cannot_overwrite) ... ok
+test_describe_relationship (test_core.CoreTests.test_describe_relationship) ... ok
+test_dml_denied (test_core.CoreTests.test_dml_denied) ... ok
+test_duplicate_aliases (test_core.CoreTests.test_duplicate_aliases) ... ok
+test_invalid_limits (test_core.CoreTests.test_invalid_limits) ... ok
+test_join_bound_parameter (test_core.CoreTests.test_join_bound_parameter) ... ok
+test_list (test_core.CoreTests.test_list) ... ok
+test_method_and_version (test_core.CoreTests.test_method_and_version) ... ok
+test_multiple_statements (test_core.CoreTests.test_multiple_statements) ... ok
+test_parameter_not_sql (test_core.CoreTests.test_parameter_not_sql) ... ok
+test_pragma_attach_and_extension_denied (test_core.CoreTests.test_pragma_attach_and_extension_denied) ... ok
+test_private_data_denied (test_core.CoreTests.test_private_data_denied) ... ok
+test_private_metadata (test_core.CoreTests.test_private_metadata) ... ok
+test_result_size (test_core.CoreTests.test_result_size) ... ok
+test_row_limit (test_core.CoreTests.test_row_limit) ... ok
+test_schema_fixtures (test_core.CoreTests.test_schema_fixtures) ... ok
+test_timeout (test_core.CoreTests.test_timeout) ... ok
+test_typed_values (test_core.CoreTests.test_typed_values) ... ok
+test_unavailable_source (test_core.CoreTests.test_unavailable_source) ... ok
+test_unknown_parameter (test_core.CoreTests.test_unknown_parameter) ... ok
+test_views_excluded (test_core.CoreTests.test_views_excluded) ... ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 1.828s
+
+OK

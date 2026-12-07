@@ -1,0 +1,8 @@
+{
+  "version": "0.1.0-draft",
+  "request_id": "example-describe",
+  "method": "schema.describe",
+  "params": {
+    "name": "orders"
+  }
+}

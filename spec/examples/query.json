@@ -1,0 +1,13 @@
+{
+  "version": "0.1.0-draft",
+  "request_id": "example-query",
+  "method": "query.read",
+  "params": {
+    "sql": "SELECT c.name, SUM(o.amount) AS total FROM customers c JOIN orders o ON o.customer_id=c.id WHERE c.status=? GROUP BY c.id,c.name ORDER BY total DESC",
+    "parameters": [
+      "ACTIVE"
+    ],
+    "max_rows": 10,
+    "timeout_ms": 1500
+  }
+}

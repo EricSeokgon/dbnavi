@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "dbnavi": {
+      "command": "C:/path/to/project/.venv/Scripts/python.exe",
+      "args": [
+        "-m",
+        "dbnavi",
+        "mcp-serve",
+        "--db",
+        "C:/path/to/project/demo.sqlite",
+        "--allow-table",
+        "customers",
+        "--allow-table",
+        "orders"
+      ]
+    }
+  }
+}

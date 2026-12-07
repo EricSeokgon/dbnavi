@@ -1,0 +1,135 @@
+package io.dbnavi;
+
+import java.sql.*;
+import java.util.*;
+import java.util.concurrent.TimeUnit;
+import static io.dbnavi.ReadService.*;
+
+/** Experimental PostgreSQL adapter: trusted operator configuration, least-privilege role, restricted reads. */
+public final class PostgresAdapter implements ReadService.Adapter {
+    @FunctionalInterface public interface Connections { Connection open() throws SQLException; }
+    private final Connections connections;
+    private final String schema;
+    private final Set<String> allowed;
+    private static final Set<String> TYPES=Set.of("int2","int4","int8","bool","text","varchar","bpchar","float4","float8","bytea");
+    private record Column(String name,String type,String nativeType,boolean nullable,String description,boolean safe,int pk){}
+    public PostgresAdapter(Connections connections,String schema,Set<String> allowed){
+        this.connections=Objects.requireNonNull(connections);
+        require(RestrictedSelect.validIdentifier(schema)&&!schema.startsWith("pg_")&&!schema.equals("information_schema"),"Invalid operator schema");
+        require(allowed!=null&&!allowed.isEmpty()&&allowed.stream().allMatch(RestrictedSelect::validIdentifier),"Explicit lowercase table allowlist required");
+        this.schema=schema;this.allowed=Set.copyOf(allowed);
+    }
+    public static PostgresAdapter fromEnvironment(){
+        String url=System.getenv("DBNAVI_JDBC_URL"),user=System.getenv("DBNAVI_DB_USER"),password=System.getenv("DBNAVI_DB_PASSWORD"),schema=System.getenv("DBNAVI_DB_SCHEMA"),tables=System.getenv("DBNAVI_ALLOWED_TABLES");
+        require(url!=null&&url.startsWith("jdbc:postgresql:")&&user!=null&&!user.isBlank()&&password!=null&&tables!=null,"Missing operator database configuration");
+        require(url.matches("jdbc:postgresql://(?:localhost|127\\.0\\.0\\.1):[0-9]{1,5}/[a-zA-Z0-9_]+"),"This demo accepts only a loopback PostgreSQL JDBC URL");
+        Properties p=new Properties();p.setProperty("user",user);p.setProperty("password",password);p.setProperty("connectTimeout","5");p.setProperty("socketTimeout","6");p.setProperty("readOnlyMode","transaction");p.setProperty("preferQueryMode","extended");
+        // Local disposable demo only. For remote deployment require TLS verification and review credentials/network policy.
+        return new PostgresAdapter(()->DriverManager.getConnection(url,p),schema==null?"dbnavi_demo":schema,new HashSet<>(Arrays.stream(tables.split(",",-1)).map(String::strip).toList()));
+    }
+    private Connection open(int timeout) throws SQLException {
+        Connection c=connections.open();
+        try {
+            c.setReadOnly(true);c.setAutoCommit(false);
+            try(Statement s=c.createStatement()){
+                s.execute("SET TRANSACTION READ ONLY");
+                s.execute("SET LOCAL search_path = pg_catalog");
+                s.execute("SET LOCAL statement_timeout = "+timeout);
+                s.execute("SET LOCAL lock_timeout = "+timeout);
+            }
+            try(Statement s=c.createStatement();ResultSet r=s.executeQuery("SHOW transaction_read_only")){
+                if(!r.next()||!"on".equals(r.getString(1)))throw fail("SQL_DENIED","Database did not confirm read-only transaction");
+            }
+            return c;
+        }catch(SQLException|RuntimeException e){try{c.close();}catch(SQLException ignored){}throw e;}
+    }
+    public Map<String,Object> capabilities(){return obj("source_id","local","dialect","postgresql","operations",List.of("capabilities.get","schema.list","schema.describe","query.read"),"read_only",true,"write_supported",false,"limits",obj("max_rows",MAX_ROWS,"max_timeout_ms",MAX_TIMEOUT_MS,"max_result_bytes",MAX_RESULT_BYTES,"max_sql_bytes",MAX_SQL_BYTES),"features",obj("parameter_binding",true,"relationships",false,"transactions_write",false,"column_policy",false,"semantic_metadata",false,"restricted_select",true));}
+    private Map<String,Object> object(Connection c,String name)throws SQLException{return obj("catalog",c.getCatalog(),"schema",schema,"name",name,"kind","table");}
+    private static final String TABLES="SELECT c.relname FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=? AND c.relkind='r' AND NOT c.relispartition AND pg_catalog.has_table_privilege(c.oid,'SELECT') ORDER BY c.relname";
+    private List<String> names(Connection c)throws SQLException{
+        List<String> result=new ArrayList<>();
+        try(PreparedStatement s=c.prepareStatement(TABLES)){s.setString(1,schema);try(ResultSet r=s.executeQuery()){while(r.next()){String name=r.getString(1);if(allowed.contains(name))result.add(name);}}}
+        return result;
+    }
+    public Map<String,Object> listObjects()throws SQLException{
+        try(Connection c=open(1500)){var objects=new ArrayList<Map<String,Object>>();for(String n:names(c))objects.add(object(c,n));return obj("source_id","local","objects",objects);}
+    }
+    private static final String COLS="""
+        SELECT a.attname,t.typname,pg_catalog.format_type(a.atttypid,a.atttypmod),a.attnotnull,
+               pg_catalog.col_description(c.oid,a.attnum),tn.nspname,
+               COALESCE((SELECT k.pos FROM pg_catalog.pg_index i
+                 CROSS JOIN LATERAL pg_catalog.unnest(i.indkey::smallint[]) WITH ORDINALITY AS k(attnum,pos)
+                 WHERE i.indrelid=c.oid AND i.indisprimary AND k.attnum=a.attnum AND k.pos<=i.indnkeyatts),0)
+          FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+          JOIN pg_catalog.pg_attribute a ON a.attrelid=c.oid
+          JOIN pg_catalog.pg_type t ON t.oid=a.atttypid JOIN pg_catalog.pg_namespace tn ON tn.oid=t.typnamespace
+         WHERE n.nspname=? AND c.relname=? AND c.relkind='r' AND NOT c.relispartition
+           AND a.attnum>0 AND NOT a.attisdropped
+         ORDER BY a.attnum
+        """;
+    private List<Column> columns(Connection c,String name)throws SQLException{
+        if(!allowed.contains(name)||!names(c).contains(name))throw fail("OBJECT_NOT_FOUND","Object not found or not allowed");
+        // Lock trusted ordinary table against concurrent DROP/ALTER/rename until transaction ends.
+        // LOCK in ACCESS SHARE is permitted in a PostgreSQL read-only transaction.
+        try(Statement s=c.createStatement()){s.execute("LOCK TABLE ONLY "+RestrictedSelect.quote(schema)+"."+RestrictedSelect.quote(name)+" IN ACCESS SHARE MODE");}
+        // Recheck relation kind and privilege after acquiring lock.
+        if(!names(c).contains(name))throw fail("OBJECT_NOT_FOUND","Object not found or not allowed");
+        List<Column> cols=new ArrayList<>();
+        try(PreparedStatement s=c.prepareStatement(COLS)){s.setString(1,schema);s.setString(2,name);try(ResultSet r=s.executeQuery()){while(r.next()){
+            String type=r.getString(2);cols.add(new Column(r.getString(1),type,r.getString(3),!r.getBoolean(4),r.getString(5),"pg_catalog".equals(r.getString(6))&&TYPES.contains(type),r.getInt(7)));
+        }}}
+        return cols;
+    }
+    public Map<String,Object> describe(String name)throws SQLException{
+        try(Connection c=open(1500)){
+            var result=new ArrayList<Map<String,Object>>();for(Column x:columns(c,name))result.add(obj("name",x.name(),"native_type",x.nativeType(),"nullable",x.nullable(),"primary_key_position",x.pk(),"description",x.description()));
+            String description=null;
+            try(PreparedStatement s=c.prepareStatement("SELECT pg_catalog.obj_description(c.oid,'pg_class') FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=? AND c.relname=?")){s.setString(1,schema);s.setString(2,name);try(ResultSet r=s.executeQuery()){if(r.next())description=r.getString(1);}}
+            return obj("source_id","local","object",object(c,name),"columns",result,"foreign_keys",List.of(),"description",description);
+        }
+    }
+    private static Object encode(Object v){
+        if(v==null||v instanceof String||v instanceof Boolean||v instanceof Integer||v instanceof Short)return v;
+        if(v instanceof Long l)return l>9007199254740991L||l< -9007199254740991L?obj("type","int64","value",l.toString()):l;
+        if(v instanceof Double||v instanceof Float){double d=((Number)v).doubleValue();if(Double.isNaN(d))throw fail("QUERY_FAILED","Unsupported non-finite value");return Double.isFinite(d)?d:obj("type","float64","value",d>0?"inf":"-inf");}
+        if(v instanceof byte[] b)return obj("type","binary","encoding","base64","value",Base64.getEncoder().encodeToString(b));
+        throw fail("QUERY_FAILED","Database value type is not supported by this profile");
+    }
+    private static void deadline(long deadline){if(System.nanoTime()>=deadline)throw fail("QUERY_TIMEOUT","Query exceeded time budget");}
+    public Map<String,Object> query(String sql,List<?> parameters,int maxRows,int timeoutMs)throws SQLException{
+        require(maxRows>=1&&maxRows<=MAX_ROWS&&timeoutMs>=1&&timeoutMs<=MAX_TIMEOUT_MS,"Invalid read bounds");
+        RestrictedSelect.Plan plan=RestrictedSelect.parse(sql,allowed,parameters.size());
+        long start=System.nanoTime(),end=start+TimeUnit.MILLISECONDS.toNanos(timeoutMs);
+        try(Connection c=open(timeoutMs)){
+            var cols=columns(c,plan.table());var byName=new LinkedHashMap<String,Column>();for(var x:cols)byName.put(x.name(),x);
+            var selected=new ArrayList<String>();if(!plan.count()){selected.addAll(plan.projection().isEmpty()?byName.keySet():plan.projection());}
+            for(var f:plan.filters())selected.add(f.column());if(plan.order()!=null)selected.add(plan.order());
+            for(String n:selected)if(!byName.containsKey(n)||!byName.get(n).safe())throw RestrictedSelect.denied();
+            String compiled=plan.compile(schema,byName.keySet());
+            deadline(end);
+            long remaining=Math.max(1,TimeUnit.NANOSECONDS.toMillis(end-System.nanoTime()));
+            try(Statement s=c.createStatement()){s.execute("SET LOCAL statement_timeout = "+remaining);}
+            try(PreparedStatement s=c.prepareStatement(compiled)){
+                s.setQueryTimeout((int)Math.max(1,(remaining+999)/1000));s.setFetchSize(Math.min(100,maxRows+1));
+                // Explicit parameter types; no arbitrary JDBC object or type name supplied by agent.
+                for(int i=0;i<parameters.size();i++)s.setObject(i+1,parameters.get(i));s.setInt(parameters.size()+1,maxRows+1);
+                try(ResultSet r=s.executeQuery()){
+                    var metadata=r.getMetaData();var outputCols=new ArrayList<Map<String,Object>>();var rows=new ArrayList<List<Object>>();
+                    for(int j=1;j<=metadata.getColumnCount();j++)outputCols.add(obj("name",metadata.getColumnLabel(j)));
+                    long size=JsonSize.upper(outputCols)+2;if(size>MAX_RESULT_BYTES)throw fail("RESULT_LIMIT","Result metadata exceeds size limit");boolean truncated=false;
+                    while(r.next()){
+                        deadline(end);if(rows.size()>=maxRows){truncated=true;break;}
+                        var row=new ArrayList<Object>();for(int j=1;j<=metadata.getColumnCount();j++)row.add(encode(r.getObject(j)));
+                        long n=JsonSize.upper(row)+2;if(size+n>MAX_RESULT_BYTES){truncated=true;break;}rows.add(row);size+=n;
+                    }
+                    deadline(end);return obj("source_id","local","dialect","postgresql","columns",outputCols,"rows",rows,"row_count",rows.size(),"truncated",truncated,"elapsed_ms",TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-start));
+                }
+            }
+        }catch(SQLException e){
+            String state=e.getSQLState();if("57014".equals(state)||"55P03".equals(state)||System.nanoTime()>=end)throw fail("QUERY_TIMEOUT","Query exceeded time budget");
+            if("42501".equals(state)||"25006".equals(state))throw fail("SQL_DENIED","Database permission or read-only policy denied operation");
+            if(state!=null&&state.startsWith("08"))throw fail("SOURCE_UNAVAILABLE","Configured source could not be accessed");
+            throw fail("QUERY_FAILED","Read query failed; check SQL and parameter types");
+        }
+    }
+}

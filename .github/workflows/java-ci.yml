@@ -1,0 +1,47 @@
+name: Java Core and PostgreSQL integration
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  jdbc:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: dbnavi_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_disposable_admin_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d dbnavi_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DBNAVI_JDBC_URL: jdbc:postgresql://127.0.0.1:5432/dbnavi_test
+      DBNAVI_DB_USER: dbnavi_reader
+      DBNAVI_DB_PASSWORD: ci_disposable_reader_password
+      DBNAVI_DB_SCHEMA: dbnavi_demo
+      DBNAVI_ALLOWED_TABLES: customers,orders
+      PGJDBC_JAR: /usr/share/java/postgresql.jar
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: sudo apt-get update && sudo apt-get install -y libpostgresql-jdbc-java postgresql-client
+      - name: Provision disposable test database
+        env:
+          PGPASSWORD: ci_disposable_admin_password
+        run: psql -h 127.0.0.1 -U postgres -d dbnavi_test -v demo_password="$DBNAVI_DB_PASSWORD" -f java-core/sql/demo.sql
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e '.[test,mcp]'
+      - run: bash java-core/build.sh --integration
+      - run: bash java-core/build-wire.sh
+      - name: Cross-runtime JSON and CLI conformance
+        run: python -m unittest discover -s tests -v
+      - name: Live JDBC and official SDK MCP smoke tests
+        run: python -m scripts.verify_live --postgres

@@ -1,0 +1,30 @@
+{
+  "version": "0.1.0-draft",
+  "request_id": "example-query",
+  "ok": true,
+  "result": {
+    "source_id": "local",
+    "dialect": "sqlite",
+    "columns": [
+      {
+        "name": "name"
+      },
+      {
+        "name": "total"
+      }
+    ],
+    "rows": [
+      [
+        "Demo A",
+        20000
+      ],
+      [
+        "Demo B",
+        15000
+      ]
+    ],
+    "row_count": 2,
+    "truncated": false,
+    "elapsed_ms": 1
+  }
+}

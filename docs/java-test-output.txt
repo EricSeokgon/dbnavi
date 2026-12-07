@@ -1,0 +1,39 @@
+PASS compiled bounded SELECT
+PASS wildcard preserves column order
+PASS qualified count
+PASS rejects UPDATE customers SET name = ?
+PASS rejects DELETE FROM customers
+PASS rejects INSERT INTO customers VALUES (?)
+PASS rejects DROP TABLE customers
+PASS rejects SELECT * FROM hidden
+PASS rejects SELECT * FROM customers; DELETE FROM customers
+PASS rejects SELECT pg_sleep(2) FROM customers
+PASS rejects SELECT * FROM customers FOR UPDATE
+PASS rejects SELECT * FROM customers -- comment
+PASS rejects SELECT * FROM customers WHERE id = 2
+PASS rejects SELECT * FROM customers WHERE id = ? OR id = ?
+PASS rejects SELECT * FROM customers UNION SELECT * FROM hidden
+PASS rejects SELECT * FROM customers JOIN hidden ON customers.id=hidden.id
+PASS rejects WITH a AS (DELETE FROM customers RETURNING *) SELECT * FROM a
+PASS rejects SELECT * FROM pg_catalog.pg_user
+PASS rejects SELECT * FROM customers /*x*/
+PASS rejects SELECT * FROM customers WHERE name = ?;
+PASS rejects SELECT * FROM customers LIMIT 2
+PASS rejects SELECT * INTO other FROM customers
+PASS rejects SELECT id FROM customers WHERE id = ?
+PASS unknown column denied
+PASS capabilities envelope
+PASS list envelope
+PASS adapter failure mapping
+PASS default bounds
+PASS max rows limit
+PASS timeout limit
+PASS non-scalar parameter denied
+PASS NaN parameter denied
+PASS agent cannot configure DSN
+PASS write unavailable
+PASS database exception redacted
+PASS wrong version
+PASS null request
+PASS JSON bound covers escaped unicode
+Java local assertions passed: 38

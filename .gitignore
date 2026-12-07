@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+*.sqlite
+*.sqlite3
+*.db
+*.egg-info/
+.env
+.env.*
+dist/
+build/
+
+*.class
+java-core/out/

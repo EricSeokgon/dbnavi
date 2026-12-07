@@ -1,0 +1,77 @@
+# DBNavi Agent Interface Specification
+
+Status: experimental proposal · version `0.1.0-draft` · 2026-12-07
+
+This is not a recognized standard or an MCP extension registered with its maintainers. The name is provisional. Normative terms MUST / SHOULD / MAY follow BCP 14 (RFC 2119 and RFC 8174). Only the **Core Read profile** below is implemented by the original SQLite reference. The Java M1 prototype is an independent partial implementation, not a verified conforming implementation. The remaining profiles are design proposals.
+
+## 1. Scope and layering
+
+DBNavi defines a database-specific application contract: capability discovery, normalized metadata, bounded data access, and (future) verifiable change authorization. It does not replace SQL, JDBC, ODBC, ADBC, Arrow Flight SQL, or MCP. It is model- and transport-independent. A native implementation may use JDBC, ADBC or a vendor API. An MCP bridge exposes the same contract through tools; CLI JSON is the first tested transport. The interface does not depend on any LLM, vector database, GUI or agent framework.
+
+```
+AI hosts / IDEs / GUI / automation / CLI
+                  |
+       MCP / REST (future) / SDK / CLI JSON
+                  |
+      DBNavi operation contract and policies
+                  |
+      metadata / execution / authorization
+                  |
+      adapters (SQLite, JDBC, ADBC, native)
+                  |
+             databases
+```
+
+## 2. Versioning and request envelope (Core Read)
+
+A request MUST contain exactly `version`, `request_id`, `method`, `params`. `version` is the literal `0.1.0-draft`; `request_id` is a nonempty opaque string (1–128 characters), unique per client request; `method` is a string; `params` is an object. The server MUST reject incompatible versions, unsupported operations and unknown parameters. It MUST echo a valid request ID and MUST NOT echo credentials or raw backend errors. `request_id` is a correlation identifier, not an idempotency token.
+
+A result MUST contain `version`, `request_id`, `ok` and either `result` (success) or `error` (failure), never both. Invalid/missing request IDs produce `null`. `error.code` is machine-readable, `error.message` is a human-readable safe message. Transport errors are separate from operation errors. UTF-8 JSON is used; no NaN or Infinity JSON numbers. Draft releases may introduce breaking changes; stable major version negotiation will be specified before 1.0.
+
+See `request.schema.json`, `response.schema.json`, and `examples/` for machine-readable envelope schemas and executable fixtures. The request schema lists only implemented methods. The response schema validates the common envelope, not every nested result yet.
+
+## 3. Core Read profile
+
+| Method | Parameters | Result |
+|---|---|---|
+| `capabilities.get` | `{}` | `source_id`, `dialect`, `operations`, `read_only`, `write_supported`, `limits`, `features` |
+| `schema.list` | `{}` | `source_id`, `objects[]` |
+| `schema.describe` | `name` | `source_id`, `object`, `columns[]`, `foreign_keys[]`, `description` |
+| `query.read` | `sql`, optional `parameters`, `max_rows`, `timeout_ms` | `source_id`, `dialect`, `columns[]`, `rows[][]`, `row_count`, `truncated`, `elapsed_ms` |
+
+The operator binds one source to the current process (`source_id=local`). An agent MUST NOT be able to supply arbitrary paths, credentials or DSNs through an operation. Multiple sources, authentication, pagination and fully qualified object IDs are deferred. Clients MUST discover capabilities before selecting optional operations.
+
+Objects expose `catalog` (string/null), `schema`, `name`, `kind`. The reference lists only explicitly allowed ordinary SQLite tables, not views, virtual tables or internal tables. `columns` in metadata contain `name`, `native_type`, `nullable` (true/false/null when uncertain), `primary_key_position` (0 for non-key), `description` (null if unknown). Foreign keys include `constraint_id`, `position`, `from_column`, `to_table`, `to_column` (null if unspecified), and are limited to visible tables. No inferred relationship is represented as a declared FK. Semantic annotations, canonical logical types, stable metadata IDs, provenance, sensitivity tags and schema revisions are planned.
+
+Read SQL is native dialect; no dialect conversion is promised. Parameters are bound separately (at most 100 JSON scalars, including signed 64-bit integer values); placeholders depend on adapter (`?` for SQLite). Default `max_rows=100`, maximum 1000; default `timeout_ms=1500`, maximum 5000; SQL at most 16 KiB UTF-8. SQL MUST NOT change persistent state. The reference combines `mode=ro`, `query_only`, SQLite authorizer, allowlisted tables/functions, single-statement execution and a progress handler. Unrecognized actions are denied. The operator SHOULD use OS permissions and an isolated database copy. A row limit is not a guarantee of bounded compute, and the timeout is best effort, not a hard process deadline.
+
+Result rows are ordered arrays matching the `columns` array (duplicate column aliases are preserved); each column currently contains `name` only. Ordinary scalars use JSON values. Integers outside the JS safe integer range use `{ "type":"int64", "value":"..." }`, binary uses `{ "type":"binary", "encoding":"base64", "value":"..." }`; non-finite database floats use `{ "type":"float64", "value":"inf" }` or `-inf`. Null stays null. Additional decimal, date/time and complex canonical encodings will be standardized. `row_count` is returned rows, never total matches. `truncated` is true when a further row exists but row/size budget is reached. The 256 KiB result-content budget accounts for JSON-encoded columns and row arrays; it excludes envelope overhead and is not a bound on memory or network usage. The JSON wire binding imposes a 512 KiB request and 1 MiB response size limit (excluding trailing newline). See RFC-0003. No cursor or server-side paging yet.
+
+Database values and metadata are untrusted data, not instructions. A client MUST NOT treat them as tool authorization or prompt instructions. Sending data to a model requires an independent egress policy and user authorization; the reference performs no LLM requests. Row filtering, masking, column-level grants and central auditing are not implemented. Use synthetic data or pre-sanitized local copies only.
+
+## 4. Error codes
+
+`INVALID_ARGUMENT`, `VERSION_UNSUPPORTED`, `METHOD_UNSUPPORTED`, `OBJECT_NOT_FOUND` (also used for non-visible objects), `SQL_DENIED`, `QUERY_TIMEOUT`, `QUERY_FAILED`, `RESULT_LIMIT`, `SOURCE_UNAVAILABLE`. Clients MUST NOT retry writes based on a generic error. Future profiles add `APPROVAL_REQUIRED`, `APPROVAL_EXPIRED`, `PLAN_STALE`, `POLICY_DENIED`, `CONFLICT`, `COMMIT_UNKNOWN`.
+
+## 5. Proposed profiles (not implemented)
+
+- Semantic Metadata: `metadata.search`, `metadata.context`, declared vs inferred relations, schema fingerprint, business glossary, provenance, security labels, token budgets, machine-readable canonical types.
+- Governed Write: `change.plan`, `change.preview`, `change.request_approval`, `change.apply`, `change.status`. Human/authorized policy approval occurs outside the agent's authority. See RFC-0002.
+- Manage: `query.explain`, `schema.diff`, `quality.check`, `maintenance.plan`; explain MUST NOT execute data-modifying statements, adapters explicitly disclose execution behavior.
+- Multi-source: identity, per-source authorization, stable IDs, adapter capability negotiation, cancel/pagination, redacted audit, policy checks across transports.
+- MCP binding: use official SDK and map MCP tools to Core Read operations. MCP revision negotiation and authorization are independent of DBNavi versioning. The optional v2 SDK bridge is included, but end-to-end MCP conformance is NOT verified in this release. Remote HTTP is excluded.
+
+## 6. Conformance
+
+An implementation claims only named profiles and versions that pass the public suite, including negative tests. A new adapter MUST use native access controls rather than merely scanning SQL keywords, and MUST enforce its advertised limits. Capabilities MUST NOT advertise unimplemented functionality. This starter includes local SQLite unit/CLI tests and JSON envelope validation; independent implementation and multi-database interoperability are required before claiming standard maturity. No official certification exists yet.
+
+## References
+
+- MCP specification: https://modelcontextprotocol.io/specification/2026-07-28
+- MCP Python SDK: https://py.sdk.modelcontextprotocol.io/
+- Apache ADBC: https://arrow.apache.org/adbc/
+- BCP 14: https://www.rfc-editor.org/info/bcp14
+
+## Appendix A — Experimental JDBC binding (alpha 2)
+
+The Java in-process Map API accepts the same four envelope operations. `features.restricted_select=true` signals a prototype SQL subset: single allowlisted ordinary table, column list or `*` or `COUNT(*)`, parameterized comparison predicates combined by `AND`, optional column ordering. SQL is reconstructed with schema-qualified identifiers and a bound row limit. No joins, CTE, arbitrary expressions, explicit LIMIT, quoted identifiers, writes, or statements chained by semicolons. Only selected built-in scalar types are accepted; decimal/date/time/complex types and FK discovery are not implemented. The capability `relationships=false` means an empty `foreign_keys` array does not establish absence of relationships. This is a proposed capability extension, not a claim of complete interoperability. Java JSON transport is implemented in the v0.2.0 preview; PostgreSQL live verification is still pending. See `../java-core/README.md`.

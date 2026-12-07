@@ -1,0 +1,6 @@
+{
+  "version": "0.1.0-draft",
+  "request_id": "example-capabilities",
+  "method": "capabilities.get",
+  "params": {}
+}
