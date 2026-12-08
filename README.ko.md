@@ -2,6 +2,14 @@
 
 **하나의 인터페이스로 모든 데이터베이스와 AI를 연결합니다.**
 
+[![Source version](https://img.shields.io/badge/source-v0.3.0--alpha.1-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+
+**Source version: `v0.3.0-alpha.1`** · **Specification: `0.1.0-draft`**
+
+현재 브랜치: `develop` 소스 버전 (GitHub 정식 릴리스와 별도)
+
+[기본 브랜치 버전](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [변경 이력](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [버전 정책](docs/VERSIONING.md)
+
 AI 시대의 범용 데이터베이스 인터페이스를 지향하는 오픈소스 프로젝트 초기 버전입니다. 공식 표준은 아니며, 현재 SQLite 읽기 전용 참조 구현, 공개 명세 초안, Java 21/JDBC PostgreSQL 어댑터 실험 구현을 제공합니다.
 
 ## Windows에서 실행하기
@@ -9,6 +17,7 @@ AI 시대의 범용 데이터베이스 인터페이스를 지향하는 오픈소
 저장소를 복제하거나 ZIP을 압축 해제한 후 PowerShell에서 프로젝트 루트로 이동합니다. Python 3.11 이상이 필요합니다. CLI에는 별도 라이브러리가 필요 없습니다.
 
 ```powershell
+python -m dbnavi --version
 python -m dbnavi init-demo --db demo.sqlite
 python -m dbnavi call --db demo.sqlite --allow-table customers --allow-table orders --request spec/examples/list.json
 python -m dbnavi call --db demo.sqlite --allow-table customers --allow-table orders --request spec/examples/describe.json
