@@ -21,6 +21,9 @@ def verify_jdbc(driver):
     assert call('capabilities.get',{})['dialect']=='postgresql'
     assert {x['name'] for x in call('schema.list',{})['objects']}=={'customers','orders'}
     assert call('schema.describe',{'name':'customers'})['columns'][0]['primary_key_position']==1
+    fk=call('schema.describe',{'name':'orders'})['foreign_keys']
+    assert len(fk)==1 and fk[0]['from_column']=='customer_id' and fk[0]['to_table']=='customers' and fk[0]['to_column']=='id' and fk[0]['position']==0
+    print('PASS PostgreSQL declared FK through Java JSON wire')
     rows=call('query.read',{'sql':'SELECT id, name FROM customers WHERE id >= ? ORDER BY id','parameters':[1],'max_rows':1})
     assert rows['rows']==[[1,'Demo A']] and rows['truncated']
     assert call('query.read',{'sql':'SELECT amount FROM orders WHERE id = ?','parameters':[3]})['rows']==[[{'type':'int64','value':'9007199254740993'}]]
@@ -71,7 +74,11 @@ async def verify_mcp(driver=None, context=False):
                 assert ctx['ok'] and ctx['result']['object_id'][-1]=='orders'
                 ctx_schema=json.loads((ROOT/'spec/extensions/metadata-context/result.schema.json').read_text())
                 jsonschema.validate(ctx['result'],ctx_schema)
-                assert ctx['result']['relationship_coverage']==('unsupported' if driver else 'visible_declared_only')
+                assert ctx['result']['relationship_coverage']=='visible_declared_only'
+                edges=ctx['result']['relationships']
+                assert len(edges)==1 and edges[0]['from_column_id'][-1]=='customer_id'
+                assert edges[0]['to_object_id'][-1]=='customers' and edges[0]['to_column']=='id'
+                assert edges[0]['position']==0 and edges[0]['provenance']=='declared_foreign_key'
                 denied=await call('db_metadata_context',{'name':'private_notes'})
                 assert not denied['ok'] and denied['error']['code']=='OBJECT_NOT_FOUND'
                 print('PASS optional MCP metadata context ('+('jdbc' if driver else 'sqlite')+')')

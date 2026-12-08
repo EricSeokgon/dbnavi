@@ -2,9 +2,9 @@
 
 **하나의 인터페이스로 모든 데이터베이스와 AI를 연결합니다.**
 
-[![Source version](https://img.shields.io/badge/source-v0.3.0--alpha.1-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.3.0--alpha.2-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.3.0-alpha.1`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.3.0-alpha.2`** · **Specification: `0.1.0-draft`**
 
 현재 체크아웃의 소스 버전 (GitHub 정식 릴리스와 별도)
 
@@ -60,6 +60,9 @@ SQLite 실제 실행 및 Java 로컬 계약/SQL 정책 검증을 완료했습니
 ```powershell
 python -m dbnavi call --db demo.sqlite --allow-table customers --allow-table orders --source-key 47a0a450-5e83-4f93-961d-0754f72b7bad --request spec/extensions/metadata-context/request.example.json
 ```
-객체 ID, 원본 타입, 타입 힌트, PK 및 허용된 SQLite FK 관계를 제공합니다. 데이터 값 조회나 민감정보 추론을 수행하지 않습니다. PostgreSQL FK, 정확한 decimal/시간 값 인코딩 및 업무 용어 사전은 후속 개발 대상입니다.
+객체 ID, 원본 타입, 타입 힌트, PK 및 허용된 SQLite 및 PostgreSQL FK 관계를 제공합니다. 데이터 값 조회나 민감정보 추론을 수행하지 않습니다. 스키마 간 FK, 정확한 decimal/시간 값 인코딩 및 업무 용어 사전은 후속 개발 대상입니다.
 - [RFC-0004 범용 타입 및 객체 ID](docs/rfcs/0004-canonical-types.md)
 - [RFC-0005 메타데이터 컨텍스트](docs/rfcs/0005-semantic-metadata.md)
+
+### v0.3.0-alpha.2 개발 변경사항
+PostgreSQL의 선언된 FK와 복합키 컬럼 순서를 제공하고, 권한이 없거나 허용 목록에 없는 대상 및 다른 스키마 관계는 숨깁니다. 빈 FK 목록은 모든 관계의 부재를 의미하지 않습니다. 신규 통합 검증은 CI에서 수행합니다.
