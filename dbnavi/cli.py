@@ -13,6 +13,7 @@ from .glossary import Glossary, GlossaryService
 from .agent import QueryAgent, review_execute
 from .llm import LocalChatModel, DEFAULT_ENDPOINT
 from .audit import AuditStore, AuditedService, init_audit
+from .change_plan import ChangePolicy, ChangePlanService
 from .diagnostics import classify_error, analyze_explain, history_stats, repair_once
 from .wire import JdbcService, decode, encode, error, MAX_INPUT
 
@@ -64,7 +65,9 @@ def main(argv=None):
         p.add_argument('--allow-table',action='append')
         p.add_argument('--jdbc-jar',type=Path,help='Trusted local DBNavi wire JAR')
         p.add_argument('--pgjdbc-jar',type=Path,help='Trusted local PostgreSQL JDBC driver JAR')
-        if name=='call': p.add_argument('--request',default='-',help='UTF-8 JSON request path or - for stdin')
+        if name=='call':
+            p.add_argument('--request',default='-',help='UTF-8 JSON request path or - for stdin')
+            p.add_argument('--change-policy',type=Path,help='Opt-in detached change planning only; requires --source-key')
         if name=='ask':
             p.add_argument('question')
             p.add_argument('--table',action='append',help='Limit metadata sent to the model (up to four)')
@@ -125,6 +128,10 @@ def main(argv=None):
             if args.source_key is None:
                 raise ValueError('Glossary requires a configured source key')
             service=GlossaryService(service,Glossary.load(args.glossary,args.source_key))
+        if args.command=='call' and args.change_policy is not None:
+            if args.source_key is None:
+                raise ValueError('Change planning requires a configured source key')
+            service=ChangePlanService(service,ChangePolicy.load(args.change_policy,args.source_key))
         if args.audit_db is not None:
             # Never write audit records to the source database, including hard links.
             if args.engine=='sqlite' and args.db.exists() and args.audit_db.exists() and os.path.samefile(args.db,args.audit_db):

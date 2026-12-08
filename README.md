@@ -2,9 +2,9 @@
 
 **One Interface. Any Database. Any AI.**
 
-[![Source version](https://img.shields.io/badge/source-v0.3.0--alpha.9-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.4.0--alpha.1-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.3.0-alpha.9`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.4.0-alpha.1`** · **Specification: `0.1.0-draft`**
 
 [Main version](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [Development version](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [Version policy](docs/VERSIONING.md)
 
@@ -131,3 +131,10 @@ python -m dbnavi analyze-plan --response explain-response.json
 python -m dbnavi stats --audit-db history.sqlite --limit 100
 ```
 The saved response must be a successful query.explain envelope. Plan hints are heuristic, not actual runtime or index DDL. Add --repair-on-failure to an existing interactive ask --execute command to offer one REPLAN after QUERY_FAILED, with fresh metadata and a second EXECUTE confirmation. No automatic retries or raw backend error/SQL/result transfer to the model. See [RFC-0012](docs/rfcs/0012-query-diagnostics.md). Actual model evaluation remains deferred in #24.
+
+### v0.4.0-alpha.1: governed change planning (no mutations)
+Generate a detached, policy-scoped typed UPDATE draft against synthetic metadata:
+```sh
+python -m dbnavi call --db demo.sqlite --allow-table customers --source-key 47a0a450-5e83-4f93-961d-0754f72b7bad --change-policy examples/change-policy.sqlite.example.json --request spec/extensions/governed-write-plan/sqlite.example.json
+```
+The draft includes complete PKs, caller-asserted old/new values, limited metadata and policy fingerprints, digest and expiry. No row state is verified; the draft is not persisted or approved. No actual writes, preview or apply. See [RFC-0013](docs/rfcs/0013-governed-write-plan.md).

@@ -2,9 +2,9 @@
 
 **하나의 인터페이스로 모든 데이터베이스와 AI를 연결합니다.**
 
-[![Source version](https://img.shields.io/badge/source-v0.3.0--alpha.9-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.4.0--alpha.1-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.3.0-alpha.9`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.4.0-alpha.1`** · **Specification: `0.1.0-draft`**
 
 현재 체크아웃의 소스 버전 (GitHub 정식 릴리스와 별도)
 
@@ -125,3 +125,10 @@ python -m dbnavi analyze-plan --response explain-response.json
 python -m dbnavi stats --audit-db history.sqlite --limit 100
 ```
 실행 계획 응답 파일을 분석하여 Scan/Index/Sort/Join/집계 힌트를 제공하고, 최근 최대 100건의 감사 이력을 통계화합니다. 실제 실행시간이나 인덱스 DDL을 생성하지 않습니다. 기존 ask --execute에 --repair-on-failure를 추가하면 QUERY_FAILED에서 REPLAN을 직접 입력한 경우에만 한 번 새 계획을 생성하고 별도 EXECUTE 확인을 요구합니다. 권한 거부·타임아웃·감사 실패는 재생성 대상에서 제외합니다. [RFC-0012](docs/rfcs/0012-query-diagnostics.md). 실제 모델 검증은 #24에서 보류합니다.
+
+### v0.4.0-alpha.1: Governed Write 변경 계획(실행 없음)
+합성 데이터용 운영자 정책과 source UUID로 변경 계획만 생성합니다.
+```powershell
+python -m dbnavi call --db demo.sqlite --allow-table customers --source-key 47a0a450-5e83-4f93-961d-0754f72b7bad --change-policy examples/change-policy.sqlite.example.json --request spec/extensions/governed-write-plan/sqlite.example.json
+```
+PK 전체, 요청자가 제공한 변경 전후 값, 제한된 메타데이터/정책 지문, digest, 만료 시각을 포함합니다. 실제 행 상태는 미검증이고 계획은 저장 또는 승인되지 않습니다. 실제 변경·미리보기·승인·적용은 미지원입니다. [RFC-0013](docs/rfcs/0013-governed-write-plan.md).

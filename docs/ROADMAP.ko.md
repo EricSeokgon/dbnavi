@@ -23,3 +23,18 @@
 - Java 21 Core Read SPI 및 PostgreSQL 제한 SELECT 어댑터 소스, 38개 로컬 검증 항목 완료.
 - PostgreSQL 통합 테스트 소스와 GitHub Actions 설정 작성(실행 미검증).
 - M1 완료 기준은 실제 PostgreSQL 통합, Python/Java JSON 호환성, MCP 호스트 검증이 모두 완료되는 시점으로 유지.
+
+## v0.4 Governed Write 개발 단계
+
+| 개발 단계 | 목표 | 상태 |
+|---|---|---|
+| alpha.1 | 정책 기반 PK UPDATE 계획, 지문/만료 메타데이터 | 구현 및 검증 대상 |
+| alpha.2 | 읽기 전용 변경 미리보기, 실제 이전 값 및 영향 범위 확인 | 예정 |
+| alpha.3 | 별도 인증 승인 및 재사용 방지 | 예정 |
+| alpha.4 | SQLite 원자적 변경·재검증 | 예정 |
+| alpha.5 | PostgreSQL 별도 쓰기 계정 및 트랜잭션 | 예정 |
+| alpha.6 | 감사·멱등성·불명확 커밋 조정 | 예정 |
+| alpha.7 | AI Write 제안 및 독립 승인 통합, 보안 검증 | 예정 |
+
+실제 데이터 변경은 위 안전성 기준과 어댑터별 검증을 충족한 후에만 활성화합니다.
+실제 Ollama/Qwen 모델 평가 #24는 별도 보류 과제입니다.
