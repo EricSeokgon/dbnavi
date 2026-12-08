@@ -97,6 +97,27 @@ class MetadataTests(unittest.TestCase):
         self.assertEqual(ctx['columns'][0]['sensitivity'],'unknown')
         self.assertEqual(ctx['relationship_coverage'],'unsupported')
 
+    def test_postgres_declared_fk_context(self):
+        backend=Mock()
+        backend.call.side_effect=[
+            {'ok':True,'result':{'object':{'catalog':'db','schema':'s','kind':'table','name':'child'},'description':None,
+                'columns':[{'name':'x','native_type':'bigint','nullable':True,'primary_key_position':0,'description':None},
+                           {'name':'y','native_type':'bigint','nullable':True,'primary_key_position':0,'description':None}],
+                'foreign_keys':[{'constraint_id':4294967295,'position':0,'from_column':'x','to_table':'parent','to_column':'b'},
+                                {'constraint_id':4294967295,'position':1,'from_column':'y','to_table':'parent','to_column':'a'}]}},
+            {'ok':True,'result':{'dialect':'postgresql','features':{'relationships':True}}}]
+        r=ContextService(backend,KEY).call(req(params={'name':'child'}))
+        self.assertTrue(r['ok'],r)
+        ctx=r['result']
+        self.assertEqual(ctx['relationship_coverage'],'visible_declared_only')
+        self.assertEqual([x['position'] for x in ctx['relationships']],[0,1])
+        self.assertEqual([x['to_column'] for x in ctx['relationships']],['b','a'])
+        self.assertEqual(ctx['relationships'][0]['to_object_id'],[KEY,'db','s','table','parent'])
+        self.assertEqual(ctx['relationships'][1]['from_column_id'],[KEY,'db','s','table','child','y'])
+        self.assertEqual(ctx['relationships'][0]['constraint_id'],4294967295)
+        import jsonschema
+        jsonschema.validate(ctx,json.loads((EXT/'result.schema.json').read_text()))
+
     def test_size_limit(self):
         backend=Mock()
         backend.call.side_effect=[

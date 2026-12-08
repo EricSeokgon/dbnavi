@@ -16,10 +16,15 @@ Reuse schema.describe for authorization and metadata; do not issue query.read, s
 fetch external metadata, or infer sensitivity. Expose the object, ordered columns, declared native
 types, conservative type hints, nullable/PK metadata and descriptions with provenance.
 Descriptions are untrusted data, never instructions. Sensitivity is always unknown until a
-separate governed classification contract exists. For SQLite, foreign keys are visible declared
-edges only; one entry per column with constraint_id and position scoped to the source object.
-An implicit target column is null, not guessed. PostgreSQL FK support is not yet implemented
-(issue #6). unsupported is different from visible_declared_only with an empty edge list.
+separate governed classification contract exists. SQLite and PostgreSQL expose visible declared
+edges only; one entry per column with constraint_id and zero-based position scoped to the source object.
+An implicit SQLite target column is null, not guessed. PostgreSQL pairs conkey and confkey
+by ordinal, uses a catalog constraint OID as a local grouping key, and exposes only same-schema
+ordinary-table targets with table SELECT privilege and explicit operator allowlisting. An OID
+is not a permanent constraint incarnation identifier. The grouping represents the declaration,
+not proof of enforced or validated data integrity. Cross-schema and unsupported targets are
+excluded. unsupported is different from visible_declared_only with an empty edge list; neither
+implies the absence of hidden relationships.
 No atomic snapshot across metadata calls is promised. Object IDs follow RFC-0004.
 
 ## Limits and transport

@@ -2,9 +2,9 @@
 
 **One Interface. Any Database. Any AI.**
 
-[![Source version](https://img.shields.io/badge/source-v0.3.0--alpha.1-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.3.0--alpha.2-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.3.0-alpha.1`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.3.0-alpha.2`** · **Specification: `0.1.0-draft`**
 
 [Main version](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [Development version](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [Version policy](docs/VERSIONING.md)
 
@@ -65,6 +65,9 @@ Enable the experimental profile with a stable operator-allocated source UUID. Ex
 ```sh
 python -m dbnavi call --db demo.sqlite --allow-table customers --allow-table orders --source-key 47a0a450-5e83-4f93-961d-0754f72b7bad --request spec/extensions/metadata-context/request.example.json
 ```
-The same flag enables an additional MCP tool. Without it, the Core Read contract and four MCP tools are unchanged. The profile provides scoped object IDs, native type declarations, conservative type hints and visible declared SQLite FK metadata. It does not sample rows, infer sensitivity or authorize writes. PostgreSQL FK coverage, canonical decimal/temporal value encoding and curated business metadata are future work.
+The same flag enables an additional MCP tool. Without it, the Core Read contract and four MCP tools are unchanged. The profile provides scoped object IDs, native type declarations, conservative type hints and visible declared SQLite and PostgreSQL FK metadata. It does not sample rows, infer sensitivity or authorize writes. Cross-schema FK coverage, canonical decimal/temporal value encoding and curated business metadata are future work.
 - [RFC-0004](docs/rfcs/0004-canonical-types.md)
 - [RFC-0005](docs/rfcs/0005-semantic-metadata.md)
+
+### v0.3.0-alpha.2 development increment
+PostgreSQL FK metadata uses paired catalog key positions and returns only visible same-schema ordinary-table targets. Composite FK grouping is retained. An empty visible set is not proof of no relationships. New integration checks are in CI; see [RFC-0005](docs/rfcs/0005-semantic-metadata.md).
