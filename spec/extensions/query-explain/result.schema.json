@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DBNavi query explain result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "profile",
+    "source_id",
+    "dialect",
+    "plan_format",
+    "analyze",
+    "execution_performed",
+    "columns",
+    "rows",
+    "row_count",
+    "truncated",
+    "elapsed_ms"
+  ],
+  "properties": {
+    "profile": {
+      "const": "query-explain/0.1-draft"
+    },
+    "source_id": {
+      "type": "string"
+    },
+    "dialect": {
+      "enum": [
+        "sqlite",
+        "postgresql"
+      ]
+    },
+    "plan_format": {
+      "enum": [
+        "sqlite_query_plan",
+        "postgresql_explain_text"
+      ]
+    },
+    "analyze": {
+      "const": false
+    },
+    "execution_performed": {
+      "const": false
+    },
+    "columns": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 4,
+        "items": {
+          "type": [
+            "integer",
+            "string"
+          ]
+        }
+      }
+    },
+    "row_count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 200
+    },
+    "truncated": {
+      "type": "boolean"
+    },
+    "elapsed_ms": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "dialect": {
+            "const": "sqlite"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "plan_format": {
+            "const": "sqlite_query_plan"
+          },
+          "columns": {
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "rows": {
+            "items": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "minItems": 4,
+              "maxItems": 4
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "plan_format": {
+            "const": "postgresql_explain_text"
+          },
+          "columns": {
+            "minItems": 1,
+            "maxItems": 1
+          },
+          "rows": {
+            "items": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 1,
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

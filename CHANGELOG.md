@@ -2,6 +2,14 @@
 
 Source snapshots are recorded here; published releases are listed separately on [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases).
 
+## [0.3.0-alpha.7] — 2026-12-08 (development snapshot)
+
+- Draft RFC-0010 and optional query.explain profile for validated relational requests.
+- Return bounded native SQLite/PostgreSQL execution plans without executing the underlying SELECT.
+- Preserve existing FK/privilege checks, prohibit caller-provided SQL and ANALYZE.
+- Add schema and regression tests, including a SQLite query whose underlying execution would fail.
+- Real model quality evaluation remains deferred in #24. Persistent history, automatic fixes and optimizer recommendations remain future work.
+
 ## [0.3.0-alpha.6] — 2026-12-08 (development snapshot)
 
 - Draft RFC-0009 and opt-in relational-read/0.1-draft operation.

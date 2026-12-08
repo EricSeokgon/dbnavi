@@ -101,8 +101,21 @@ def verify_relational(driver):
         assert r['ok'],r
         assert r['result']['rows']==[['Demo A',{'type':'decimal','value':'9007199254760993','scale':0},2],['Demo B',{'type':'decimal','value':'15000','scale':0},1]],r
         assert call(svc,'query.relational',{**p,'max_rows':1})['result']['truncated']
+        import jsonschema
+        cap=call(svc,'capabilities.get',{})['result']
+        assert 'query.explain' in cap['operations'] and 'query-explain/0.1-draft' in cap['profiles']
+        explanation=call(svc,'query.explain',{**p,'max_rows':1})
+        assert explanation['ok'],explanation
+        plan=explanation['result']
+        jsonschema.validate(plan,json.loads((ROOT/'spec/extensions/query-explain/result.schema.json').read_text()))
+        assert not plan['execution_performed'] and not plan['analyze']
+        assert plan['row_count']>1 and plan['row_count']==len(plan['rows'])
+        lines='\n'.join(row[0] for row in plan['rows'])
+        assert 'cost=' in lines and 'actual time=' not in lines and 'Demo A' not in lines,lines
+        assert call(svc,'query.explain',{**p,'analyze':True})['error']['code']=='INVALID_ARGUMENT'
         bad=copy.deepcopy(p);bad['join']['pairs'][0]['from_column']='id'
         assert call(svc,'query.relational',bad)['error']['code']=='SQL_DENIED'
+        assert call(svc,'query.explain',bad)['error']['code']=='SQL_DENIED'
         class FakeModel:
             def complete(self,system,payload):
                 assert payload['context']['relational_read']
@@ -116,6 +129,7 @@ def verify_relational(driver):
         with patch.dict(os.environ,{'DBNAVI_ALLOWED_TABLES':'orders'}):
             denied=call(svc,'query.relational',p)
             assert not denied['ok'] and denied['error']['code']=='OBJECT_NOT_FOUND'
+            assert call(svc,'query.explain',p)['error']['code']=='OBJECT_NOT_FOUND'
         with patch.dict(os.environ,{'DBNAVI_ALLOWED_TABLES':'fk_parent,fk_child'}):
             edges=[e for e in call(svc,'schema.describe',{'name':'fk_child'})['result']['foreign_keys'] if e['to_table']=='fk_parent']
             assert len(edges)==2
@@ -125,6 +139,7 @@ def verify_relational(driver):
             composite['join']['pairs'].reverse()
             assert call(svc,'query.relational',composite)['error']['code']=='SQL_DENIED'
     print('PASS relational FK/grouped aggregate and reviewed AI execution (fake model)')
+    print('PASS non-executing PostgreSQL explain, schema, plan bounds and policy')
 
 
 async def verify_mcp(driver=None, context=False, values=False, glossary=False):
