@@ -6,6 +6,7 @@ import re
 from uuid import uuid4
 from .core import VERSION, NaviError, bounded_int, MAX_ROWS, MAX_TIMEOUT_MS
 from .wire import encode
+from .relational import compile_query as validate_relational, PROFILE as RELATIONAL_PROFILE
 
 PROFILE='query-agent/0.1-draft'
 MAX_TABLES=4
@@ -30,6 +31,23 @@ SQL expressions, raw SQL, arbitrary limit, or changes. Filter operators: =, <>,
 rules, date ranges, metric definitions or unavailable columns. Prefer clarification
 to an incorrect plan. Reason is an untrusted explanation, not proof of correctness."""
 
+
+ADVANCED_SYSTEM = """
+If context.relational_read is true, an additional plan kind is available:
+{"kind":"relational","plan":{"table":"child","join":{"table":"parent",
+"constraint_id":0,"pairs":[{"from_column":"fk","to_column":"id"}]},
+"columns":[{"table":"parent","column":"name"}],
+"aggregates":[{"function":"sum","column":{"table":"child","column":"amount"}}],
+"filters":[]},"reason":"brief explanation"}.
+join may be null. Use a complete declared FK from context, including constraint_id
+and every ordered pair, never infer a join. With aggregates, all columns are
+grouping columns; without aggregates they are projections. count with column:null
+counts rows. sum/avg/min/max use integer columns only. Filters have column
+as {"table":"...","column":"..."}, op, and scalar value.
+No HAVING, other joins, arbitrary SQL or model-chosen limits. For questions
+outside this supported profile, clarify. The relational kind is the only
+exception to the single-table/count limitations above.
+"""
 
 def _identifier(v):
     return isinstance(v,str) and IDENTIFIER.fullmatch(v) is not None
@@ -113,10 +131,10 @@ def build_context(service,tables=()):
         relations=[]
         for fk in d.get('foreign_keys',[]):
             if fk['to_table'] in selected and fk['from_column'] in names:
-                relations.append({'from':fk['from_column'],'to_table':fk['to_table'],'to_column':fk['to_column']})
+                relations.append({'from':fk['from_column'],'to_table':fk['to_table'],'to_column':fk['to_column'],'constraint_id':fk['constraint_id'],'position':fk['position']})
         for fk in d.get('relationships',[]):
             if fk['to_object_id'][-1] in selected and fk['from_column_id'][-1] in names:
-                relations.append({'from':fk['from_column_id'][-1],'to_table':fk['to_object_id'][-1],'to_column':fk['to_column']})
+                relations.append({'from':fk['from_column_id'][-1],'to_table':fk['to_object_id'][-1],'to_column':fk['to_column'],'constraint_id':fk['constraint_id'],'position':fk['position']})
         glossary=[]
         for term in terms:
             target=term['target_id']
@@ -126,7 +144,7 @@ def build_context(service,tables=()):
                              'definition':term['definition'],'column':target[5] if len(target)==6 else None})
         context.append({'table':name,'description':_description(d.get('description')),
                         'columns':columns,'relations':relations,'glossary':glossary})
-    return {'dialect':cap['dialect'],'tables':context,'trust':'untrusted_metadata',
+    return {'dialect':cap['dialect'],'tables':context,'relational_read':RELATIONAL_PROFILE in cap.get('profiles',[]) and 'query.relational' in operations,'trust':'untrusted_metadata',
             'snapshot_consistency':'not_guaranteed'}
 
 
@@ -151,7 +169,7 @@ def compile_plan(plan,context,max_rows=100,timeout_ms=1500):
     """Pure compiler from a narrow JSON AST to bound SQL. Never trusts raw SQL."""
     max_rows=bounded_int(max_rows,'max_rows',1,MAX_ROWS)
     timeout_ms=bounded_int(timeout_ms,'timeout_ms',1,MAX_TIMEOUT_MS)
-    if not isinstance(plan,dict) or plan.get('kind') not in ('select','count','clarify'):
+    if not isinstance(plan,dict) or plan.get('kind') not in ('select','count','clarify','relational'):
         raise _invalid_plan()
     reason=plan.get('reason')
     try:
@@ -163,6 +181,23 @@ def compile_plan(plan,context,max_rows=100,timeout_ms=1500):
             raise _invalid_plan()
         return {'profile':PROFILE,'status':'clarification_required','reason':reason,
                 'model_output_trust':'untrusted_data','executed':False}
+    if plan['kind']=='relational':
+        if not context.get('relational_read') or set(plan)!={'kind','plan','reason'} or not isinstance(plan['plan'],dict):
+            raise _invalid_plan()
+        if set(plan['plan'])!={'table','join','columns','aggregates','filters'}:
+            raise _invalid_plan()
+        params={**plan['plan'],'max_rows':max_rows,'timeout_ms':timeout_ms}
+        descriptions={t['table']:{'columns':t['columns'],'foreign_keys':[
+            {'constraint_id':r['constraint_id'],'position':r['position'],'from_column':r['from'],
+             'to_table':r['to_table'],'to_column':r['to_column']} for r in t['relations']]}
+            for t in context['tables']}
+        try:
+            validate_relational(params,descriptions,context['dialect'])
+        except NaviError:
+            raise _invalid_plan() from None
+        return {'profile':PROFILE,'status':'proposed','reason':reason,'model_output_trust':'untrusted_data',
+                'executed':False,'validation':'relational_plan_shape_and_selected_declared_fk_only',
+                'request':{'version':VERSION,'request_id':str(uuid4()),'method':'query.relational','params':params}}
     if set(plan)!={'kind','table','columns','filters','order_by','reason'}:
         raise _invalid_plan()
     table=plan['table']
@@ -226,7 +261,7 @@ class QueryAgent:
             encode(payload,MAX_CONTEXT_BYTES)
         except (ValueError,TypeError,UnicodeError,RecursionError):
             raise NaviError('RESULT_LIMIT','AI metadata context exceeds size limit') from None
-        return compile_plan(self.model.complete(SYSTEM,payload),ctx,max_rows,timeout_ms)
+        return compile_plan(self.model.complete(SYSTEM+(ADVANCED_SYSTEM if ctx['relational_read'] else ''),payload),ctx,max_rows,timeout_ms)
 
 
 def review_execute(service,proposal,input_stream,output_stream):
@@ -237,7 +272,7 @@ def review_execute(service,proposal,input_stream,output_stream):
         raise NaviError('INVALID_ARGUMENT','Interactive terminal required for execution approval')
     # ASCII escaping prevents model metadata or reasons injecting terminal controls.
     output_stream.write(json.dumps(proposal,ensure_ascii=True,indent=2)+'\n')
-    output_stream.write('Review exact SQL and parameters above. Type EXECUTE to run once: ')
+    output_stream.write('Review the exact read request above. Type EXECUTE to run once: ')
     output_stream.flush()
     if input_stream.readline(32).rstrip('\r\n')!='EXECUTE':
         return {'profile':PROFILE,'status':'cancelled','executed':False,'proposal':proposal}

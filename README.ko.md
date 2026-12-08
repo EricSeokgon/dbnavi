@@ -2,9 +2,9 @@
 
 **하나의 인터페이스로 모든 데이터베이스와 AI를 연결합니다.**
 
-[![Source version](https://img.shields.io/badge/source-v0.3.0--alpha.5-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.3.0--alpha.6-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.3.0-alpha.5`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.3.0-alpha.6`** · **Specification: `0.1.0-draft`**
 
 현재 체크아웃의 소스 버전 (GitHub 정식 릴리스와 별도)
 
@@ -92,3 +92,11 @@ python -m dbnavi ask "고객번호 1의 주문금액 목록을 조회해줘" --d
 모델 서버의 외부 전송 및 로그 정책은 운영자가 별도로 검증해야 합니다. --execute를 지정한 경우에도
 터미널에서 SQL 및 파라미터를 검토하고 EXECUTE를 직접 입력해야 실행합니다. 단일 테이블 조회/COUNT(*)만
 지원하며 JOIN, SUM, 자동 SQL 수정, 결과 설명 및 쓰기는 미지원입니다. [RFC-0008](docs/rfcs/0008-query-agent.md).
+
+### v0.3.0-alpha.6: FK 기반 조인과 집계 조회
+선택 기능을 활성화하고 합성 SQLite 데이터로 실행합니다.
+```powershell
+$env:DBNAVI_RELATIONAL_READ = "1"
+python -m dbnavi call --db demo.sqlite --allow-table orders --allow-table customers --request spec/extensions/relational-read/sqlite.example.json
+```
+동일 스키마의 선언된 FK로 한 번의 INNER JOIN, 그룹별 COUNT/SUM/AVG/MIN/MAX를 지원합니다. PostgreSQL은 실제 카탈로그 FK ID를 사용합니다. AI 계획은 검토 후 실행하며 실제 모델 정확도 검증은 [#24](https://github.com/EricSeokgon/dbnavi/issues/24)로 보류합니다. [RFC-0009](docs/rfcs/0009-relational-read.md).
