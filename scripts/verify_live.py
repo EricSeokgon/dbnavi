@@ -112,6 +112,12 @@ def verify_relational(driver):
         assert plan['row_count']>1 and plan['row_count']==len(plan['rows'])
         lines='\n'.join(row[0] for row in plan['rows'])
         assert 'cost=' in lines and 'actual time=' not in lines and 'Demo A' not in lines,lines
+        from dbnavi.diagnostics import analyze_explain
+        diagnostic=analyze_explain(plan)
+        assert diagnostic['plan_lines']==len(plan['rows'])
+        assert not diagnostic['actual_runtime_measured'] and not diagnostic['index_creation_performed']
+        assert sum(diagnostic['node_counts'].values())==len(plan['rows'])
+        print('PASS PostgreSQL native explain diagnostics')
         assert call(svc,'query.explain',{**p,'analyze':True})['error']['code']=='INVALID_ARGUMENT'
         bad=copy.deepcopy(p);bad['join']['pairs'][0]['from_column']='id'
         assert call(svc,'query.relational',bad)['error']['code']=='SQL_DENIED'
@@ -162,6 +168,11 @@ def verify_audit(driver):
         assert events[1]['output_count']==1 and events[1]['truncated']
         assert 'private-request-id' not in json.dumps(events)
         assert 'DELETE' not in json.dumps(events)
+        from dbnavi.diagnostics import history_stats
+        stats=history_stats(store.history())
+        assert stats['completed_classified_attempts']==3
+        assert stats['success_rate_percent']==66.67
+        print('PASS live PostgreSQL audit window statistics')
     print('PASS audited live PostgreSQL read/explain and denial')
 
 

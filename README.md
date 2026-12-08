@@ -2,9 +2,9 @@
 
 **One Interface. Any Database. Any AI.**
 
-[![Source version](https://img.shields.io/badge/source-v0.3.0--alpha.8-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.3.0--alpha.9-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.3.0-alpha.8`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.3.0-alpha.9`** · **Specification: `0.1.0-draft`**
 
 [Main version](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [Development version](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [Version policy](docs/VERSIONING.md)
 
@@ -123,3 +123,11 @@ python -m dbnavi call --db demo.sqlite --allow-table customers --allow-table ord
 python -m dbnavi history --audit-db history.sqlite --limit 20
 ```
 The same --audit-db option is available to ask and mcp-serve. Query lifecycle, output counts and local review decisions are recorded, not SQL, parameters, questions or rows. A failed start blocks dispatch; a failed completion withholds the result. Local mutable history is not compliance-grade audit. See [RFC-0011](docs/rfcs/0011-local-audit.md).
+
+### v0.3.0-alpha.9: local diagnostics and reviewed correction
+```sh
+python -m dbnavi diagnose QUERY_FAILED
+python -m dbnavi analyze-plan --response explain-response.json
+python -m dbnavi stats --audit-db history.sqlite --limit 100
+```
+The saved response must be a successful query.explain envelope. Plan hints are heuristic, not actual runtime or index DDL. Add --repair-on-failure to an existing interactive ask --execute command to offer one REPLAN after QUERY_FAILED, with fresh metadata and a second EXECUTE confirmation. No automatic retries or raw backend error/SQL/result transfer to the model. See [RFC-0012](docs/rfcs/0012-query-diagnostics.md). Actual model evaluation remains deferred in #24.
