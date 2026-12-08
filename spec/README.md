@@ -119,3 +119,8 @@ executed; engine-native plan output is independently bounded. See
 The Python host may explicitly record privacy-minimized query lifecycle and local review
 metadata in a dedicated operator-owned local file. No new Core Read or MCP operation is
 introduced. See [RFC-0011](../docs/rfcs/0011-local-audit.md) and [history schema](extensions/local-audit/history.schema.json).
+
+## Optional query diagnostics host contract (draft)
+See [RFC-0012](../docs/rfcs/0012-query-diagnostics.md): local error classification,
+heuristic non-executing plan analysis, bounded audit statistics and explicit one-shot
+reviewed correction. No new Core Read/MCP operation or automatic tuning is introduced.

@@ -251,6 +251,13 @@ class QueryAgent:
         self.model=model
 
     def plan(self,question,tables=(),max_rows=100,timeout_ms=1500,*,allow_metadata_to_model=False):
+        return self._plan(question,tables,max_rows,timeout_ms,allow_metadata_to_model,False)
+
+    def replan(self,question,tables=(),max_rows=100,timeout_ms=1500,*,allow_metadata_to_model=False):
+        """Return one fresh proposal after an authorized local failure review; never execute."""
+        return self._plan(question,tables,max_rows,timeout_ms,allow_metadata_to_model,True)
+
+    def _plan(self,question,tables,max_rows,timeout_ms,allow_metadata_to_model,repair):
         if allow_metadata_to_model is not True:
             raise NaviError('INVALID_ARGUMENT','Explicit metadata-to-model authorization is required')
         _text(question,2000)
@@ -258,6 +265,10 @@ class QueryAgent:
         bounded_int(timeout_ms,'timeout_ms',1,MAX_TIMEOUT_MS)
         ctx=build_context(self.service,tables)
         payload={'question':question,'context':ctx}
+        if repair:
+            # No previous SQL, parameters, backend text or rows are forwarded.
+            payload['diagnostic']={'previous_error_code':'QUERY_FAILED',
+                                   'instruction':'Reconsider the requested read against current metadata; clarify if uncertain.'}
         try:
             encode(payload,MAX_CONTEXT_BYTES)
         except (ValueError,TypeError,UnicodeError,RecursionError):

@@ -2,6 +2,14 @@
 
 Source snapshots are recorded here; published releases are listed separately on [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases).
 
+## [0.3.0-alpha.9] — 2026-12-08 (development snapshot)
+
+- RFC-0012 local error categories, native EXPLAIN heuristic hints and audit-window statistics.
+- Add diagnose, analyze-plan and stats commands; no automatic tuning or index DDL.
+- Add optional one-shot QUERY_FAILED replanning and independent interactive execution review.
+- Keep policy failures, timeouts and unknown/audit failures out of the correction path.
+- Verify fake-model correction and actual SQLite/PostgreSQL plan/history behavior; real model evaluation remains deferred in #24.
+
 ## [0.3.0-alpha.8] — 2026-12-08 (development snapshot)
 
 - RFC-0011 optional separate local audit database and bounded query history.
