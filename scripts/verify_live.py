@@ -85,6 +85,48 @@ def verify_agent(driver):
     print('PASS AI agent planning and approved PostgreSQL execution (fake model)')
 
 
+def verify_relational(driver):
+    import copy
+    import json
+    from dbnavi.agent import QueryAgent,review_execute
+    from io import StringIO
+    def call(svc,method,params):
+        return svc.call({'version':VERSION,'request_id':'relational-live','method':method,'params':params})
+    with patch.dict(os.environ,{'DBNAVI_RELATIONAL_READ':'1'}):
+        svc=JdbcService(JAR,driver)
+        p=json.loads((ROOT/'spec/extensions/relational-read/sqlite.example.json').read_text())['params']
+        fk=call(svc,'schema.describe',{'name':'orders'})['result']['foreign_keys'][0]
+        p['join']['constraint_id']=fk['constraint_id']
+        r=call(svc,'query.relational',p)
+        assert r['ok'],r
+        assert r['result']['rows']==[['Demo A',{'type':'decimal','value':'9007199254760993','scale':0},2],['Demo B',{'type':'decimal','value':'15000','scale':0},1]],r
+        assert call(svc,'query.relational',{**p,'max_rows':1})['result']['truncated']
+        bad=copy.deepcopy(p);bad['join']['pairs'][0]['from_column']='id'
+        assert call(svc,'query.relational',bad)['error']['code']=='SQL_DENIED'
+        class FakeModel:
+            def complete(self,system,payload):
+                assert payload['context']['relational_read']
+                return {'kind':'relational','plan':{k:v for k,v in p.items() if k not in ('max_rows','timeout_ms')},'reason':'synthetic'}
+        class Terminal(StringIO):
+            def isatty(self): return True
+        proposed=QueryAgent(svc,FakeModel()).plan('고객별 주문 금액',['orders','customers'],timeout_ms=5000,allow_metadata_to_model=True)
+        assert proposed['request']['method']=='query.relational'
+        executed=review_execute(svc,proposed,Terminal('EXECUTE\n'),StringIO())
+        assert executed['response']['result']['rows']==r['result']['rows']
+        with patch.dict(os.environ,{'DBNAVI_ALLOWED_TABLES':'orders'}):
+            denied=call(svc,'query.relational',p)
+            assert not denied['ok'] and denied['error']['code']=='OBJECT_NOT_FOUND'
+        with patch.dict(os.environ,{'DBNAVI_ALLOWED_TABLES':'fk_parent,fk_child'}):
+            edges=[e for e in call(svc,'schema.describe',{'name':'fk_child'})['result']['foreign_keys'] if e['to_table']=='fk_parent']
+            assert len(edges)==2
+            composite={**p,'table':'fk_child','join':{'table':'fk_parent','constraint_id':edges[0]['constraint_id'],'pairs':[{'from_column':e['from_column'],'to_column':e['to_column']} for e in edges]},'columns':[],'aggregates':[{'function':'count','column':None}]}
+            result=call(svc,'query.relational',composite)
+            assert result['ok'] and result['result']['rows']==[[0]],result
+            composite['join']['pairs'].reverse()
+            assert call(svc,'query.relational',composite)['error']['code']=='SQL_DENIED'
+    print('PASS relational FK/grouped aggregate and reviewed AI execution (fake model)')
+
+
 async def verify_mcp(driver=None, context=False, values=False, glossary=False):
     from mcp import Client, StdioServerParameters
     import jsonschema
@@ -179,5 +221,6 @@ if __name__=='__main__':
         asyncio.run(verify_mcp(driver,context=True))
         verify_values(driver)
         verify_agent(driver)
+        verify_relational(driver)
         asyncio.run(verify_mcp(driver,context=True,values=True))
         asyncio.run(verify_mcp(driver,context=True,values=True,glossary=True))
