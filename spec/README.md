@@ -84,3 +84,10 @@ See [RFC-0004](../docs/rfcs/0004-canonical-types.md),
 [extension request schema](extensions/metadata-context/request.schema.json) and
 [result schema](extensions/metadata-context/result.schema.json). The initial reference is an
 opt-in Python gateway over either Core Read backend; native Java support is not claimed.
+
+## Optional canonical result value profile (draft)
+`canonical-values/0.1-draft` is opt-in at operator/source level. Discover it via
+capabilities before reading added tagged cells. See [RFC-0006](../docs/rfcs/0006-canonical-values.md)
+and [added cell schema](extensions/canonical-values/value.schema.json). The Core Read
+request/response envelopes and default behavior remain unchanged. The original type
+restriction in Appendix A describes the default mode, not the opt-in projection profile.

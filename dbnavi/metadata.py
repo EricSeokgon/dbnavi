@@ -89,7 +89,7 @@ class ContextService:
                 return {**response, 'result':{**result,
                     'operations':[*result['operations'], OPERATION],
                     'features':{**result.get('features', {}), 'semantic_metadata':True},
-                    'profiles':[PROFILE], 'source_key':self.key}}
+                    'profiles':list(dict.fromkeys([*result.get('profiles', []), PROFILE])), 'source_key':self.key}}
             return response
         rid = request.get('request_id')
         if set(request) != {'version','request_id','method','params'} or not isinstance(rid,str) or not 1 <= len(rid) <= 128:

@@ -2,6 +2,14 @@
 
 Source snapshots are recorded here; published releases are listed separately on [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases).
 
+## [0.3.0-alpha.3] — 2026-12-08 (development snapshot)
+
+- Draft RFC-0006 and opt-in canonical-values/0.1-draft result profile.
+- Preserve PostgreSQL NUMERIC precision/scale, date/time, local timestamp, UTC instant and opaque JSON.
+- Distinguish SQL NULL from JSON null; keep existing int64 and binary encodings.
+- Share Java/Python codec vectors, schema and PostgreSQL/JSON/MCP integration fixtures.
+- Keep default SQL behavior and protocol version unchanged. Added types are projection-only.
+
 ## [0.3.0-alpha.2] — 2026-12-08 (development snapshot)
 
 - Implement declared PostgreSQL foreign key metadata, including composite column positions and constraint grouping.

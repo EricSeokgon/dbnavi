@@ -36,5 +36,18 @@ CREATE TABLE dbnavi_demo.fk_child (
     CONSTRAINT external_fk FOREIGN KEY (external_a,external_b) REFERENCES fk_external.fk_parent(a,b)
 );
 GRANT SELECT ON dbnavi_demo.fk_parent,dbnavi_demo.fk_child,dbnavi_demo.fk_extra_parent,fk_external.fk_parent TO dbnavi_reader;
+-- Exact-value fixtures (synthetic). Typed values remain opt-in and projection-only.
+CREATE TABLE dbnavi_demo.canonical_demo (
+    id bigint PRIMARY KEY, amount numeric(30,10), day date, clock time(6),
+    local_ts timestamp(6), instant timestamptz(6), raw_json json, normalized_json jsonb,
+    unsupported interval
+);
+INSERT INTO dbnavi_demo.canonical_demo VALUES
+ (1,12345678901234567890.1234567890,'2024-02-29','23:59:59.123456',
+  '2026-12-08 12:34:56.123456','2026-12-08 12:34:56.123456+09',
+  '{"a":900719925474099312345,"a":null}','null','1 day'),
+ (2,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),
+ (3,'NaN','infinity','24:00:00','infinity','infinity',NULL,NULL,NULL);
+GRANT SELECT ON dbnavi_demo.canonical_demo TO dbnavi_reader;
 ALTER ROLE dbnavi_reader SET default_transaction_read_only = on;
 COMMIT;

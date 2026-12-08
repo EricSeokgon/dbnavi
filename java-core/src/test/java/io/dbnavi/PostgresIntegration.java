@@ -50,6 +50,34 @@ public final class PostgresIntegration {
         try(Connection c=DriverManager.getConnection(System.getenv("DBNAVI_JDBC_URL"),System.getenv("DBNAVI_DB_USER"),System.getenv("DBNAVI_DB_PASSWORD"));Statement stmt=c.createStatement()){
             c.setAutoCommit(false);try{stmt.executeUpdate("UPDATE dbnavi_demo.customers SET name='test'");throw new AssertionError("reader is able to write");}catch(SQLException e){check("42501".equals(e.getSQLState())||"25006".equals(e.getSQLState()),"database role denies direct write");}finally{c.rollback();}
         }
+        var typed=new ReadService(new PostgresAdapter(
+            ()->{var p=new Properties();p.setProperty("user",System.getenv("DBNAVI_DB_USER"));p.setProperty("password",System.getenv("DBNAVI_DB_PASSWORD"));p.setProperty("binaryTransfer","false");return DriverManager.getConnection(System.getenv("DBNAVI_JDBC_URL"),p);},
+            "dbnavi_demo",Set.of("canonical_demo"),true));
+        var plain=new ReadService(new PostgresAdapter(
+            ()->DriverManager.getConnection(System.getenv("DBNAVI_JDBC_URL"),System.getenv("DBNAVI_DB_USER"),System.getenv("DBNAVI_DB_PASSWORD")),
+            "dbnavi_demo",Set.of("canonical_demo")));
+        String typedSql="SELECT amount, day, clock, local_ts, instant, raw_json, normalized_json FROM canonical_demo WHERE id = ?";
+        var args1=Map.of("sql",typedSql,"parameters",List.of(1));
+        check(code(plain.call(request("query.read",args1))).equals("SQL_DENIED"),"canonical types remain disabled by default");
+        var valueCap=result(typed.call(request("capabilities.get",Map.of())));
+        check(((List<?>)valueCap.get("profiles")).contains(CanonicalValues.PROFILE),"canonical value capability");
+        var typedRows=(List<?>)result(typed.call(request("query.read",args1))).get("rows");
+        var cells=(List<?>)typedRows.get(0);
+        check(cells.get(0).equals(obj("type","decimal","value","12345678901234567890.1234567890","scale",10)),"numeric precision and scale");
+        check(cells.get(1).equals(obj("type","date","value","2024-02-29")),"canonical date");
+        check(cells.get(2).equals(obj("type","time","value","23:59:59.123456")),"microsecond time");
+        check(cells.get(3).equals(obj("type","timestamp","value","2026-12-08T12:34:56.123456")),"local timestamp precision");
+        check(cells.get(4).equals(obj("type","timestamp_with_timezone","value","2026-12-08T03:34:56.123456Z")),"UTC instant normalization");
+        check(cells.get(5).equals(obj("type","json","format","json","value","{\"a\":900719925474099312345,\"a\":null}")),"opaque JSON number and duplicate keys");
+        check(cells.get(6).equals(obj("type","json","format","jsonb","value","null")),"JSON null preserved");
+        var nullRows=(List<?>)result(typed.call(request("query.read",Map.of("sql",typedSql,"parameters",List.of(2))))).get("rows");
+        check(((List<?>)nullRows.get(0)).stream().allMatch(Objects::isNull),"SQL NULL preserved");
+        for(String column:List.of("amount","day","clock","local_ts","instant"))
+            check(code(typed.call(request("query.read",Map.of("sql","SELECT "+column+" FROM canonical_demo WHERE id = ?","parameters",List.of(3))))).equals("QUERY_FAILED"),"unsupported native value rejected: "+column);
+        for(String sql:List.of("SELECT unsupported FROM canonical_demo","SELECT amount FROM canonical_demo ORDER BY amount","SELECT amount FROM canonical_demo WHERE amount = ?","DELETE FROM canonical_demo")){
+            var p=sql.endsWith("?")?Map.of("sql",sql,"parameters",List.of("1.00")):Map.of("sql",sql);
+            check(code(typed.call(request("query.read",p))).equals("SQL_DENIED"),"value profile preserves SQL policy: "+sql);
+        }
         System.out.println("PostgreSQL integration assertions passed: "+passed);
     }
 }
