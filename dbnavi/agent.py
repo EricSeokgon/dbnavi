@@ -6,6 +6,7 @@ import re
 from uuid import uuid4
 from .core import VERSION, NaviError, bounded_int, MAX_ROWS, MAX_TIMEOUT_MS
 from .wire import encode
+from .audit import AuditedService
 from .relational import compile_query as validate_relational, PROFILE as RELATIONAL_PROFILE
 
 PROFILE='query-agent/0.1-draft'
@@ -274,8 +275,18 @@ def review_execute(service,proposal,input_stream,output_stream):
     output_stream.write(json.dumps(proposal,ensure_ascii=True,indent=2)+'\n')
     output_stream.write('Review the exact read request above. Type EXECUTE to run once: ')
     output_stream.flush()
-    if input_stream.readline(32).rstrip('\r\n')!='EXECUTE':
-        return {'profile':PROFILE,'status':'cancelled','executed':False,'proposal':proposal}
-    response=service.call(proposal['request'])
+    confirmed=input_stream.readline(32).rstrip('\r\n')=='EXECUTE'
+    if isinstance(service,AuditedService):
+        response,dispatched=service.reviewed_call(proposal['request'],confirmed)
+        if not confirmed:
+            if response is not None:
+                return {'profile':PROFILE,'status':'audit_failed','executed':False,
+                        'proposal':proposal,'response':response}
+            return {'profile':PROFILE,'status':'cancelled','executed':False,'proposal':proposal}
+    else:
+        if not confirmed:
+            return {'profile':PROFILE,'status':'cancelled','executed':False,'proposal':proposal}
+        response=service.call(proposal['request'])
+        dispatched=True
     return {'profile':PROFILE,'status':'executed' if response['ok'] else 'execution_failed',
-            'executed':True,'proposal':proposal,'response':response}
+            'executed':dispatched,'proposal':proposal,'response':response}

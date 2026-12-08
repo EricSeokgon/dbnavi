@@ -2,9 +2,9 @@
 
 **하나의 인터페이스로 모든 데이터베이스와 AI를 연결합니다.**
 
-[![Source version](https://img.shields.io/badge/source-v0.3.0--alpha.7-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.3.0--alpha.8-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.3.0-alpha.7`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.3.0-alpha.8`** · **Specification: `0.1.0-draft`**
 
 현재 체크아웃의 소스 버전 (GitHub 정식 릴리스와 별도)
 
@@ -108,3 +108,12 @@ $env:DBNAVI_RELATIONAL_READ = "1"
 python -m dbnavi call --db demo.sqlite --allow-table orders --allow-table customers --request spec/extensions/query-explain/sqlite.example.json
 ```
 기존 FK 및 접근 권한을 재검증하며 실제 SELECT는 실행하지 않습니다. EXPLAIN ANALYZE 및 자동 튜닝은 지원하지 않습니다. [RFC-0010](docs/rfcs/0010-query-explain.md). 실제 모델 검증은 #24에서 보류합니다.
+
+### v0.3.0-alpha.8: 로컬 조회 이력 및 감사 로그
+원천 DB와 분리된 전용 감사 DB를 생성하고 Python 호스트에서 선택적으로 활성화합니다.
+```powershell
+python -m dbnavi init-audit --audit-db history.sqlite
+python -m dbnavi call --db demo.sqlite --allow-table customers --allow-table orders --audit-db history.sqlite --request spec/examples/query.json
+python -m dbnavi history --audit-db history.sqlite --limit 20
+```
+ask 및 mcp-serve에도 --audit-db를 지정할 수 있습니다. 시작/종료/실패/거부/로컬 승인과 출력 건수만 기록하며 SQL 원문, 질문, 파라미터, 조회 값은 저장하지 않습니다. 시작 기록에 실패하면 조회를 시작하지 않습니다. 완료 기록 실패 시 결과를 반환하지 않으며 실행 여부는 불확실할 수 있습니다. 로컬 파일은 변경 가능하므로 위변조 방지나 감사 규정 준수를 보장하지 않습니다. [RFC-0011](docs/rfcs/0011-local-audit.md).

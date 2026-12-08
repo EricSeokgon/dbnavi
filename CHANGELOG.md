@@ -2,6 +2,14 @@
 
 Source snapshots are recorded here; published releases are listed separately on [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases).
 
+## [0.3.0-alpha.8] — 2026-12-08 (development snapshot)
+
+- RFC-0011 optional separate local audit database and bounded query history.
+- Record query lifecycle, local interactive review and sanitized operational metadata only.
+- Fail closed before dispatch if start logging fails; withhold result when completion logging fails.
+- Add init-audit/history CLI and --audit-db on call, ask, mcp-serve; preserve existing protocol.
+- Add privacy, failure, lifecycle and live JDBC/MCP integration tests. Real LLM validation remains deferred in #24.
+
 ## [0.3.0-alpha.7] — 2026-12-08 (development snapshot)
 
 - Draft RFC-0010 and optional query.explain profile for validated relational requests.

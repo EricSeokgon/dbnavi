@@ -2,9 +2,9 @@
 
 **One Interface. Any Database. Any AI.**
 
-[![Source version](https://img.shields.io/badge/source-v0.3.0--alpha.7-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.3.0--alpha.8-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.3.0-alpha.7`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.3.0-alpha.8`** · **Specification: `0.1.0-draft`**
 
 [Main version](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [Development version](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [Version policy](docs/VERSIONING.md)
 
@@ -114,3 +114,12 @@ Enable the relational profile. Inspect the engine-native plan without running th
 DBNAVI_RELATIONAL_READ=1 python -m dbnavi call --db demo.sqlite --allow-table orders --allow-table customers --request spec/extensions/query-explain/sqlite.example.json
 ```
 The operation revalidates declared FKs and permissions, forbids arbitrary SQL and EXPLAIN ANALYZE, and bounds plan output independently. See [RFC-0010](docs/rfcs/0010-query-explain.md). Real LLM accuracy remains deferred in #24.
+
+### v0.3.0-alpha.8: local query history and audit
+Create a new separate, private audit file and opt in at the Python host:
+```sh
+python -m dbnavi init-audit --audit-db history.sqlite
+python -m dbnavi call --db demo.sqlite --allow-table customers --allow-table orders --audit-db history.sqlite --request spec/examples/query.json
+python -m dbnavi history --audit-db history.sqlite --limit 20
+```
+The same --audit-db option is available to ask and mcp-serve. Query lifecycle, output counts and local review decisions are recorded, not SQL, parameters, questions or rows. A failed start blocks dispatch; a failed completion withholds the result. Local mutable history is not compliance-grade audit. See [RFC-0011](docs/rfcs/0011-local-audit.md).

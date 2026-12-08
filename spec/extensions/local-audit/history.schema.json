@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DBNavi local audit history (host application contract)",
+  "type": "object",
+  "properties": {
+    "profile": {
+      "const": "local-audit/0.1-draft"
+    },
+    "events": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "event_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "operation": {
+            "enum": [
+              "query.read",
+              "query.relational",
+              "query.explain"
+            ]
+          },
+          "transport": {
+            "enum": [
+              "cli",
+              "mcp",
+              "ai_cli",
+              "sdk"
+            ]
+          },
+          "review": {
+            "enum": [
+              "not_recorded",
+              "confirmed",
+              "cancelled"
+            ]
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "status": {
+            "enum": [
+              "started",
+              "succeeded",
+              "denied",
+              "failed",
+              "cancelled",
+              "unknown"
+            ]
+          },
+          "elapsed_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "output_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "truncated": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "error_code": {
+            "enum": [
+              null,
+              "INVALID_ARGUMENT",
+              "VERSION_UNSUPPORTED",
+              "METHOD_UNSUPPORTED",
+              "OBJECT_NOT_FOUND",
+              "SQL_DENIED",
+              "QUERY_TIMEOUT",
+              "QUERY_FAILED",
+              "RESULT_LIMIT",
+              "SOURCE_UNAVAILABLE"
+            ]
+          }
+        },
+        "required": [
+          "seq",
+          "event_id",
+          "operation",
+          "transport",
+          "review",
+          "started_at",
+          "finished_at",
+          "status",
+          "elapsed_ms",
+          "output_count",
+          "truncated",
+          "error_code"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "profile",
+    "events"
+  ],
+  "additionalProperties": false
+}
