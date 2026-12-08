@@ -20,7 +20,7 @@ SQLite uses documented affinity precedence, not rigid typing. PostgreSQL uses co
 built-in native declaration hints; unknown/custom/array types remain unknown in this prototype.
 A type hint does not advertise SQL execution support. No value is converted by this profile.
 
-## Proposed future value profile (NOT implemented)
+## Initial value proposal (see RFC-0006 for the implemented subset)
 The current Core Read wire encodings continue unchanged. The following are candidates
 for a future versioned, negotiated value encoding profile:
 - int64: existing tagged base-10 integer strings beyond JSON safe integer range.
@@ -32,7 +32,7 @@ for a future versioned, negotiated value encoding profile:
 - JSON/array/struct: tagged values with explicit element type and null semantics; distinguish
   SQL NULL from JSON null and preserve key order only where the native type requires it.
 
-These are design proposals, not executable value codecs or a cross-language conformance claim.
+These were design proposals. [RFC-0006](0006-canonical-values.md) now defines a limited opt-in result codec for decimal, date, local time, timestamps and JSON. Complex structured types and typed inputs remain proposals.
 A future RFC must define full lexical rules, exact overflow/precision behavior and
 cross-runtime vectors for decimals, temporal and complex values before enabling the profile.
 
