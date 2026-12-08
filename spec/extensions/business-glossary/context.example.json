@@ -1,0 +1,8 @@
+{
+  "version": "0.1.0-draft",
+  "request_id": "business-context-001",
+  "method": "metadata.business_context",
+  "params": {
+    "name": "orders"
+  }
+}

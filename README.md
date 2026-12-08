@@ -2,9 +2,9 @@
 
 **One Interface. Any Database. Any AI.**
 
-[![Source version](https://img.shields.io/badge/source-v0.3.0--alpha.3-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.3.0--alpha.4-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.3.0-alpha.3`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.3.0-alpha.4`** · **Specification: `0.1.0-draft`**
 
 [Main version](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [Development version](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [Version policy](docs/VERSIONING.md)
 
@@ -78,3 +78,14 @@ Decimal precision and scale, local and UTC temporal values, opaque JSON text, an
 versus JSON null are preserved in tagged cells. Default behavior stays unchanged;
 SQLite type inference, typed input parameters, arrays and composite values are not supported.
 See [RFC-0006](docs/rfcs/0006-canonical-values.md) and CI for the current test status.
+
+### v0.3.0-alpha.4: optional business glossary
+Use a trusted local operator glossary with the metadata context source UUID.
+This synthetic example searches Korean and English aliases without reading rows:
+```sh
+python -m dbnavi call --db demo.sqlite --allow-table customers --allow-table orders --source-key 47a0a450-5e83-4f93-961d-0754f72b7bad --glossary examples/glossary.sqlite.example.json --request spec/extensions/business-glossary/search.example.json
+```
+Use `metadata.business_context` for technical metadata plus curated definitions.
+Both operations revalidate visible object/column identity; only operator-asserted approved mappings
+are returned. This is deterministic keyword search, not embedding search or business-rule execution.
+See [RFC-0007](docs/rfcs/0007-business-glossary.md). All metadata is untrusted data.

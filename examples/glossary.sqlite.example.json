@@ -1,0 +1,103 @@
+{
+  "profile": "business-glossary/0.1-draft",
+  "source_key": "47a0a450-5e83-4f93-961d-0754f72b7bad",
+  "revision": "demo-v1",
+  "entries": [
+    {
+      "term_id": "order.amount",
+      "term": "주문금액",
+      "aliases": [
+        "매출액",
+        "order amount",
+        "sales"
+      ],
+      "definition": "합성 주문 데이터에서 기록된 주문 금액. 통화와 매출 인식 기준은 별도 정의가 필요함.",
+      "target_id": [
+        "47a0a450-5e83-4f93-961d-0754f72b7bad",
+        null,
+        "main",
+        "table",
+        "orders",
+        "amount"
+      ],
+      "status": "approved",
+      "owner": "demo-data-steward",
+      "reference": "synthetic-demo/glossary-v1"
+    },
+    {
+      "term_id": "order.customer",
+      "term": "고객 식별번호",
+      "aliases": [
+        "고객번호",
+        "customer id"
+      ],
+      "definition": "주문을 고객 식별번호와 연결하는 선언된 FK 컬럼.",
+      "target_id": [
+        "47a0a450-5e83-4f93-961d-0754f72b7bad",
+        null,
+        "main",
+        "table",
+        "orders",
+        "customer_id"
+      ],
+      "status": "approved",
+      "owner": "demo-data-steward",
+      "reference": "synthetic-demo/glossary-v1"
+    },
+    {
+      "term_id": "customers",
+      "term": "고객",
+      "aliases": [
+        "customer",
+        "고객정보"
+      ],
+      "definition": "합성 고객 기본정보 테이블.",
+      "target_id": [
+        "47a0a450-5e83-4f93-961d-0754f72b7bad",
+        null,
+        "main",
+        "table",
+        "customers"
+      ],
+      "status": "approved",
+      "owner": "demo-data-steward",
+      "reference": "synthetic-demo/glossary-v1"
+    },
+    {
+      "term_id": "hidden.example",
+      "term": "숨김용어",
+      "aliases": [
+        "hidden mapping"
+      ],
+      "definition": "Synthetic hidden mapping, must not be returned.",
+      "target_id": [
+        "47a0a450-5e83-4f93-961d-0754f72b7bad",
+        null,
+        "main",
+        "table",
+        "private_notes"
+      ],
+      "status": "approved",
+      "owner": "demo-data-steward",
+      "reference": "synthetic-demo/glossary-v1"
+    },
+    {
+      "term_id": "draft.example",
+      "term": "미승인용어",
+      "aliases": [
+        "draft mapping"
+      ],
+      "definition": "Synthetic draft, must not be returned.",
+      "target_id": [
+        "47a0a450-5e83-4f93-961d-0754f72b7bad",
+        null,
+        "main",
+        "table",
+        "orders"
+      ],
+      "status": "draft",
+      "owner": "demo-data-steward",
+      "reference": "synthetic-demo/glossary-v1"
+    }
+  ]
+}
