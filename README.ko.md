@@ -2,9 +2,9 @@
 
 **하나의 인터페이스로 모든 데이터베이스와 AI를 연결합니다.**
 
-[![Source version](https://img.shields.io/badge/source-v0.3.0--alpha.4-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.3.0--alpha.5-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.3.0-alpha.4`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.3.0-alpha.5`** · **Specification: `0.1.0-draft`**
 
 현재 체크아웃의 소스 버전 (GitHub 정식 릴리스와 별도)
 
@@ -81,3 +81,14 @@ python -m dbnavi call --db demo.sqlite --allow-table customers --allow-table ord
 한국어·영어 용어 및 동의어 검색, 테이블·컬럼 업무 의미 매핑, 출처와 운영자 승인 상태를 제공합니다.
 기존 DB 권한을 매번 확인하며 미승인·숨김 대상은 반환하지 않습니다. 키워드 검색이며 임베딩 검색이나
 업무 조건 자동 실행은 아직 지원하지 않습니다. [RFC-0007](docs/rfcs/0007-business-glossary.md).
+
+### v0.3.0-alpha.5: 로컬 AI 조회 계획 생성
+별도로 실행 중인 신뢰된 OpenAI 호환 로컬 모델이 필요합니다. 합성 데이터로만 테스트하십시오.
+기본 동작은 SQL 계획 생성이며 실행하지 않습니다. 질문과 선택한 메타데이터만 모델에 전송합니다.
+```powershell
+python -m dbnavi ask "고객번호 1의 주문금액 목록을 조회해줘" --db demo.sqlite --allow-table orders --table orders --model YOUR_LOCAL_MODEL --allow-metadata-to-model
+```
+기본 주소는 http://127.0.0.1:11434/v1/chat/completions 입니다. --llm-url은 리터럴 loopback만 허용합니다.
+모델 서버의 외부 전송 및 로그 정책은 운영자가 별도로 검증해야 합니다. --execute를 지정한 경우에도
+터미널에서 SQL 및 파라미터를 검토하고 EXECUTE를 직접 입력해야 실행합니다. 단일 테이블 조회/COUNT(*)만
+지원하며 JOIN, SUM, 자동 SQL 수정, 결과 설명 및 쓰기는 미지원입니다. [RFC-0008](docs/rfcs/0008-query-agent.md).

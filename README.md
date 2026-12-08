@@ -2,9 +2,9 @@
 
 **One Interface. Any Database. Any AI.**
 
-[![Source version](https://img.shields.io/badge/source-v0.3.0--alpha.4-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.3.0--alpha.5-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.3.0-alpha.4`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.3.0-alpha.5`** · **Specification: `0.1.0-draft`**
 
 [Main version](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [Development version](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [Version policy](docs/VERSIONING.md)
 
@@ -89,3 +89,14 @@ Use `metadata.business_context` for technical metadata plus curated definitions.
 Both operations revalidate visible object/column identity; only operator-asserted approved mappings
 are returned. This is deterministic keyword search, not embedding search or business-rule execution.
 See [RFC-0007](docs/rfcs/0007-business-glossary.md). All metadata is untrusted data.
+
+### v0.3.0-alpha.5: optional local AI query planner
+A trusted running local OpenAI-compatible model is required (not bundled). Use only synthetic data.
+The default is plan-only. The model sees the question and selected authorized metadata, not rows.
+```sh
+python -m dbnavi ask "List order amounts for customer 1" --db demo.sqlite --allow-table orders --table orders --model YOUR_LOCAL_MODEL --allow-metadata-to-model
+```
+Default endpoint: http://127.0.0.1:11434/v1/chat/completions. Override with --llm-url for another
+literal loopback endpoint. Check server forwarding/retention separately. Add --execute for interactive
+review and exact EXECUTE confirmation. Supports one table, explicit columns, COUNT(*), bound comparisons
+and ordering. No joins, sums, automatic fixes or result narration yet. See [RFC-0008](docs/rfcs/0008-query-agent.md).

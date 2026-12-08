@@ -1,0 +1,20 @@
+{
+  "kind": "select",
+  "table": "orders",
+  "columns": [
+    "id",
+    "amount"
+  ],
+  "filters": [
+    {
+      "column": "customer_id",
+      "op": "=",
+      "value": 1
+    }
+  ],
+  "order_by": {
+    "column": "id",
+    "direction": "asc"
+  },
+  "reason": "고객번호 1의 주문 목록을 조회합니다."
+}
