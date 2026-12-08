@@ -12,3 +12,14 @@ build/
 
 *.class
 java-core/out/
+
+# Local audit and database journals
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+*.db-journal
+*.db-wal
+*.db-shm

@@ -114,3 +114,8 @@ Discover query-explain/0.1-draft and query.explain with relational reads enabled
 Use the structured relational request parameters. The underlying query is not
 executed; engine-native plan output is independently bounded. See
 [RFC-0010](../docs/rfcs/0010-query-explain.md) and [schemas](extensions/query-explain).
+
+## Optional local audit host contract (draft)
+The Python host may explicitly record privacy-minimized query lifecycle and local review
+metadata in a dedicated operator-owned local file. No new Core Read or MCP operation is
+introduced. See [RFC-0011](../docs/rfcs/0011-local-audit.md) and [history schema](extensions/local-audit/history.schema.json).

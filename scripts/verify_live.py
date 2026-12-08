@@ -142,7 +142,30 @@ def verify_relational(driver):
     print('PASS non-executing PostgreSQL explain, schema, plan bounds and policy')
 
 
-async def verify_mcp(driver=None, context=False, values=False, glossary=False):
+def verify_audit(driver):
+    import json
+    from dbnavi.audit import AuditStore, AuditedService, init_audit
+    with tempfile.TemporaryDirectory() as td, patch.dict(os.environ,{'DBNAVI_RELATIONAL_READ':'1'}):
+        path=Path(td)/'audit.sqlite'
+        init_audit(path)
+        store=AuditStore(path)
+        svc=AuditedService(JdbcService(JAR,driver),store,'sdk')
+        def call(method,params):
+            return svc.call({'version':VERSION,'request_id':'private-request-id','method':method,'params':params})
+        p={'table':'orders','join':None,'columns':[{'table':'orders','column':'id'}],
+           'aggregates':[],'filters':[],'max_rows':1,'timeout_ms':5000}
+        assert call('query.explain',p)['ok']
+        assert call('query.relational',p)['ok']
+        assert call('query.read',{'sql':'DELETE FROM orders'})['error']['code']=='SQL_DENIED'
+        events=store.history()['events']
+        assert [e['status'] for e in events]==['denied','succeeded','succeeded']
+        assert events[1]['output_count']==1 and events[1]['truncated']
+        assert 'private-request-id' not in json.dumps(events)
+        assert 'DELETE' not in json.dumps(events)
+    print('PASS audited live PostgreSQL read/explain and denial')
+
+
+async def verify_mcp(driver=None, context=False, values=False, glossary=False, audit=False):
     from mcp import Client, StdioServerParameters
     import jsonschema
     import json
@@ -162,6 +185,11 @@ async def verify_mcp(driver=None, context=False, values=False, glossary=False):
         if glossary:
             assert context
             args += ['--glossary',str(ROOT/('examples/glossary.postgres.example.json' if driver else 'examples/glossary.sqlite.example.json'))]
+        if audit:
+            from dbnavi.audit import AuditStore, init_audit
+            audit_path=Path(td)/'mcp-audit.sqlite'
+            init_audit(audit_path)
+            args += ['--audit-db',str(audit_path)]
         server=StdioServerParameters(command=sys.executable,args=['-m','dbnavi','mcp-serve',*args],env=env)
         async with Client(server) as client:
             tools=await client.list_tools()
@@ -223,12 +251,19 @@ async def verify_mcp(driver=None, context=False, values=False, glossary=False):
                 assert q['ok'] and q['result']['rows']==[[{'type':'decimal','value':'12345678901234567890.1234567890','scale':10},{'type':'timestamp_with_timezone','value':'2026-12-08T03:34:56.123456Z'},{'type':'json','format':'jsonb','value':'null'}]]
                 print('PASS canonical values through official MCP stdio')
             print('PASS MCP stdio discovery, metadata, read, policy ('+('jdbc' if driver else 'sqlite')+')')
+        if audit:
+            events=AuditStore(audit_path).history()['events']
+            assert any(e['status']=='succeeded' and e['operation']=='query.read' for e in events)
+            assert any(e['status']=='denied' and e['error_code']=='SQL_DENIED' for e in events)
+            assert all(e['transport']=='mcp' and e['review']=='not_recorded' for e in events)
+            assert 'Demo A' not in json.dumps(events)
+            print('PASS privacy-minimized audit through official MCP ('+('jdbc' if driver else 'sqlite')+')')
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--postgres',action='store_true');a=p.parse_args()
     asyncio.run(verify_mcp())
     asyncio.run(verify_mcp(context=True))
-    asyncio.run(verify_mcp(context=True,glossary=True))
+    asyncio.run(verify_mcp(context=True,glossary=True,audit=True))
     if a.postgres:
         driver=Path(os.environ['PGJDBC_JAR']).resolve(strict=True)
         verify_jdbc(driver)
@@ -237,5 +272,6 @@ if __name__=='__main__':
         verify_values(driver)
         verify_agent(driver)
         verify_relational(driver)
+        verify_audit(driver)
         asyncio.run(verify_mcp(driver,context=True,values=True))
-        asyncio.run(verify_mcp(driver,context=True,values=True,glossary=True))
+        asyncio.run(verify_mcp(driver,context=True,values=True,glossary=True,audit=True))
