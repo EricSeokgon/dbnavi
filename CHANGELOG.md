@@ -2,6 +2,14 @@
 
 Source snapshots are recorded here; published releases are listed separately on [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases).
 
+## [0.3.0-alpha.2] — 2026-12-08 (development snapshot)
+
+- Implement declared PostgreSQL foreign key metadata, including composite column positions and constraint grouping.
+- Suppress targets outside the configured schema, ordinary-table scope, allowlist or database SELECT privilege.
+- Reuse the existing Core Read envelope and metadata-context profile through Java wire, Python CLI and MCP.
+- Add disposable PostgreSQL visibility and composite-key fixtures and cross-transport tests.
+- Keep the Core Read specification at 0.1.0-draft. No write operations or cross-schema relationship discovery.
+
 ## [0.3.0-alpha.1] — 2026-12-08 (development snapshot, not a GitHub Release)
 
 - Add optional metadata-context/0.1-draft profile (PR #12).

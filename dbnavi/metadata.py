@@ -123,10 +123,10 @@ class ContextService:
                     'native_type':col['native_type'], 'type_hint':type_hint(dialect,col['native_type']),
                     'nullable':col['nullable'],'primary_key_position':col['primary_key_position'],
                     'description':_description(col.get('description')), 'sensitivity':'unknown'})
-            # The current SQLite adapter exposes only same-schema visible FK targets.
-            # Other dialects need an adapter-specific contract before emitting edges.
+            # SQLite and PostgreSQL expose same-schema visible declared FK targets.
+            # Unsupported adapters must not be interpreted as having no relations.
             relationships = []
-            supported = dialect == 'sqlite' and c.get('features',{}).get('relationships') is True
+            supported = dialect in {'sqlite','postgresql'} and c.get('features',{}).get('relationships') is True
             if supported:
                 for fk in d.get('foreign_keys', []):
                     target = {**obj,'name':_name(fk['to_table'])}

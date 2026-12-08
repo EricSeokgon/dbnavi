@@ -12,8 +12,36 @@ public final class PostgresIntegration {
     public static void main(String[] args)throws Exception{
         var s=new ReadService(PostgresAdapter.fromEnvironment());
         var cap=result(s.call(request("capabilities.get",Map.of())));check(cap.get("dialect").equals("postgresql")&&cap.get("read_only").equals(true),"PostgreSQL capabilities");
+        check(Boolean.TRUE.equals(((Map<?,?>)cap.get("features")).get("relationships")),"PostgreSQL relationship capability");
         var objects=result(s.call(request("schema.list",Map.of())));String listing=objects.toString();check(listing.contains("customers")&&listing.contains("orders")&&!listing.contains("hidden")&&!listing.contains("extra_visible"),"allowlist and permissions filter");
         var description=result(s.call(request("schema.describe",Map.of("name","customers"))));check(description.toString().contains("primary_key_position=1")&&description.toString().contains("Customer demo table"),"primary key and description metadata");
+        var orderMetadata=result(s.call(request("schema.describe",Map.of("name","orders"))));
+        var orderEdges=(List<?>)orderMetadata.get("foreign_keys");
+        check(orderEdges.size()==1,"orders declared FK count");
+        var orderEdge=(Map<?,?>)orderEdges.get(0);
+        check(orderEdge.get("from_column").equals("customer_id")&&orderEdge.get("to_table").equals("customers")&&orderEdge.get("to_column").equals("id")&&orderEdge.get("position").equals(0),"orders FK mapping");
+        check(((List<?>)description.get("foreign_keys")).isEmpty(),"no declared outgoing FK on customers");
+        var fkService=new ReadService(new PostgresAdapter(
+            ()->DriverManager.getConnection(System.getenv("DBNAVI_JDBC_URL"),System.getenv("DBNAVI_DB_USER"),System.getenv("DBNAVI_DB_PASSWORD")),
+            "dbnavi_demo",Set.of("fk_child","fk_parent","fk_denied_parent","customers")));
+        var child=result(fkService.call(request("schema.describe",Map.of("name","fk_child"))));
+        var edges=(List<?>)child.get("foreign_keys");
+        check(edges.size()==3,"only complete visible composite and customer FK edges");
+        var pair=new ArrayList<Map<?,?>>();
+        for(Object raw:edges){
+            var edge=(Map<?,?>)raw;
+            if(edge.get("to_table").equals("fk_parent"))pair.add(edge);
+            else check(edge.get("to_table").equals("customers"),"no hidden or out-of-scope FK target");
+        }
+        check(pair.size()==2&&Objects.equals(pair.get(0).get("constraint_id"),pair.get(1).get("constraint_id")),"composite constraint grouping");
+        check(pair.get(0).get("position").equals(0)&&pair.get(0).get("from_column").equals("x")&&pair.get(0).get("to_column").equals("b"),"composite first key position");
+        check(pair.get(1).get("position").equals(1)&&pair.get(1).get("from_column").equals("y")&&pair.get(1).get("to_column").equals("a"),"composite second key position");
+        check(code(fkService.call(request("schema.describe",Map.of("name","fk_denied_parent")))).equals("OBJECT_NOT_FOUND"),"allowlisted but unprivileged FK target denied");
+        check(code(fkService.call(request("schema.describe",Map.of("name","fk_extra_parent")))).equals("OBJECT_NOT_FOUND"),"privileged but non-allowlisted FK target denied");
+        var noTarget=new ReadService(new PostgresAdapter(
+            ()->DriverManager.getConnection(System.getenv("DBNAVI_JDBC_URL"),System.getenv("DBNAVI_DB_USER"),System.getenv("DBNAVI_DB_PASSWORD")),
+            "dbnavi_demo",Set.of("fk_child")));
+        check(((List<?>)result(noTarget.call(request("schema.describe",Map.of("name","fk_child")))).get("foreign_keys")).isEmpty(),"all invisible FK targets suppressed");
         var read=result(s.call(request("query.read",Map.of("sql","SELECT id, name FROM customers WHERE id >= ? ORDER BY id ASC","parameters",List.of(1),"max_rows",1))));check(read.get("row_count").equals(1)&&read.get("truncated").equals(true)&&read.toString().contains("Demo A"),"bound read with row truncation");
         var count=result(s.call(request("query.read",Map.of("sql","SELECT count(*) FROM customers"))));check(((List<?>)((List<?>)count.get("rows")).get(0)).get(0).toString().equals("2"),"count result");
         var large=result(s.call(request("query.read",Map.of("sql","SELECT amount FROM orders WHERE id = ?","parameters",List.of(3)))));check(large.toString().contains("type=int64")&&large.toString().contains("9007199254740993"),"large int64 lossless encoding");

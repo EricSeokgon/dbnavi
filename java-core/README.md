@@ -1,6 +1,6 @@
 # DBNavi Java Core (M1 experimental)
 
-Java 21, JDBC SPI, shared Core Read envelope version `0.1.0-draft`. No runtime dependencies for local contract tests. PostgreSQL integration requires a PostgreSQL JDBC driver (provided by the operator) and a disposable local PostgreSQL instance. Not certified, not production-ready. The Java interface accepts maps and UTF-8 JSON via `WireMain`; the common Python CLI and optional MCP bridge can route requests to this Java process. Live PostgreSQL and MCP verification remain pending.
+Java 21, JDBC SPI, shared Core Read envelope version `0.1.0-draft`. No runtime dependencies for local contract tests. PostgreSQL integration requires a PostgreSQL JDBC driver (provided by the operator) and a disposable local PostgreSQL instance. Not certified, not production-ready. The Java interface accepts maps and UTF-8 JSON via `WireMain`; the common Python CLI and optional MCP bridge can route requests to this Java process. The v0.3.0-alpha.1 baseline passed live PostgreSQL and MCP verification; alpha.2 adds separate FK integration checks.
 
 ## Build and local tests
 
@@ -58,12 +58,12 @@ System.out.println(result); // Java Map, not serialized JSON
 - One allowlisted ordinary table in one configured schema; no views, partitions, joins, CTE, subqueries, user functions, raw literals, comments, explicit LIMIT, or chained statements.
 - Projection: `*`, a comma-separated list of column names, or `COUNT(*)`. Comparisons (`=`, `<>`, `<`, `>`, `<=`, `>=`) use bound placeholders and `AND`. Optional single-column ordering.
 - Uses schema-qualified SQL reconstructed from validated identifiers and `LIMIT max_rows + 1`. Unrecognized syntax fails closed; identifier syntax is intentionally limited to lowercase ASCII configuration names. In SQL, unquoted identifiers fold to lowercase.
-- Supports PostgreSQL built-in boolean, int2/int4/int8, float4/float8, text/varchar/bpchar and bytea. Unsupported projected/filter/order types fail closed; decimal/date/time and complex types are deferred. FK discovery is explicitly disabled. No inference from an empty FK list.
+- Supports PostgreSQL built-in boolean, int2/int4/int8, float4/float8, text/varchar/bpchar and bytea. Unsupported projected/filter/order types fail closed; decimal/date/time and complex types are deferred. Declared FK discovery supports visible same-schema ordinary tables, including paired composite key positions. It does not expose hidden or cross-schema targets. No inference from an empty FK list.
 - Uses a dedicated non-owner, non-superuser role, a read-only transaction, local statement/lock timeouts, and a result-content budget. Database role permissions remain necessary. Timeouts are best effort, not an end-to-end process deadline. Neither row nor encoded result limits guarantee a heap or network bound. Use trusted schema objects only, not arbitrary untrusted databases or schemas. No authentication, central auditing, masking, column grants, model egress, or data writes.
 
 ## Test status
 
-59 local assertions passed on Java 21 (38 core + 21 wire); PostgreSQL live tests are written but **not executed** in the build environment. The GitHub Actions workflow is prepared, not verified. Do not advertise PostgreSQL interoperability before live integration and cross-transport conformance tests pass.
+The v0.3.0-alpha.1 baseline passed Java and PostgreSQL live tests in GitHub Actions. The alpha.2 fixtures add declared FK, composite ordering and hidden-target tests. Inspect the current commit's CI before claiming verification.
 
 ## JSON wire / unified CLI
 

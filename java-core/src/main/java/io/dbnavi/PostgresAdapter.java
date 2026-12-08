@@ -43,9 +43,9 @@ public final class PostgresAdapter implements ReadService.Adapter {
             return c;
         }catch(SQLException|RuntimeException e){try{c.close();}catch(SQLException ignored){}throw e;}
     }
-    public Map<String,Object> capabilities(){return obj("source_id","local","dialect","postgresql","operations",List.of("capabilities.get","schema.list","schema.describe","query.read"),"read_only",true,"write_supported",false,"limits",obj("max_rows",MAX_ROWS,"max_timeout_ms",MAX_TIMEOUT_MS,"max_result_bytes",MAX_RESULT_BYTES,"max_sql_bytes",MAX_SQL_BYTES),"features",obj("parameter_binding",true,"relationships",false,"transactions_write",false,"column_policy",false,"semantic_metadata",false,"restricted_select",true));}
+    public Map<String,Object> capabilities(){return obj("source_id","local","dialect","postgresql","operations",List.of("capabilities.get","schema.list","schema.describe","query.read"),"read_only",true,"write_supported",false,"limits",obj("max_rows",MAX_ROWS,"max_timeout_ms",MAX_TIMEOUT_MS,"max_result_bytes",MAX_RESULT_BYTES,"max_sql_bytes",MAX_SQL_BYTES),"features",obj("parameter_binding",true,"relationships",true,"transactions_write",false,"column_policy",false,"semantic_metadata",false,"restricted_select",true));}
     private Map<String,Object> object(Connection c,String name)throws SQLException{return obj("catalog",c.getCatalog(),"schema",schema,"name",name,"kind","table");}
-    private static final String TABLES="SELECT c.relname FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=? AND c.relkind='r' AND NOT c.relispartition AND pg_catalog.has_table_privilege(c.oid,'SELECT') ORDER BY c.relname";
+    private static final String TABLES="SELECT c.relname FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=? AND c.relkind='r' AND NOT c.relispartition AND pg_catalog.has_schema_privilege(n.oid,'USAGE') AND pg_catalog.has_table_privilege(c.oid,'SELECT') ORDER BY c.relname";
     private List<String> names(Connection c)throws SQLException{
         List<String> result=new ArrayList<>();
         try(PreparedStatement s=c.prepareStatement(TABLES)){s.setString(1,schema);try(ResultSet r=s.executeQuery()){while(r.next()){String name=r.getString(1);if(allowed.contains(name))result.add(name);}}}
@@ -80,12 +80,59 @@ public final class PostgresAdapter implements ReadService.Adapter {
         }}}
         return cols;
     }
+    // The same-schema ordinary-table profile does not expose external or
+    // non-visible targets. Match paired conkey/confkey entries by ordinal,
+    // not by the physical attribute order or by a possibly repeated FK name.
+    private static final String FOREIGN_KEYS="""
+        SELECT fk.oid::bigint, idx.pos - 1, src_col.attname, dst.relname, dst_col.attname
+          FROM pg_catalog.pg_constraint fk
+          JOIN pg_catalog.pg_class src ON src.oid=fk.conrelid
+          JOIN pg_catalog.pg_namespace sn ON sn.oid=src.relnamespace
+          JOIN pg_catalog.pg_class dst ON dst.oid=fk.confrelid
+          JOIN pg_catalog.pg_namespace dn ON dn.oid=dst.relnamespace
+          CROSS JOIN LATERAL pg_catalog.generate_subscripts(fk.conkey,1) AS idx(pos)
+          JOIN pg_catalog.pg_attribute src_col
+            ON src_col.attrelid=src.oid AND src_col.attnum=fk.conkey[idx.pos]
+          JOIN pg_catalog.pg_attribute dst_col
+            ON dst_col.attrelid=dst.oid AND dst_col.attnum=fk.confkey[idx.pos]
+         WHERE fk.contype='f' AND sn.nspname=? AND src.relname=?
+           AND src.relkind='r' AND NOT src.relispartition
+           AND dn.oid=sn.oid AND dst.relkind='r' AND NOT dst.relispartition
+           AND NOT src_col.attisdropped AND NOT dst_col.attisdropped
+           AND pg_catalog.has_schema_privilege(sn.oid,'USAGE')
+           AND pg_catalog.has_table_privilege(src.oid,'SELECT')
+           AND pg_catalog.has_table_privilege(dst.oid,'SELECT')
+         ORDER BY fk.oid,idx.pos
+        """;
+    private List<Map<String,Object>> foreignKeys(Connection c,String name)throws SQLException{
+        var edges=new ArrayList<Map<String,Object>>();
+        long bytes=2;
+        try(PreparedStatement s=c.prepareStatement(FOREIGN_KEYS)){
+            s.setString(1,schema);s.setString(2,name);
+            try(ResultSet r=s.executeQuery()){
+                while(r.next()){
+                    String target=r.getString(4);
+                    if(!allowed.contains(target))continue;
+                    // A PostgreSQL OID is unsigned 32-bit; preserve it as a long.
+                    // It identifies a constraint in this catalog, not its permanent incarnation.
+                    var edge=obj("constraint_id",r.getLong(1),"position",r.getInt(2),
+                                 "from_column",r.getString(3),"to_table",target,"to_column",r.getString(5));
+                    bytes+=JsonSize.upper(edge)+1;
+                    if(bytes>MAX_RESULT_BYTES)throw fail("RESULT_LIMIT","Foreign key metadata exceeds size limit");
+                    edges.add(edge);
+                }
+            }
+        }
+        return edges;
+    }
     public Map<String,Object> describe(String name)throws SQLException{
         try(Connection c=open(1500)){
             var result=new ArrayList<Map<String,Object>>();for(Column x:columns(c,name))result.add(obj("name",x.name(),"native_type",x.nativeType(),"nullable",x.nullable(),"primary_key_position",x.pk(),"description",x.description()));
             String description=null;
             try(PreparedStatement s=c.prepareStatement("SELECT pg_catalog.obj_description(c.oid,'pg_class') FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=? AND c.relname=?")){s.setString(1,schema);s.setString(2,name);try(ResultSet r=s.executeQuery()){if(r.next())description=r.getString(1);}}
-            return obj("source_id","local","object",object(c,name),"columns",result,"foreign_keys",List.of(),"description",description);
+            var metadata=obj("source_id","local","object",object(c,name),"columns",result,"foreign_keys",foreignKeys(c,name),"description",description);
+            if(JsonSize.upper(metadata)>MAX_RESULT_BYTES)throw fail("RESULT_LIMIT","Object metadata exceeds size limit");
+            return metadata;
         }
     }
     private static Object encode(Object v){
