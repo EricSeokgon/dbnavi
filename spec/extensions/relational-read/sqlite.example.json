@@ -1,0 +1,40 @@
+{
+  "version": "0.1.0-draft",
+  "request_id": "relational-demo-001",
+  "method": "query.relational",
+  "params": {
+    "table": "orders",
+    "join": {
+      "table": "customers",
+      "constraint_id": 0,
+      "pairs": [
+        {
+          "from_column": "customer_id",
+          "to_column": "id"
+        }
+      ]
+    },
+    "columns": [
+      {
+        "table": "customers",
+        "column": "name"
+      }
+    ],
+    "aggregates": [
+      {
+        "function": "sum",
+        "column": {
+          "table": "orders",
+          "column": "amount"
+        }
+      },
+      {
+        "function": "count",
+        "column": null
+      }
+    ],
+    "filters": [],
+    "max_rows": 100,
+    "timeout_ms": 5000
+  }
+}

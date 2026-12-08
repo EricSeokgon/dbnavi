@@ -103,3 +103,8 @@ No global semantic search, row reads, writes, or inferred business rules are int
 See [RFC-0008](../docs/rfcs/0008-query-agent.md) and the [model plan schema](extensions/query-agent/plan.schema.json).
 The CLI/Python planner compiles a restricted structured proposal to a Core Read
 request. It introduces no new Core Read operation, MCP tool or write privilege.
+
+## Optional relational read profile (draft)
+Discover `relational-read/0.1-draft` and `query.relational` when explicitly enabled.
+See [RFC-0009](../docs/rfcs/0009-relational-read.md) and [request schema](extensions/relational-read/request.schema.json).
+The core SQL operation and its default restrictions remain unchanged.

@@ -2,6 +2,14 @@
 
 Source snapshots are recorded here; published releases are listed separately on [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases).
 
+## [0.3.0-alpha.6] — 2026-12-08 (development snapshot)
+
+- Draft RFC-0009 and opt-in relational-read/0.1-draft operation.
+- Validate one complete visible declared FK, including composite column positions; compile bounded INNER JOIN and grouped integer aggregates on SQLite/PostgreSQL.
+- Integrate the structured operation into the review-first local AI planner; no automatic execution or row-to-model transfer.
+- Add synthetic authorization, tamper, aggregate and fake-model integration tests.
+- Real Ollama/Qwen evaluation deferred in #24. HAVING, multiple joins, query fixer and EXPLAIN remain future work.
+
 ## [0.3.0-alpha.5] — 2026-12-08 (development snapshot)
 
 - Draft RFC-0008 and opt-in local OpenAI-compatible model transport.

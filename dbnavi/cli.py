@@ -1,6 +1,7 @@
 from __future__ import annotations
 import argparse
 import json
+import os
 import sqlite3
 import sys
 from contextlib import closing
@@ -72,7 +73,10 @@ def main(argv=None):
         if args.engine == 'sqlite':
             if not args.db or not args.allow_table or args.jdbc_jar or args.pgjdbc_jar:
                 raise ValueError('SQLite requires --db and --allow-table')
-            service=Service(SQLiteAdapter(args.db,args.allow_table))
+            relational=os.environ.get('DBNAVI_RELATIONAL_READ','0')
+            if relational not in ('0','1'):
+                raise ValueError('Invalid relational profile setting')
+            service=Service(SQLiteAdapter(args.db,args.allow_table,relational_read=relational=='1'))
         else:
             if not args.jdbc_jar or not args.pgjdbc_jar or args.db or args.allow_table:
                 raise ValueError('JDBC requires both JAR paths and operator environment configuration')

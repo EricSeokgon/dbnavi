@@ -61,10 +61,11 @@ class SQLiteAdapter:
     """Local, operator-configured read-only file; not a multi-tenant sandbox."""
     FUNCTIONS = frozenset('abs avg coalesce count date datetime glob hex ifnull instr julianday length like lower ltrim max min nullif printf replace round rtrim strftime substr substring sum time total trim typeof unicode upper'.split())
 
-    def __init__(self, path: str | Path, allowed_tables: list[str]):
+    def __init__(self, path: str | Path, allowed_tables: list[str], relational_read: bool=False):
         self.path = Path(path).resolve()
         require(bool(allowed_tables) and all(isinstance(x, str) and x and '\x00' not in x for x in allowed_tables), 'Explicit table allowlist is required')
         self.allowed = frozenset(allowed_tables)
+        self.relational_enabled = relational_read is True
 
     def _connect(self, timeout_ms=1500):
         conn = sqlite3.connect(self.path.as_uri() + '?mode=ro', uri=True, timeout=timeout_ms / 1000)
@@ -81,7 +82,13 @@ class SQLiteAdapter:
             raise
 
     def capabilities(self):
-        return {'source_id':'local', 'dialect':'sqlite', 'operations':['capabilities.get','schema.list','schema.describe','query.read'], 'read_only':True, 'write_supported':False, 'limits':{'max_rows':MAX_ROWS,'max_timeout_ms':MAX_TIMEOUT_MS,'max_result_bytes':MAX_RESULT_BYTES,'max_sql_bytes':MAX_SQL_BYTES}, 'features':{'parameter_binding':True,'relationships':True,'transactions_write':False,'column_policy':False,'semantic_metadata':False}}
+        result = {'source_id':'local', 'dialect':'sqlite', 'operations':['capabilities.get','schema.list','schema.describe','query.read'], 'read_only':True, 'write_supported':False, 'limits':{'max_rows':MAX_ROWS,'max_timeout_ms':MAX_TIMEOUT_MS,'max_result_bytes':MAX_RESULT_BYTES,'max_sql_bytes':MAX_SQL_BYTES}, 'features':{'parameter_binding':True,'relationships':True,'transactions_write':False,'column_policy':False,'semantic_metadata':False}}
+        if self.relational_enabled:
+            from .relational import PROFILE, METHOD
+            result['operations'].append(METHOD)
+            result['profiles']=[PROFILE]
+            result['features']['relational_read']=True
+        return result
 
     def _objects(self, conn):
         # Intentionally only ordinary physical tables; no views, shadow or virtual tables.
@@ -91,22 +98,38 @@ class SQLiteAdapter:
         with closing(self._connect()) as conn:
             return {'source_id':'local','objects':[{'catalog':None,'schema':'main','name':n,'kind':'table'} for n in self._objects(conn)]}
 
+    def _describe(self, conn, name, allowed):
+        if name not in allowed:
+            raise NaviError('OBJECT_NOT_FOUND','Object not found or not allowed')
+        q = quote_identifier(name)
+        cols = [{'name':r[1],'native_type':r[2], 'nullable':False if r[3] else (None if r[5] else True), 'primary_key_position':r[5], 'description':None} for r in conn.execute(f'PRAGMA main.table_info({q})')]
+        foreign = [{'constraint_id':r[0],'position':r[1],'from_column':r[3],'to_table':r[2],'to_column':r[4]} for r in conn.execute(f'PRAGMA main.foreign_key_list({q})') if r[2] in allowed]
+        return {'source_id':'local','object':{'catalog':None,'schema':'main','name':name,'kind':'table'},'columns':cols,'foreign_keys':foreign,'description':None}
+
     def describe(self, name):
         with closing(self._connect()) as conn:
-            allowed = self._objects(conn)
-            if name not in allowed:
-                raise NaviError('OBJECT_NOT_FOUND','Object not found or not allowed')
-            q = quote_identifier(name)
-            cols = [{'name':r[1],'native_type':r[2], 'nullable':False if r[3] else (None if r[5] else True), 'primary_key_position':r[5], 'description':None} for r in conn.execute(f'PRAGMA main.table_info({q})')]
-            foreign = [{'constraint_id':r[0],'position':r[1],'from_column':r[3],'to_table':r[2],'to_column':r[4]} for r in conn.execute(f'PRAGMA main.foreign_key_list({q})') if r[2] in allowed]
-            return {'source_id':'local','object':{'catalog':None,'schema':'main','name':name,'kind':'table'},'columns':cols,'foreign_keys':foreign,'description':None}
+            return self._describe(conn,name,self._objects(conn))
 
-    def query(self, sql, parameters, max_rows, timeout_ms):
+    def relational(self, plan):
+        from .relational import bounds
+        if not self.relational_enabled:
+            raise NaviError('METHOD_UNSUPPORTED','Relational read is not enabled')
+        rows,timeout=bounds(plan)
+        return self.query(None,[],rows,timeout,_relational=plan)
+
+    def query(self, sql, parameters, max_rows, timeout_ms, *, _relational=None):
         deadline = time.monotonic() + timeout_ms / 1000
         denied = False
         with closing(self._connect(timeout_ms)) as conn:
             conn.execute('BEGIN')  # fix schema/allowlist snapshot before untrusted SQL
             allowed = frozenset(self._objects(conn))
+            guards=0
+            if _relational is not None:
+                from .relational import compile_query, table_names
+                names=table_names(_relational)
+                descriptions={n:self._describe(conn,n,allowed) for n in names}
+                sql,parameters,guards=compile_query(_relational,descriptions,'sqlite')
+                allowed=frozenset(names)
             def authorize(action, a, b, database, origin):
                 nonlocal denied
                 if action == sqlite3.SQLITE_SELECT:
@@ -126,7 +149,7 @@ class SQLiteAdapter:
                 cur = conn.execute(sql, parameters)  # execute rejects multiple statements
                 if cur.description is None:
                     raise NaviError('SQL_DENIED','Only result-producing read queries are supported')
-                columns = [{'name':x[0]} for x in cur.description]
+                columns = [{'name':x[0]} for x in (cur.description[:-guards] if guards else cur.description)]
                 rows, truncated = [], False
                 total_bytes = len(json.dumps(columns, ensure_ascii=True))
                 if total_bytes > MAX_RESULT_BYTES:
@@ -137,7 +160,9 @@ class SQLiteAdapter:
                     if len(rows) >= max_rows:
                         truncated = True
                         break
-                    row = [encode_value(x) for x in raw]
+                    if guards and any(raw[-guards:]):
+                        raise NaviError('QUERY_FAILED','Non-integer aggregate input in SQLite dynamic storage')
+                    row = [encode_value(x) for x in (raw[:-guards] if guards else raw)]
                     size = len(json.dumps(row, ensure_ascii=True, allow_nan=False)) + 2
                     if total_bytes + size > MAX_RESULT_BYTES:
                         truncated = True
@@ -178,6 +203,10 @@ class Service:
                 fields(p); result = self.adapter.list_objects()
             elif method == 'schema.describe':
                 fields(p, ('name',)); require(isinstance(p['name'],str) and 1 <= len(p['name']) <= 512 and '\x00' not in p['name'],'Invalid object name'); result = self.adapter.describe(p['name'])
+            elif method == 'query.relational':
+                if not getattr(self.adapter,'relational_enabled',False):
+                    raise NaviError('METHOD_UNSUPPORTED','Relational read is not enabled')
+                result=self.adapter.relational(p)
             elif method == 'query.read':
                 fields(p, ('sql',), ('parameters','max_rows','timeout_ms'))
                 sql = p['sql']; require(isinstance(sql,str) and 1 <= len(sql.encode('utf-8')) <= MAX_SQL_BYTES and '\x00' not in sql, 'Invalid SQL length or encoding')
