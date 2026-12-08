@@ -108,3 +108,9 @@ request. It introduces no new Core Read operation, MCP tool or write privilege.
 Discover `relational-read/0.1-draft` and `query.relational` when explicitly enabled.
 See [RFC-0009](../docs/rfcs/0009-relational-read.md) and [request schema](extensions/relational-read/request.schema.json).
 The core SQL operation and its default restrictions remain unchanged.
+
+## Optional query explain profile (draft)
+Discover query-explain/0.1-draft and query.explain with relational reads enabled.
+Use the structured relational request parameters. The underlying query is not
+executed; engine-native plan output is independently bounded. See
+[RFC-0010](../docs/rfcs/0010-query-explain.md) and [schemas](extensions/query-explain).

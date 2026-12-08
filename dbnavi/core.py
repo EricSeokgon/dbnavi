@@ -85,9 +85,10 @@ class SQLiteAdapter:
         result = {'source_id':'local', 'dialect':'sqlite', 'operations':['capabilities.get','schema.list','schema.describe','query.read'], 'read_only':True, 'write_supported':False, 'limits':{'max_rows':MAX_ROWS,'max_timeout_ms':MAX_TIMEOUT_MS,'max_result_bytes':MAX_RESULT_BYTES,'max_sql_bytes':MAX_SQL_BYTES}, 'features':{'parameter_binding':True,'relationships':True,'transactions_write':False,'column_policy':False,'semantic_metadata':False}}
         if self.relational_enabled:
             from .relational import PROFILE, METHOD
-            result['operations'].append(METHOD)
-            result['profiles']=[PROFILE]
+            result['operations'].extend((METHOD,'query.explain'))
+            result['profiles']=[PROFILE,'query-explain/0.1-draft']
             result['features']['relational_read']=True
+            result['features']['query_explain']=True
         return result
 
     def _objects(self, conn):
@@ -117,7 +118,15 @@ class SQLiteAdapter:
         rows,timeout=bounds(plan)
         return self.query(None,[],rows,timeout,_relational=plan)
 
-    def query(self, sql, parameters, max_rows, timeout_ms, *, _relational=None):
+    def explain(self, plan):
+        from .relational import bounds
+        if not self.relational_enabled:
+            raise NaviError('METHOD_UNSUPPORTED','Query explain is not enabled')
+        # max_rows is the relational query bound; plan output is independently bounded.
+        _,timeout=bounds(plan)
+        return self.query(None,[],200,timeout,_relational=plan,_explain=True)
+
+    def query(self, sql, parameters, max_rows, timeout_ms, *, _relational=None, _explain=False):
         deadline = time.monotonic() + timeout_ms / 1000
         denied = False
         with closing(self._connect(timeout_ms)) as conn:
@@ -130,6 +139,12 @@ class SQLiteAdapter:
                 descriptions={n:self._describe(conn,n,allowed) for n in names}
                 sql,parameters,guards=compile_query(_relational,descriptions,'sqlite')
                 allowed=frozenset(names)
+                if _explain:
+                    # Only internally compiled relational SQL can reach this branch.
+                    sql='EXPLAIN QUERY PLAN '+sql
+                    guards=0
+            elif _explain:
+                raise NaviError('INVALID_ARGUMENT','Explain requires a structured relational plan')
             def authorize(action, a, b, database, origin):
                 nonlocal denied
                 if action == sqlite3.SQLITE_SELECT:
@@ -171,7 +186,11 @@ class SQLiteAdapter:
                     total_bytes += size
                 if time.monotonic() >= deadline:
                     raise NaviError('QUERY_TIMEOUT','Query exceeded time budget')
-                return {'source_id':'local','dialect':'sqlite','columns':columns,'rows':rows,'row_count':len(rows),'truncated':truncated,'elapsed_ms':round((time.monotonic() - (deadline - timeout_ms / 1000))*1000)}
+                result={'source_id':'local','dialect':'sqlite','columns':columns,'rows':rows,'row_count':len(rows),'truncated':truncated,'elapsed_ms':round((time.monotonic() - (deadline - timeout_ms / 1000))*1000)}
+                if _explain:
+                    result.update(profile='query-explain/0.1-draft',plan_format='sqlite_query_plan',
+                                  analyze=False,execution_performed=False)
+                return result
             except sqlite3.Error as exc:
                 if denied or 'not authorized' in str(exc).lower() or 'prohibited' in str(exc).lower():
                     raise NaviError('SQL_DENIED','Statement, function or object denied by policy') from None
@@ -203,6 +222,10 @@ class Service:
                 fields(p); result = self.adapter.list_objects()
             elif method == 'schema.describe':
                 fields(p, ('name',)); require(isinstance(p['name'],str) and 1 <= len(p['name']) <= 512 and '\x00' not in p['name'],'Invalid object name'); result = self.adapter.describe(p['name'])
+            elif method == 'query.explain':
+                if not getattr(self.adapter,'relational_enabled',False):
+                    raise NaviError('METHOD_UNSUPPORTED','Query explain is not enabled')
+                result=self.adapter.explain(p)
             elif method == 'query.relational':
                 if not getattr(self.adapter,'relational_enabled',False):
                     raise NaviError('METHOD_UNSUPPORTED','Relational read is not enabled')
