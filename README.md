@@ -6,9 +6,9 @@
 
 **Source version: `v0.3.0-alpha.1`** · **Specification: `0.1.0-draft`**
 
-[Default branch version](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [Version policy](docs/VERSIONING.md)
+[Main version](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [Development version](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [Version policy](docs/VERSIONING.md)
 
-Source snapshot on `develop` — not necessarily a published release.
+Source version of this checkout — not necessarily a published release.
 
 An open-source project aiming to define a vendor-neutral interface for AI agents to understand and safely operate databases. DBNavi is an experimental proposal, not an approved industry standard. This alpha contains the draft specification, a runnable restricted SQLite reference, and an experimental Java 21/PostgreSQL JDBC adapter. PostgreSQL and official MCP stdio integration passed on disposable CI databases in PR #11. [한국어 문서](README.ko.md).
 

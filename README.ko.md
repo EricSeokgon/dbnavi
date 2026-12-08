@@ -6,9 +6,9 @@
 
 **Source version: `v0.3.0-alpha.1`** · **Specification: `0.1.0-draft`**
 
-현재 브랜치: `develop` 소스 버전 (GitHub 정식 릴리스와 별도)
+현재 체크아웃의 소스 버전 (GitHub 정식 릴리스와 별도)
 
-[기본 브랜치 버전](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [변경 이력](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [버전 정책](docs/VERSIONING.md)
+[기본 브랜치 버전](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [개발 브랜치 버전](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [변경 이력](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [버전 정책](docs/VERSIONING.md)
 
 AI 시대의 범용 데이터베이스 인터페이스를 지향하는 오픈소스 프로젝트 초기 버전입니다. 공식 표준은 아니며, 현재 SQLite 읽기 전용 참조 구현, 공개 명세 초안, Java 21/JDBC PostgreSQL 어댑터 실험 구현을 제공합니다.
 
