@@ -2,6 +2,15 @@
 
 Source snapshots are recorded here; published releases are listed separately on [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases).
 
+## [0.3.0-alpha.5] — 2026-12-08 (development snapshot)
+
+- Draft RFC-0008 and opt-in local OpenAI-compatible model transport.
+- Build bounded authorized technical and business metadata context without row sampling.
+- Compile structured single-table read plans to bound SQL, with clarification support.
+- Add plan-only ask CLI and interactive exact-request confirmation for execution.
+- Add deterministic fake-model/HTTP tests, SQLite and PostgreSQL execution checks.
+- Preserve Core Read and MCP contracts. No cloud model, automatic retry, write or result narration.
+
 ## [0.3.0-alpha.4] — 2026-12-08 (development snapshot)
 
 - Draft RFC-0007 and opt-in operator-owned business glossary file, source-scoped target IDs and provenance.

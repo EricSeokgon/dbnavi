@@ -9,6 +9,8 @@ from .core import SQLiteAdapter, Service, NaviError, VERSION
 from . import display_version
 from .metadata import ContextService
 from .glossary import Glossary, GlossaryService
+from .agent import QueryAgent, review_execute
+from .llm import LocalChatModel, DEFAULT_ENDPOINT
 from .wire import JdbcService, decode, encode, error, MAX_INPUT
 
 
@@ -37,7 +39,7 @@ def main(argv=None):
     sub=parser.add_subparsers(dest='command',required=True)
     demo=sub.add_parser('init-demo',help='Create a new synthetic demo SQLite file')
     demo.add_argument('--db',required=True,type=Path)
-    for name in ('call','mcp-serve'):
+    for name in ('call','mcp-serve','ask'):
         p=sub.add_parser(name)
         p.add_argument('--glossary',type=Path,help='Trusted local operator glossary JSON; requires --source-key')
         p.add_argument('--source-key',help='Enable experimental metadata context with an operator-owned stable UUID')
@@ -47,12 +49,26 @@ def main(argv=None):
         p.add_argument('--jdbc-jar',type=Path,help='Trusted local DBNavi wire JAR')
         p.add_argument('--pgjdbc-jar',type=Path,help='Trusted local PostgreSQL JDBC driver JAR')
         if name=='call': p.add_argument('--request',default='-',help='UTF-8 JSON request path or - for stdin')
+        if name=='ask':
+            p.add_argument('question')
+            p.add_argument('--table',action='append',help='Limit metadata sent to the model (up to four)')
+            p.add_argument('--llm-url',default=DEFAULT_ENDPOINT)
+            p.add_argument('--model',required=True)
+            p.add_argument('--allow-metadata-to-model',action='store_true',help='Authorize question and metadata to the chosen loopback server')
+            p.add_argument('--max-rows',type=int,default=100)
+            p.add_argument('--timeout-ms',type=int,default=1500)
+            p.add_argument('--execute',action='store_true',help='Review plan and require interactive EXECUTE confirmation')
     args=parser.parse_args(argv)
     try:
         if args.command=='init-demo':
             init_demo(args.db)
             print('Created synthetic demo database.',file=sys.stderr)
             return 0
+        if args.command=='ask':
+            if not args.allow_metadata_to_model:
+                raise NaviError('INVALID_ARGUMENT','Use --allow-metadata-to-model to authorize this transfer')
+            if args.execute and not sys.stdin.isatty():
+                raise NaviError('INVALID_ARGUMENT','Interactive terminal required for execution approval')
         if args.engine == 'sqlite':
             if not args.db or not args.allow_table or args.jdbc_jar or args.pgjdbc_jar:
                 raise ValueError('SQLite requires --db and --allow-table')
@@ -67,6 +83,13 @@ def main(argv=None):
             if args.source_key is None:
                 raise ValueError('Glossary requires a configured source key')
             service=GlossaryService(service,Glossary.load(args.glossary,args.source_key))
+        if args.command=='ask':
+            model=LocalChatModel(args.llm_url,args.model)
+            proposal=QueryAgent(service,model).plan(args.question,args.table or (),
+                args.max_rows,args.timeout_ms,allow_metadata_to_model=args.allow_metadata_to_model)
+            result=review_execute(service,proposal,sys.stdin,sys.stderr) if args.execute else proposal
+            print(encode(result).decode('ascii'))
+            return 1 if result['status']=='execution_failed' else 0
         if args.command=='mcp-serve':
             from .mcp_bridge import serve
             serve(service)
@@ -85,7 +108,11 @@ def main(argv=None):
         return 0 if response['ok'] else 1
     except (ValueError, OSError, sqlite3.Error, NaviError, ImportError) as exc:
         # Do not echo file paths or connection details.
-        if args.command=='call':
+        if args.command=='ask':
+            code=exc.code if isinstance(exc,NaviError) else 'INVALID_ARGUMENT'
+            message=exc.message if isinstance(exc,NaviError) else 'Invalid request or local configuration'
+            print(json.dumps({'status':'error','error':{'code':code,'message':message}},ensure_ascii=True))
+        elif args.command=='call':
             print(json.dumps({'version':VERSION,'request_id':None,'ok':False,'error':{'code':'INVALID_ARGUMENT','message':'Invalid request or local configuration'}}))
         else:
             print('Command failed. Check local configuration, dependencies and whether the demo file already exists.',file=sys.stderr)

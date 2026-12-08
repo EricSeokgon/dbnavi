@@ -98,3 +98,8 @@ through an opt-in Python gateway. Discover capabilities before use. The operator
 file supplies curated mappings; every returned target is rechecked against visible metadata.
 See [RFC-0007](../docs/rfcs/0007-business-glossary.md) and [schemas](extensions/business-glossary).
 No global semantic search, row reads, writes, or inferred business rules are introduced.
+
+## Optional query-agent application contract (draft)
+See [RFC-0008](../docs/rfcs/0008-query-agent.md) and the [model plan schema](extensions/query-agent/plan.schema.json).
+The CLI/Python planner compiles a restricted structured proposal to a Core Read
+request. It introduces no new Core Read operation, MCP tool or write privilege.
