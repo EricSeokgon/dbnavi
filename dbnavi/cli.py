@@ -6,6 +6,7 @@ import sys
 from contextlib import closing
 from pathlib import Path
 from .core import SQLiteAdapter, Service, NaviError, VERSION
+from .metadata import ContextService
 from .wire import JdbcService, decode, encode, error, MAX_INPUT
 
 
@@ -35,6 +36,7 @@ def main(argv=None):
     demo.add_argument('--db',required=True,type=Path)
     for name in ('call','mcp-serve'):
         p=sub.add_parser(name)
+        p.add_argument('--source-key',help='Enable experimental metadata context with an operator-owned stable UUID')
         p.add_argument('--engine', choices=('sqlite','jdbc'), default='sqlite')
         p.add_argument('--db',type=Path)
         p.add_argument('--allow-table',action='append')
@@ -55,6 +57,8 @@ def main(argv=None):
             if not args.jdbc_jar or not args.pgjdbc_jar or args.db or args.allow_table:
                 raise ValueError('JDBC requires both JAR paths and operator environment configuration')
             service=JdbcService(args.jdbc_jar,args.pgjdbc_jar)
+        if args.source_key is not None:
+            service=ContextService(service,args.source_key)
         if args.command=='mcp-serve':
             from .mcp_bridge import serve
             serve(service)

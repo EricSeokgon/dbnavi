@@ -1,0 +1,8 @@
+{
+  "version": "0.1.0-draft",
+  "request_id": "context-001",
+  "method": "metadata.context",
+  "params": {
+    "name": "orders"
+  }
+}

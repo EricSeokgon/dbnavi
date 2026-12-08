@@ -1,0 +1,468 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DBNavi optional metadata context result",
+  "type": "object",
+  "properties": {
+    "profile": {
+      "const": "metadata-context/0.1-draft"
+    },
+    "source_key": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "not": {
+        "const": "00000000-0000-0000-0000-000000000000"
+      }
+    },
+    "dialect": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^\\u0000]+$"
+    },
+    "object_id": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          "not": {
+            "const": "00000000-0000-0000-0000-000000000000"
+          }
+        },
+        {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[^\\u0000]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[^\\u0000]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\u0000]+$"
+        },
+        {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\u0000]+$"
+        }
+      ],
+      "minItems": 5,
+      "maxItems": 5
+    },
+    "object": {
+      "type": "object",
+      "properties": {
+        "catalog": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[^\\u0000]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[^\\u0000]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\u0000]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\u0000]+$"
+        }
+      },
+      "required": [
+        "catalog",
+        "schema",
+        "kind",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "description": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "provenance": {
+          "enum": [
+            "database_catalog",
+            "unknown"
+          ]
+        },
+        "trust": {
+          "const": "untrusted_data"
+        }
+      },
+      "required": [
+        "text",
+        "provenance",
+        "trust"
+      ],
+      "additionalProperties": false
+    },
+    "columns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "column_id": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "not": {
+                  "const": "00000000-0000-0000-0000-000000000000"
+                }
+              },
+              {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[^\\u0000]+$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[^\\u0000]+$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[^\\u0000]+$"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[^\\u0000]+$"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[^\\u0000]+$"
+              }
+            ],
+            "minItems": 6,
+            "maxItems": 6
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^\\u0000]+$"
+          },
+          "native_type": {
+            "type": "string"
+          },
+          "type_hint": {
+            "type": "object",
+            "properties": {
+              "family": {
+                "enum": [
+                  "integer",
+                  "string",
+                  "binary",
+                  "float",
+                  "numeric",
+                  "decimal",
+                  "boolean",
+                  "date",
+                  "time",
+                  "time_with_timezone",
+                  "timestamp",
+                  "timestamp_with_timezone",
+                  "uuid",
+                  "json",
+                  "unknown"
+                ]
+              },
+              "basis": {
+                "enum": [
+                  "sqlite_affinity",
+                  "native_declaration_hint",
+                  "unknown"
+                ]
+              },
+              "runtime_type_guaranteed": {
+                "const": false
+              }
+            },
+            "required": [
+              "family",
+              "basis",
+              "runtime_type_guaranteed"
+            ],
+            "additionalProperties": false
+          },
+          "nullable": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "primary_key_position": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "description": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "provenance": {
+                "enum": [
+                  "database_catalog",
+                  "unknown"
+                ]
+              },
+              "trust": {
+                "const": "untrusted_data"
+              }
+            },
+            "required": [
+              "text",
+              "provenance",
+              "trust"
+            ],
+            "additionalProperties": false
+          },
+          "sensitivity": {
+            "const": "unknown"
+          }
+        },
+        "required": [
+          "column_id",
+          "name",
+          "native_type",
+          "type_hint",
+          "nullable",
+          "primary_key_position",
+          "description",
+          "sensitivity"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "relationships": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "constraint_id": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "from_column_id": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "not": {
+                  "const": "00000000-0000-0000-0000-000000000000"
+                }
+              },
+              {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[^\\u0000]+$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[^\\u0000]+$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[^\\u0000]+$"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[^\\u0000]+$"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[^\\u0000]+$"
+              }
+            ],
+            "minItems": 6,
+            "maxItems": 6
+          },
+          "to_object_id": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "not": {
+                  "const": "00000000-0000-0000-0000-000000000000"
+                }
+              },
+              {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[^\\u0000]+$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[^\\u0000]+$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[^\\u0000]+$"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[^\\u0000]+$"
+              }
+            ],
+            "minItems": 5,
+            "maxItems": 5
+          },
+          "to_column": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[^\\u0000]+$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provenance": {
+            "const": "declared_foreign_key"
+          }
+        },
+        "required": [
+          "constraint_id",
+          "position",
+          "from_column_id",
+          "to_object_id",
+          "to_column",
+          "provenance"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "relationship_coverage": {
+      "enum": [
+        "visible_declared_only",
+        "unsupported"
+      ]
+    },
+    "metadata_trust": {
+      "const": "untrusted_data"
+    },
+    "snapshot_consistency": {
+      "const": "not_guaranteed"
+    }
+  },
+  "required": [
+    "profile",
+    "source_key",
+    "dialect",
+    "object_id",
+    "object",
+    "description",
+    "columns",
+    "relationships",
+    "relationship_coverage",
+    "metadata_trust",
+    "snapshot_consistency"
+  ],
+  "additionalProperties": false
+}
