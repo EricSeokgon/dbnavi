@@ -91,3 +91,10 @@ capabilities before reading added tagged cells. See [RFC-0006](../docs/rfcs/0006
 and [added cell schema](extensions/canonical-values/value.schema.json). The Core Read
 request/response envelopes and default behavior remain unchanged. The original type
 restriction in Appendix A describes the default mode, not the opt-in projection profile.
+
+## Optional business glossary profile (draft)
+`business-glossary/0.1-draft` adds `metadata.search` and `metadata.business_context`
+through an opt-in Python gateway. Discover capabilities before use. The operator-owned
+file supplies curated mappings; every returned target is rechecked against visible metadata.
+See [RFC-0007](../docs/rfcs/0007-business-glossary.md) and [schemas](extensions/business-glossary).
+No global semantic search, row reads, writes, or inferred business rules are introduced.

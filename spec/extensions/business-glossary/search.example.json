@@ -1,0 +1,9 @@
+{
+  "version": "0.1.0-draft",
+  "request_id": "business-search-001",
+  "method": "metadata.search",
+  "params": {
+    "query": "매출액",
+    "limit": 10
+  }
+}

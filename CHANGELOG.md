@@ -2,6 +2,14 @@
 
 Source snapshots are recorded here; published releases are listed separately on [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases).
 
+## [0.3.0-alpha.4] — 2026-12-08 (development snapshot)
+
+- Draft RFC-0007 and opt-in operator-owned business glossary file, source-scoped target IDs and provenance.
+- Add curated Unicode keyword/alias search and enriched business context via CLI and MCP.
+- Suppress unapproved, missing and invisible mappings; revalidate metadata on each request.
+- Add independent schemas, synthetic Korean/English examples, authorization and integration tests.
+- Preserve Core Read, canonical values and metadata context profiles. No embedding search, data row access or writes introduced by this extension.
+
 ## [0.3.0-alpha.3] — 2026-12-08 (development snapshot)
 
 - Draft RFC-0006 and opt-in canonical-values/0.1-draft result profile.
