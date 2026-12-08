@@ -12,6 +12,7 @@ from .metadata import ContextService
 from .glossary import Glossary, GlossaryService
 from .agent import QueryAgent, review_execute
 from .llm import LocalChatModel, DEFAULT_ENDPOINT
+from .audit import AuditStore, AuditedService, init_audit
 from .wire import JdbcService, decode, encode, error, MAX_INPUT
 
 
@@ -40,8 +41,14 @@ def main(argv=None):
     sub=parser.add_subparsers(dest='command',required=True)
     demo=sub.add_parser('init-demo',help='Create a new synthetic demo SQLite file')
     demo.add_argument('--db',required=True,type=Path)
+    init_log=sub.add_parser('init-audit',help='Create a new separate local audit database')
+    init_log.add_argument('--audit-db',required=True,type=Path)
+    history=sub.add_parser('history',help='Read bounded local query history; no source/model connection')
+    history.add_argument('--audit-db',required=True,type=Path)
+    history.add_argument('--limit',type=int,default=20)
     for name in ('call','mcp-serve','ask'):
         p=sub.add_parser(name)
+        p.add_argument('--audit-db',type=Path,help='Opt-in initialized separate local audit database')
         p.add_argument('--glossary',type=Path,help='Trusted local operator glossary JSON; requires --source-key')
         p.add_argument('--source-key',help='Enable experimental metadata context with an operator-owned stable UUID')
         p.add_argument('--engine', choices=('sqlite','jdbc'), default='sqlite')
@@ -61,6 +68,13 @@ def main(argv=None):
             p.add_argument('--execute',action='store_true',help='Review plan and require interactive EXECUTE confirmation')
     args=parser.parse_args(argv)
     try:
+        if args.command=='init-audit':
+            init_audit(args.audit_db)
+            print('Created separate local audit database.',file=sys.stderr)
+            return 0
+        if args.command=='history':
+            print(encode(AuditStore(args.audit_db).history(args.limit)).decode('ascii'))
+            return 0
         if args.command=='init-demo':
             init_demo(args.db)
             print('Created synthetic demo database.',file=sys.stderr)
@@ -87,13 +101,19 @@ def main(argv=None):
             if args.source_key is None:
                 raise ValueError('Glossary requires a configured source key')
             service=GlossaryService(service,Glossary.load(args.glossary,args.source_key))
+        if args.audit_db is not None:
+            # Never write audit records to the source database, including hard links.
+            if args.engine=='sqlite' and args.db.exists() and args.audit_db.exists() and os.path.samefile(args.db,args.audit_db):
+                raise ValueError('Audit database must be separate from source database')
+            channel={'call':'cli','mcp-serve':'mcp','ask':'ai_cli'}[args.command]
+            service=AuditedService(service,AuditStore(args.audit_db),channel)
         if args.command=='ask':
             model=LocalChatModel(args.llm_url,args.model)
             proposal=QueryAgent(service,model).plan(args.question,args.table or (),
                 args.max_rows,args.timeout_ms,allow_metadata_to_model=args.allow_metadata_to_model)
             result=review_execute(service,proposal,sys.stdin,sys.stderr) if args.execute else proposal
             print(encode(result).decode('ascii'))
-            return 1 if result['status']=='execution_failed' else 0
+            return 1 if result['status'] in ('execution_failed','audit_failed') else 0
         if args.command=='mcp-serve':
             from .mcp_bridge import serve
             serve(service)
