@@ -14,6 +14,7 @@ public final class ReadService {
         Map<String,Object> describe(String name) throws SQLException;
         Map<String,Object> query(String sql,List<?> parameters,int maxRows,int timeoutMs) throws SQLException;
         default Map<String,Object> relational(Map<?,?> plan)throws SQLException{throw fail("METHOD_UNSUPPORTED","Relational read is not enabled");}
+        default Map<String,Object> explain(Map<?,?> plan)throws SQLException{throw fail("METHOD_UNSUPPORTED","Query explain is not enabled");}
     }
     public static final class Failure extends RuntimeException {
         public final String code;
@@ -56,6 +57,7 @@ public final class ReadService {
                 case "schema.list" -> {fields(p,Set.of(),Set.of());yield adapter.listObjects();}
                 case "schema.describe" -> {fields(p,Set.of("name"),Set.of());yield adapter.describe(str(p.get("name"),512,"name"));}
                 case "query.relational" -> adapter.relational(p);
+                case "query.explain" -> adapter.explain(p);
                 case "query.read" -> {
                     fields(p,Set.of("sql"),Set.of("parameters","max_rows","timeout_ms"));
                     String sql=str(p.get("sql"),MAX_SQL_BYTES,"SQL");

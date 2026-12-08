@@ -2,9 +2,9 @@
 
 **One Interface. Any Database. Any AI.**
 
-[![Source version](https://img.shields.io/badge/source-v0.3.0--alpha.6-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.3.0--alpha.7-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.3.0-alpha.6`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.3.0-alpha.7`** · **Specification: `0.1.0-draft`**
 
 [Main version](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [Development version](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [Version policy](docs/VERSIONING.md)
 
@@ -107,3 +107,10 @@ Set DBNAVI_RELATIONAL_READ=1 to enable declared-FK INNER JOIN and grouped COUNT/
 DBNAVI_RELATIONAL_READ=1 python -m dbnavi call --db demo.sqlite --allow-table orders --allow-table customers --request spec/extensions/relational-read/sqlite.example.json
 ```
 The local AI planner may propose the same structured operation, still review-first. PostgreSQL uses its actual catalog FK ID, not the SQLite fixture ID. See [RFC-0009](docs/rfcs/0009-relational-read.md). Actual Ollama/Qwen quality remains deferred in [#24](https://github.com/EricSeokgon/dbnavi/issues/24).
+
+### v0.3.0-alpha.7: non-executing query explain
+Enable the relational profile. Inspect the engine-native plan without running the underlying SELECT:
+```sh
+DBNAVI_RELATIONAL_READ=1 python -m dbnavi call --db demo.sqlite --allow-table orders --allow-table customers --request spec/extensions/query-explain/sqlite.example.json
+```
+The operation revalidates declared FKs and permissions, forbids arbitrary SQL and EXPLAIN ANALYZE, and bounds plan output independently. See [RFC-0010](docs/rfcs/0010-query-explain.md). Real LLM accuracy remains deferred in #24.

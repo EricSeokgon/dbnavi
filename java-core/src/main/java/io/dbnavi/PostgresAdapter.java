@@ -66,10 +66,10 @@ public final class PostgresAdapter implements ReadService.Adapter {
     public Map<String,Object> capabilities(){var result=obj("source_id","local","dialect","postgresql","operations",List.of("capabilities.get","schema.list","schema.describe","query.read"),"read_only",true,"write_supported",false,"limits",obj("max_rows",MAX_ROWS,"max_timeout_ms",MAX_TIMEOUT_MS,"max_result_bytes",MAX_RESULT_BYTES,"max_sql_bytes",MAX_SQL_BYTES),"features",obj("parameter_binding",true,"relationships",true,"transactions_write",false,"column_policy",false,"semantic_metadata",false,"restricted_select",true,"canonical_values",canonicalValues));
         var profiles=new ArrayList<String>();if(canonicalValues)profiles.add(CanonicalValues.PROFILE);
         if(relationalRead){
-            profiles.add(RelationalPlan.PROFILE);
-            result.put("operations",List.of("capabilities.get","schema.list","schema.describe","query.read","query.relational"));
+            profiles.add(RelationalPlan.PROFILE);profiles.add("query-explain/0.1-draft");
+            result.put("operations",List.of("capabilities.get","schema.list","schema.describe","query.read","query.relational","query.explain"));
             @SuppressWarnings("unchecked") var features=(Map<String,Object>)result.get("features");
-            features.put("relational_read",true);
+            features.put("relational_read",true);features.put("query_explain",true);
         }
         if(!profiles.isEmpty())result.put("profiles",profiles);
         return result;}
@@ -165,6 +165,12 @@ public final class PostgresAdapter implements ReadService.Adapter {
         }
     }
     public Map<String,Object> relational(Map<?,?> raw)throws SQLException{
+        return runRelational(raw,false);
+    }
+    public Map<String,Object> explain(Map<?,?> raw)throws SQLException{
+        return runRelational(raw,true);
+    }
+    private Map<String,Object> runRelational(Map<?,?> raw,boolean explain)throws SQLException{
         if(!relationalRead)throw fail("METHOD_UNSUPPORTED","Relational read is not enabled");
         RelationalPlan plan=RelationalPlan.parse(raw);
         long start=System.nanoTime(),end=start+TimeUnit.MILLISECONDS.toNanos(plan.timeoutMs);
@@ -188,8 +194,11 @@ public final class PostgresAdapter implements ReadService.Adapter {
             deadline(end);
             long remaining=Math.max(1,TimeUnit.NANOSECONDS.toMillis(end-System.nanoTime()));
             try(Statement s=c.createStatement()){s.execute("SET LOCAL statement_timeout = "+remaining);}
-            try(PreparedStatement s=c.prepareStatement(compiled.sql())){
-                s.setQueryTimeout((int)Math.max(1,(remaining+999)/1000));s.setFetchSize(Math.min(100,plan.maxRows+1));
+            // Never accept EXPLAIN options or SQL from a caller. ANALYZE is always false.
+            String sql=explain?"EXPLAIN (ANALYZE FALSE, COSTS TRUE, FORMAT TEXT) "+compiled.sql():compiled.sql();
+            int outputRows=explain?200:plan.maxRows;
+            try(PreparedStatement s=c.prepareStatement(sql)){
+                s.setQueryTimeout((int)Math.max(1,(remaining+999)/1000));s.setFetchSize(Math.min(100,outputRows+1));
                 for(int i=0;i<compiled.params().size();i++)s.setObject(i+1,compiled.params().get(i));
                 s.setInt(compiled.params().size()+1,plan.maxRows+1);
                 try(ResultSet r=s.executeQuery()){
@@ -197,10 +206,10 @@ public final class PostgresAdapter implements ReadService.Adapter {
                     for(int j=1;j<=metadata.getColumnCount();j++)outputCols.add(obj("name",metadata.getColumnLabel(j)));
                     long size=JsonSize.upper(outputCols)+2;boolean truncated=false;
                     while(r.next()){
-                        deadline(end);if(rows.size()>=plan.maxRows){truncated=true;break;}
+                        deadline(end);if(rows.size()>=outputRows){truncated=true;break;}
                         var row=new ArrayList<Object>();
                         for(int j=1;j<=metadata.getColumnCount();j++){
-                            if(compiled.decimalColumns().contains(j)){
+                            if(!explain&&compiled.decimalColumns().contains(j)){
                                 var n=r.getBigDecimal(j);
                                 row.add(n==null?null:CanonicalValues.encodeNativeText("numeric",n.toPlainString()));
                             }else row.add(encode(r.getObject(j)));
@@ -208,7 +217,13 @@ public final class PostgresAdapter implements ReadService.Adapter {
                         long n=JsonSize.upper(row)+2;if(size+n>MAX_RESULT_BYTES){truncated=true;break;}rows.add(row);size+=n;
                     }
                     deadline(end);
-                    return obj("source_id","local","dialect","postgresql","columns",outputCols,"rows",rows,"row_count",rows.size(),"truncated",truncated,"elapsed_ms",TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-start));
+                    var result=obj("source_id","local","dialect","postgresql","columns",outputCols,"rows",rows,"row_count",rows.size(),"truncated",truncated,"elapsed_ms",TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-start));
+                    if(explain){
+                        result.put("profile","query-explain/0.1-draft");
+                        result.put("plan_format","postgresql_explain_text");
+                        result.put("analyze",false);result.put("execution_performed",false);
+                    }
+                    return result;
                 }
             }
         }catch(SQLException e){
