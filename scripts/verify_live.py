@@ -57,6 +57,34 @@ def verify_values(driver):
     print('PASS canonical values through Java JSON wire')
 
 
+def verify_agent(driver):
+    # No external or real model is called in CI. Test the complete metadata ->
+    # structured-plan -> approved query path with a deterministic fake model.
+    from dbnavi.agent import QueryAgent, review_execute
+    from dbnavi.metadata import ContextService
+    from dbnavi.glossary import Glossary, GlossaryService
+    from io import StringIO
+    class FakeModel:
+        def complete(self,system,payload):
+            assert payload['context']['dialect']=='postgresql'
+            assert [t['table'] for t in payload['context']['tables']]==['orders']
+            assert '주문금액' in str(payload)
+            return {'kind':'select','table':'orders','columns':['id','amount'],
+                    'filters':[{'column':'customer_id','op':'=','value':1}],
+                    'order_by':{'column':'id','direction':'asc'},'reason':'synthetic fixture'}
+    class Terminal(StringIO):
+        def isatty(self): return True
+    key='47a0a450-5e83-4f93-961d-0754f72b7bad'
+    service=GlossaryService(ContextService(JdbcService(JAR,driver),key),
+                            Glossary.load(ROOT/'examples/glossary.postgres.example.json',key))
+    p=QueryAgent(service,FakeModel()).plan('고객 1의 주문금액',['orders'],allow_metadata_to_model=True)
+    assert p['status']=='proposed' and not p['executed']
+    r=review_execute(service,p,Terminal('EXECUTE\n'),StringIO())
+    assert r['status']=='executed',r
+    assert r['response']['result']['rows']==[[1,20000],[3,{'type':'int64','value':'9007199254740993'}]]
+    print('PASS AI agent planning and approved PostgreSQL execution (fake model)')
+
+
 async def verify_mcp(driver=None, context=False, values=False, glossary=False):
     from mcp import Client, StdioServerParameters
     import jsonschema
@@ -150,5 +178,6 @@ if __name__=='__main__':
         asyncio.run(verify_mcp(driver))
         asyncio.run(verify_mcp(driver,context=True))
         verify_values(driver)
+        verify_agent(driver)
         asyncio.run(verify_mcp(driver,context=True,values=True))
         asyncio.run(verify_mcp(driver,context=True,values=True,glossary=True))
