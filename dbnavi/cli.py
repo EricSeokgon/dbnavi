@@ -13,6 +13,7 @@ from .glossary import Glossary, GlossaryService
 from .agent import QueryAgent, review_execute
 from .llm import LocalChatModel, DEFAULT_ENDPOINT
 from .audit import AuditStore, AuditedService, init_audit
+from .diagnostics import classify_error, analyze_explain, history_stats, repair_once
 from .wire import JdbcService, decode, encode, error, MAX_INPUT
 
 
@@ -46,6 +47,13 @@ def main(argv=None):
     history=sub.add_parser('history',help='Read bounded local query history; no source/model connection')
     history.add_argument('--audit-db',required=True,type=Path)
     history.add_argument('--limit',type=int,default=20)
+    stats=sub.add_parser('stats',help='Summarize bounded local query history')
+    stats.add_argument('--audit-db',required=True,type=Path)
+    stats.add_argument('--limit',type=int,default=100)
+    diagnose=sub.add_parser('diagnose',help='Classify one standard error code locally')
+    diagnose.add_argument('error_code')
+    analyze=sub.add_parser('analyze-plan',help='Analyze a saved non-executing explain response locally')
+    analyze.add_argument('--response',type=Path,required=True)
     for name in ('call','mcp-serve','ask'):
         p=sub.add_parser(name)
         p.add_argument('--audit-db',type=Path,help='Opt-in initialized separate local audit database')
@@ -66,8 +74,22 @@ def main(argv=None):
             p.add_argument('--max-rows',type=int,default=100)
             p.add_argument('--timeout-ms',type=int,default=1500)
             p.add_argument('--execute',action='store_true',help='Review plan and require interactive EXECUTE confirmation')
+            p.add_argument('--repair-on-failure',action='store_true',help='Offer one explicit REPLAN and a second review after QUERY_FAILED; requires --execute')
     args=parser.parse_args(argv)
     try:
+        if args.command=='diagnose':
+            print(encode(classify_error(args.error_code)).decode('ascii'))
+            return 0
+        if args.command=='stats':
+            print(encode(history_stats(AuditStore(args.audit_db).history(args.limit))).decode('ascii'))
+            return 0
+        if args.command=='analyze-plan':
+            with args.response.open('rb') as fh:
+                response=decode(fh.read(MAX_INPUT+1))
+            if not isinstance(response,dict) or response.get('ok') is not True:
+                raise NaviError('INVALID_ARGUMENT','Expected a successful explain response envelope')
+            print(encode(analyze_explain(response.get('result'))).decode('ascii'))
+            return 0
         if args.command=='init-audit':
             init_audit(args.audit_db)
             print('Created separate local audit database.',file=sys.stderr)
@@ -80,6 +102,8 @@ def main(argv=None):
             print('Created synthetic demo database.',file=sys.stderr)
             return 0
         if args.command=='ask':
+            if args.repair_on_failure and not args.execute:
+                raise NaviError('INVALID_ARGUMENT','Repair requires --execute and a separate interactive review')
             if not args.allow_metadata_to_model:
                 raise NaviError('INVALID_ARGUMENT','Use --allow-metadata-to-model to authorize this transfer')
             if args.execute and not sys.stdin.isatty():
@@ -109,9 +133,13 @@ def main(argv=None):
             service=AuditedService(service,AuditStore(args.audit_db),channel)
         if args.command=='ask':
             model=LocalChatModel(args.llm_url,args.model)
-            proposal=QueryAgent(service,model).plan(args.question,args.table or (),
+            agent=QueryAgent(service,model)
+            proposal=agent.plan(args.question,args.table or (),
                 args.max_rows,args.timeout_ms,allow_metadata_to_model=args.allow_metadata_to_model)
             result=review_execute(service,proposal,sys.stdin,sys.stderr) if args.execute else proposal
+            if args.repair_on_failure:
+                result=repair_once(agent,result,args.question,args.table or (),sys.stdin,sys.stderr,
+                                   allow_metadata_to_model=args.allow_metadata_to_model)
             print(encode(result).decode('ascii'))
             return 1 if result['status'] in ('execution_failed','audit_failed') else 0
         if args.command=='mcp-serve':
