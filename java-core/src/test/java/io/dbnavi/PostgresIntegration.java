@@ -57,7 +57,7 @@ public final class PostgresIntegration {
             ()->DriverManager.getConnection(System.getenv("DBNAVI_JDBC_URL"),System.getenv("DBNAVI_DB_USER"),System.getenv("DBNAVI_DB_PASSWORD")),
             "dbnavi_demo",Set.of("canonical_demo")));
         String typedSql="SELECT amount, day, clock, local_ts, instant, raw_json, normalized_json FROM canonical_demo WHERE id = ?";
-        var args1=Map.of("sql",typedSql,"parameters",List.of(1));
+        Map<String,Object> args1=Map.of("sql",typedSql,"parameters",List.of(1));
         check(code(plain.call(request("query.read",args1))).equals("SQL_DENIED"),"canonical types remain disabled by default");
         var valueCap=result(typed.call(request("capabilities.get",Map.of())));
         check(((List<?>)valueCap.get("profiles")).contains(CanonicalValues.PROFILE),"canonical value capability");
@@ -75,7 +75,7 @@ public final class PostgresIntegration {
         for(String column:List.of("amount","day","clock","local_ts","instant"))
             check(code(typed.call(request("query.read",Map.of("sql","SELECT "+column+" FROM canonical_demo WHERE id = ?","parameters",List.of(3))))).equals("QUERY_FAILED"),"unsupported native value rejected: "+column);
         for(String sql:List.of("SELECT unsupported FROM canonical_demo","SELECT amount FROM canonical_demo ORDER BY amount","SELECT amount FROM canonical_demo WHERE amount = ?","DELETE FROM canonical_demo")){
-            var p=sql.endsWith("?")?Map.of("sql",sql,"parameters",List.of("1.00")):Map.of("sql",sql);
+            Map<String,Object> p=sql.endsWith("?")?Map.of("sql",sql,"parameters",List.of("1.00")):Map.of("sql",sql);
             check(code(typed.call(request("query.read",p))).equals("SQL_DENIED"),"value profile preserves SQL policy: "+sql);
         }
         System.out.println("PostgreSQL integration assertions passed: "+passed);
