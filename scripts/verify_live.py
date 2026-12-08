@@ -28,7 +28,7 @@ def verify_jdbc(driver):
     assert not r['ok'] and r['error']['code']=='SQL_DENIED'
     print('PASS live JDBC JSON metadata, query, int64, policy')
 
-async def verify_mcp(driver=None):
+async def verify_mcp(driver=None, context=False):
     from mcp import Client, StdioServerParameters
     import jsonschema
     import json
@@ -41,16 +41,20 @@ async def verify_mcp(driver=None):
             args=['--engine','jdbc','--jdbc-jar',str(JAR),'--pgjdbc-jar',str(driver)]
         else:
             args=['--db',str(demo),'--allow-table','customers','--allow-table','orders']
+        if context:
+            args += ['--source-key','47a0a450-5e83-4f93-961d-0754f72b7bad']
         server=StdioServerParameters(command=sys.executable,args=['-m','dbnavi','mcp-serve',*args],env=env)
         async with Client(server) as client:
             tools=await client.list_tools()
-            assert {t.name for t in tools.tools}=={'db_capabilities','db_list_objects','db_describe_object','db_read_query'}
+            expected={'db_capabilities','db_list_objects','db_describe_object','db_read_query'}
+            if context: expected.add('db_metadata_context')
+            assert {t.name for t in tools.tools}==expected
+            assert all(isinstance(t.output_schema, dict) and t.output_schema.get('type') == 'object' for t in tools.tools), 'All DBNavi tools must advertise structured object output'
             async def call(name,params):
                 r=await client.call_tool(name,params)
                 assert not r.is_error, r
                 obj=r.structured_content
-                # SDK may wrap a generic dictionary return under a single result property.
-                if isinstance(obj,dict) and set(obj)=={'result'}:obj=obj['result']
+                assert isinstance(obj, dict), f'{name}: structured object output is required'
                 jsonschema.validate(obj,schema)
                 return obj
             cap=await call('db_capabilities',{})
@@ -61,12 +65,24 @@ async def verify_mcp(driver=None):
             assert q['ok'] and q['result']['rows']==[[1,'Demo A']] and q['result']['truncated']
             bad=await call('db_read_query',{'sql':'DELETE FROM customers'})
             assert not bad['ok'] and bad['error']['code']=='SQL_DENIED'
+            if context:
+                assert 'metadata.context' in cap['result']['operations']
+                ctx=await call('db_metadata_context',{'name':'orders'})
+                assert ctx['ok'] and ctx['result']['object_id'][-1]=='orders'
+                ctx_schema=json.loads((ROOT/'spec/extensions/metadata-context/result.schema.json').read_text())
+                jsonschema.validate(ctx['result'],ctx_schema)
+                assert ctx['result']['relationship_coverage']==('unsupported' if driver else 'visible_declared_only')
+                denied=await call('db_metadata_context',{'name':'private_notes'})
+                assert not denied['ok'] and denied['error']['code']=='OBJECT_NOT_FOUND'
+                print('PASS optional MCP metadata context ('+('jdbc' if driver else 'sqlite')+')')
             print('PASS MCP stdio discovery, metadata, read, policy ('+('jdbc' if driver else 'sqlite')+')')
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--postgres',action='store_true');a=p.parse_args()
     asyncio.run(verify_mcp())
+    asyncio.run(verify_mcp(context=True))
     if a.postgres:
         driver=Path(os.environ['PGJDBC_JAR']).resolve(strict=True)
         verify_jdbc(driver)
         asyncio.run(verify_mcp(driver))
+        asyncio.run(verify_mcp(driver,context=True))

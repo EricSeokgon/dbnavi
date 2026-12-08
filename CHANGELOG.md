@@ -2,6 +2,16 @@
 
 Source snapshots are recorded here; published releases are listed separately on [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases).
 
+## [0.3.0-alpha.1] — 2026-12-08 (development snapshot, not a GitHub Release)
+
+- Add optional metadata-context/0.1-draft profile (PR #12).
+- Add RFC-0004 scoped object IDs and type hints; RFC-0005 semantic metadata.
+- Normalize visible declared SQLite FK edges; PostgreSQL FK discovery remains pending.
+- Add optional CLI/MCP metadata context and conformance tests.
+- Include verified structured MCP response correction (PR #11): SQLite and PostgreSQL stdio checks passed.
+- Preserve Core Read specification 0.1.0-draft; no writes or production support.
+- Add version badges, CLI version command, changelog and manual prerelease publishing process.
+
 ## [0.2.0-alpha.1] — 2026-12-07 (source snapshot, not a GitHub Release)
 
 - Java 21 JSON Wire and experimental PostgreSQL JDBC adapter.

@@ -2,15 +2,15 @@
 
 **One Interface. Any Database. Any AI.**
 
-[![Source version](https://img.shields.io/badge/source-v0.2.0--alpha.1-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.3.0--alpha.1-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.2.0-alpha.1`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.3.0-alpha.1`** · **Specification: `0.1.0-draft`**
 
-[Development branch version](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [Version policy](docs/VERSIONING.md)
+[Default branch version](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [Version policy](docs/VERSIONING.md)
 
-Source snapshot on `main` — not necessarily a published release.
+Source snapshot on `develop` — not necessarily a published release.
 
-An open-source project aiming to define a vendor-neutral interface for AI agents to understand and safely operate databases. DBNavi is an experimental proposal, not an approved industry standard. This alpha contains the draft specification, a runnable restricted SQLite reference, and an experimental Java 21/PostgreSQL JDBC adapter. PostgreSQL integration is pending verification. [한국어 문서](README.ko.md).
+An open-source project aiming to define a vendor-neutral interface for AI agents to understand and safely operate databases. DBNavi is an experimental proposal, not an approved industry standard. This alpha contains the draft specification, a runnable restricted SQLite reference, and an experimental Java 21/PostgreSQL JDBC adapter. PostgreSQL and official MCP stdio integration passed on disposable CI databases in PR #11. [한국어 문서](README.ko.md).
 
 ## What is in this source snapshot?
 
@@ -18,7 +18,7 @@ An open-source project aiming to define a vendor-neutral interface for AI agents
 
 - Core Read contract `0.1.0-draft`: capability discovery, schema listing, table metadata and bounded parameterized queries.
 - Machine-readable request/response envelope schemas, examples and conformance fixtures.
-- SQLite adapter, JSON CLI, and an optional MCP SDK v2 bridge (source only; host interoperability not tested).
+- SQLite adapter, JSON CLI, and an optional MCP SDK v2 bridge (official SDK stdio smoke tests passed; other hosts not verified).
 - Governed Write RFC (design only; all writes disabled in the reference).
 - Java 21 Core Read API, restricted PostgreSQL SELECT compiler, JDBC adapter and disposable-database integration test source. [Java module](java-core/README.md).
 
@@ -38,9 +38,9 @@ The demo database contains synthetic data only. The init command refuses to over
 
 Install the optional test dependency to validate JSON envelopes: `python -m pip install -e '.[test]'` (on Windows PowerShell use `python -m pip install -e ".[test]"`).
 
-## Optional MCP bridge (unverified integration)
+## Optional MCP bridge
 
-In a virtual environment, install `python -m pip install -e ".[mcp]"`. The bridge uses the official Python MCP SDK v2 (`MCPServer`) and exposes four read-only tools via stdio. See `examples/mcp-config.example.json`; replace the executable and DB path with absolute local paths. Run the command `python -m dbnavi mcp-serve --db demo.sqlite --allow-table customers --allow-table orders` through a compatible host. No HTTP listener, no write tools, no model API key. MCP SDK availability and live integration must be verified separately; the test environment had no SDK installed.
+In a virtual environment, install `python -m pip install -e ".[mcp]"`. The bridge uses the official Python MCP SDK v2 (`MCPServer`) and exposes four read-only tools via stdio. See `examples/mcp-config.example.json`; replace the executable and DB path with absolute local paths. Run the command `python -m dbnavi mcp-serve --db demo.sqlite --allow-table customers --allow-table orders` through a compatible host. No HTTP listener, no write tools, no model API key. The official Python MCP SDK 2.3.0 smoke tests passed in PR #11; third-party desktop host interoperability remains unverified.
 
 ## Specifications and governance
 
@@ -54,8 +54,17 @@ In a virtual environment, install `python -m pip install -e ".[mcp]"`. The bridg
 
 ## Safety and current limitations
 
-Only use a trusted operator-owned, synthetic/pre-sanitized local file. No authentication, column masking, central audit, production workload guarantees, LLM access, arbitrary file selection through tools, verified PostgreSQL integration, GUI or data writes. OS isolation and least privilege remain necessary. See SECURITY.md. The name and distribution rights must be verified before publishing. Apache-2.0 is the proposed initial license; the license text is included. The source is published on GitHub; source publication is not a package release.
+Only use a trusted operator-owned, synthetic/pre-sanitized local file. No authentication, column masking, central audit, production workload guarantees, LLM access, arbitrary file selection through tools, production PostgreSQL support, GUI or data writes. OS isolation and least privilege remain necessary. See SECURITY.md. The name and distribution rights must be verified before publishing. Apache-2.0 is the proposed initial license; the license text is included. The source is now published on GitHub; no package release is claimed.
 
 ## v0.2.0-alpha.1 / publishing
 
-The draft specification remains `0.1.0-draft`. This is not a full M1 release or a conformance claim. The Java API accepts maps and the new one-document JSON subprocess binding. The shared Python CLI and MCP bridge can select JDBC; live MCP and PostgreSQL checks remain pending. See [M1 report](docs/M1_REPORT.ko.md), [initial issues](docs/INITIAL_ISSUES.md), and [publishing instructions (Korean)](docs/PUBLISH.ko.md).
+The draft specification remains `0.1.0-draft`. This is not a full M1 release or a conformance claim. The Java API accepts maps and the new one-document JSON subprocess binding. The shared Python CLI and MCP bridge can select JDBC; live MCP and PostgreSQL checks passed on disposable CI fixtures in PR #11. See [M1 report](docs/M1_REPORT.ko.md), [initial issues](docs/INITIAL_ISSUES.md), and [publishing instructions (Korean)](docs/PUBLISH.ko.md).
+
+## v0.3 development: optional metadata context
+Enable the experimental profile with a stable operator-allocated source UUID. Example (synthetic DB):
+```sh
+python -m dbnavi call --db demo.sqlite --allow-table customers --allow-table orders --source-key 47a0a450-5e83-4f93-961d-0754f72b7bad --request spec/extensions/metadata-context/request.example.json
+```
+The same flag enables an additional MCP tool. Without it, the Core Read contract and four MCP tools are unchanged. The profile provides scoped object IDs, native type declarations, conservative type hints and visible declared SQLite FK metadata. It does not sample rows, infer sensitivity or authorize writes. PostgreSQL FK coverage, canonical decimal/temporal value encoding and curated business metadata are future work.
+- [RFC-0004](docs/rfcs/0004-canonical-types.md)
+- [RFC-0005](docs/rfcs/0005-semantic-metadata.md)

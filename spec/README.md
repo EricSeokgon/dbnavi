@@ -75,3 +75,12 @@ An implementation claims only named profiles and versions that pass the public s
 ## Appendix A — Experimental JDBC binding (alpha 2)
 
 The Java in-process Map API accepts the same four envelope operations. `features.restricted_select=true` signals a prototype SQL subset: single allowlisted ordinary table, column list or `*` or `COUNT(*)`, parameterized comparison predicates combined by `AND`, optional column ordering. SQL is reconstructed with schema-qualified identifiers and a bound row limit. No joins, CTE, arbitrary expressions, explicit LIMIT, quoted identifiers, writes, or statements chained by semicolons. Only selected built-in scalar types are accepted; decimal/date/time/complex types and FK discovery are not implemented. The capability `relationships=false` means an empty `foreign_keys` array does not establish absence of relationships. This is a proposed capability extension, not a claim of complete interoperability. Java JSON transport is implemented in the v0.2.0 preview; PostgreSQL live verification is still pending. See `../java-core/README.md`.
+
+## Optional metadata context extension (draft)
+The Core Read profile and its request schema are unchanged. Clients MUST discover
+`metadata.context` and `metadata-context/0.1-draft` through capabilities before use.
+See [RFC-0004](../docs/rfcs/0004-canonical-types.md),
+[RFC-0005](../docs/rfcs/0005-semantic-metadata.md),
+[extension request schema](extensions/metadata-context/request.schema.json) and
+[result schema](extensions/metadata-context/result.schema.json). The initial reference is an
+opt-in Python gateway over either Core Read backend; native Java support is not claimed.
