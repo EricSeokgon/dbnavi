@@ -2,9 +2,17 @@
 
 **One Interface. Any Database. Any AI.**
 
+[![Source version](https://img.shields.io/badge/source-v0.2.0--alpha.1-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+
+**Source version: `v0.2.0-alpha.1`** · **Specification: `0.1.0-draft`**
+
+[Development branch version](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [Version policy](docs/VERSIONING.md)
+
+Source snapshot on `main` — not necessarily a published release.
+
 An open-source project aiming to define a vendor-neutral interface for AI agents to understand and safely operate databases. DBNavi is an experimental proposal, not an approved industry standard. This alpha contains the draft specification, a runnable restricted SQLite reference, and an experimental Java 21/PostgreSQL JDBC adapter. PostgreSQL integration is pending verification. [한국어 문서](README.ko.md).
 
-## What is in this release?
+## What is in this source snapshot?
 
 - New in v0.2.0-alpha.1: Java JSON wire binding, unified CLI and optional MCP backend routing, cross-runtime contract tests. See [preview report](docs/V020_REPORT.ko.md) and [wire RFC](docs/rfcs/0003-json-wire.md).
 
@@ -16,9 +24,10 @@ An open-source project aiming to define a vendor-neutral interface for AI agents
 
 ## Quick start (Python 3.11+, no runtime dependencies for CLI)
 
-Extract this archive and enter the `dbnavi-v020` folder. Run from the repository root:
+Clone the repository or extract an archive. Run from the repository root:
 
 ```sh
+python -m dbnavi --version
 python -m dbnavi init-demo --db demo.sqlite
 python -m dbnavi call --db demo.sqlite --allow-table customers --allow-table orders --request spec/examples/capabilities.json
 python -m dbnavi call --db demo.sqlite --allow-table customers --allow-table orders --request spec/examples/query.json
@@ -45,7 +54,7 @@ In a virtual environment, install `python -m pip install -e ".[mcp]"`. The bridg
 
 ## Safety and current limitations
 
-Only use a trusted operator-owned, synthetic/pre-sanitized local file. No authentication, column masking, central audit, production workload guarantees, LLM access, arbitrary file selection through tools, verified PostgreSQL integration, GUI or data writes. OS isolation and least privilege remain necessary. See SECURITY.md. The name and distribution rights must be verified before publishing. Apache-2.0 is the proposed initial license; the license text is included. No package or GitHub repository has been published by this starter.
+Only use a trusted operator-owned, synthetic/pre-sanitized local file. No authentication, column masking, central audit, production workload guarantees, LLM access, arbitrary file selection through tools, verified PostgreSQL integration, GUI or data writes. OS isolation and least privilege remain necessary. See SECURITY.md. The name and distribution rights must be verified before publishing. Apache-2.0 is the proposed initial license; the license text is included. The source is published on GitHub; source publication is not a package release.
 
 ## v0.2.0-alpha.1 / publishing
 

@@ -2,13 +2,22 @@
 
 **하나의 인터페이스로 모든 데이터베이스와 AI를 연결합니다.**
 
+[![Source version](https://img.shields.io/badge/source-v0.2.0--alpha.1-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+
+**Source version: `v0.2.0-alpha.1`** · **Specification: `0.1.0-draft`**
+
+현재 브랜치: `main` 소스 버전 (GitHub 정식 릴리스와 별도)
+
+[개발 브랜치 버전](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [변경 이력](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [버전 정책](docs/VERSIONING.md)
+
 AI 시대의 범용 데이터베이스 인터페이스를 지향하는 오픈소스 프로젝트 초기 버전입니다. 공식 표준은 아니며, 현재 SQLite 읽기 전용 참조 구현, 공개 명세 초안, Java 21/JDBC PostgreSQL 어댑터 실험 구현을 제공합니다.
 
 ## Windows에서 실행하기
 
-ZIP 압축을 풀고 PowerShell에서 `dbnavi-v020` 폴더로 이동합니다. Python 3.11 이상이 필요합니다. CLI에는 별도 라이브러리가 필요 없습니다.
+저장소를 복제하거나 ZIP 압축을 풀고 PowerShell에서 프로젝트 루트로 이동합니다. Python 3.11 이상이 필요합니다. CLI에는 별도 라이브러리가 필요 없습니다.
 
 ```powershell
+python -m dbnavi --version
 python -m dbnavi init-demo --db demo.sqlite
 python -m dbnavi call --db demo.sqlite --allow-table customers --allow-table orders --request spec/examples/list.json
 python -m dbnavi call --db demo.sqlite --allow-table customers --allow-table orders --request spec/examples/describe.json
@@ -30,7 +39,7 @@ MCP 연동은 선택 기능으로 `python -m pip install -e ".[mcp]"` 실행 후
 
 ## 현 단계의 한계
 
-SQLite 실제 실행 및 Java 로컬 계약/SQL 정책 검증을 완료했습니다. PostgreSQL 서버 통합 테스트, 실제 MCP 호스트 연동, GUI, 내장 LLM, 쓰기 기능, 사용자 인증 및 정책/감사 고도화는 미완료입니다. 운영/개인정보 데이터에 사용하지 마십시오. 패키지 및 GitHub 공개 등록은 하지 않았습니다. 프로젝트명과 라이선스는 잠정안입니다.
+SQLite 실제 실행 및 Java 로컬 계약/SQL 정책 검증을 완료했습니다. PostgreSQL 서버 통합 테스트, 실제 MCP 호스트 연동, GUI, 내장 LLM, 쓰기 기능, 사용자 인증 및 정책/감사 고도화는 미완료입니다. 운영/개인정보 데이터에 사용하지 마십시오. GitHub에 소스코드를 공개했습니다. 패키지 릴리스는 별도로 관리합니다. 프로젝트명과 라이선스는 잠정안입니다.
 
 ## M1 개발 산출물
 

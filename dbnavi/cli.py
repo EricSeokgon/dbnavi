@@ -6,6 +6,7 @@ import sys
 from contextlib import closing
 from pathlib import Path
 from .core import SQLiteAdapter, Service, NaviError, VERSION
+from . import display_version
 from .wire import JdbcService, decode, encode, error, MAX_INPUT
 
 
@@ -30,6 +31,7 @@ def init_demo(path: Path):
 
 def main(argv=None):
     parser=argparse.ArgumentParser(prog='dbnavi')
+    parser.add_argument('--version', action='version', version=f'DBNavi v{display_version()} (spec {VERSION})')
     sub=parser.add_subparsers(dest='command',required=True)
     demo=sub.add_parser('init-demo',help='Create a new synthetic demo SQLite file')
     demo.add_argument('--db',required=True,type=Path)
