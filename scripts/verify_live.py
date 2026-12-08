@@ -57,7 +57,7 @@ def verify_values(driver):
     print('PASS canonical values through Java JSON wire')
 
 
-async def verify_mcp(driver=None, context=False, values=False):
+async def verify_mcp(driver=None, context=False, values=False, glossary=False):
     from mcp import Client, StdioServerParameters
     import jsonschema
     import json
@@ -74,11 +74,15 @@ async def verify_mcp(driver=None, context=False, values=False):
             args=['--db',str(demo),'--allow-table','customers','--allow-table','orders']
         if context:
             args += ['--source-key','47a0a450-5e83-4f93-961d-0754f72b7bad']
+        if glossary:
+            assert context
+            args += ['--glossary',str(ROOT/('examples/glossary.postgres.example.json' if driver else 'examples/glossary.sqlite.example.json'))]
         server=StdioServerParameters(command=sys.executable,args=['-m','dbnavi','mcp-serve',*args],env=env)
         async with Client(server) as client:
             tools=await client.list_tools()
             expected={'db_capabilities','db_list_objects','db_describe_object','db_read_query'}
             if context: expected.add('db_metadata_context')
+            if glossary: expected.update(('db_metadata_search','db_business_context'))
             assert {t.name for t in tools.tools}==expected
             assert all(isinstance(t.output_schema, dict) and t.output_schema.get('type') == 'object' for t in tools.tools), 'All DBNavi tools must advertise structured object output'
             async def call(name,params):
@@ -110,6 +114,23 @@ async def verify_mcp(driver=None, context=False, values=False):
                 denied=await call('db_metadata_context',{'name':'private_notes'})
                 assert not denied['ok'] and denied['error']['code']=='OBJECT_NOT_FOUND'
                 print('PASS optional MCP metadata context ('+('jdbc' if driver else 'sqlite')+')')
+            if glossary:
+                assert 'business-glossary/0.1-draft' in cap['result']['profiles']
+                assert 'metadata-context/0.1-draft' in cap['result']['profiles']
+                schema_business=json.loads((ROOT/'spec/extensions/business-glossary/result.schema.json').read_text())
+                found=await call('db_metadata_search',{'query':'매출액'})
+                assert found['ok'],found
+                jsonschema.validate(found['result'],schema_business)
+                assert [x['term_id'] for x in found['result']['matches']]==['order.amount']
+                ctx=await call('db_business_context',{'name':'orders'})
+                assert ctx['ok'],ctx
+                jsonschema.validate(ctx['result'],schema_business)
+                assert [x['term_id'] for x in ctx['result']['terms']]==['order.amount','order.customer']
+                hidden=await call('db_metadata_search',{'query':'숨김용어'})
+                assert hidden['ok'] and hidden['result']['matches']==[]
+                draft=await call('db_metadata_search',{'query':'미승인용어'})
+                assert draft['ok'] and draft['result']['matches']==[]
+                print('PASS business glossary search and context ('+('jdbc' if driver else 'sqlite')+')')
             if values:
                 assert 'canonical-values/0.1-draft' in cap['result']['profiles']
                 assert 'metadata-context/0.1-draft' in cap['result']['profiles']
@@ -122,6 +143,7 @@ if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--postgres',action='store_true');a=p.parse_args()
     asyncio.run(verify_mcp())
     asyncio.run(verify_mcp(context=True))
+    asyncio.run(verify_mcp(context=True,glossary=True))
     if a.postgres:
         driver=Path(os.environ['PGJDBC_JAR']).resolve(strict=True)
         verify_jdbc(driver)
@@ -129,3 +151,4 @@ if __name__=='__main__':
         asyncio.run(verify_mcp(driver,context=True))
         verify_values(driver)
         asyncio.run(verify_mcp(driver,context=True,values=True))
+        asyncio.run(verify_mcp(driver,context=True,values=True,glossary=True))

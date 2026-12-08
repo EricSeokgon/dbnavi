@@ -8,6 +8,7 @@ from pathlib import Path
 from .core import SQLiteAdapter, Service, NaviError, VERSION
 from . import display_version
 from .metadata import ContextService
+from .glossary import Glossary, GlossaryService
 from .wire import JdbcService, decode, encode, error, MAX_INPUT
 
 
@@ -38,6 +39,7 @@ def main(argv=None):
     demo.add_argument('--db',required=True,type=Path)
     for name in ('call','mcp-serve'):
         p=sub.add_parser(name)
+        p.add_argument('--glossary',type=Path,help='Trusted local operator glossary JSON; requires --source-key')
         p.add_argument('--source-key',help='Enable experimental metadata context with an operator-owned stable UUID')
         p.add_argument('--engine', choices=('sqlite','jdbc'), default='sqlite')
         p.add_argument('--db',type=Path)
@@ -61,6 +63,10 @@ def main(argv=None):
             service=JdbcService(args.jdbc_jar,args.pgjdbc_jar)
         if args.source_key is not None:
             service=ContextService(service,args.source_key)
+        if args.glossary is not None:
+            if args.source_key is None:
+                raise ValueError('Glossary requires a configured source key')
+            service=GlossaryService(service,Glossary.load(args.glossary,args.source_key))
         if args.command=='mcp-serve':
             from .mcp_bridge import serve
             serve(service)

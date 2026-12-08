@@ -2,9 +2,9 @@
 
 **하나의 인터페이스로 모든 데이터베이스와 AI를 연결합니다.**
 
-[![Source version](https://img.shields.io/badge/source-v0.3.0--alpha.3-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.3.0--alpha.4-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.3.0-alpha.3`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.3.0-alpha.4`** · **Specification: `0.1.0-draft`**
 
 현재 체크아웃의 소스 버전 (GitHub 정식 릴리스와 별도)
 
@@ -72,3 +72,12 @@ PostgreSQL 운영자 설정 `DBNAVI_CANONICAL_VALUES=1`을 통해 조회 결과�
 날짜·시간·타임스탬프의 마이크로초 및 UTC 기준, JSON 원문과 SQL NULL/JSON null 구분을 제공합니다.
 기본 모드와 기존 SQL 필터 및 정렬 제한은 유지됩니다. SQLite 타입 추론, 복합 타입과 쓰기는 미지원입니다.
 [RFC-0006](docs/rfcs/0006-canonical-values.md) 및 CI 결과를 확인하십시오.
+
+### v0.3.0-alpha.4: 업무 용어 사전과 메타데이터 검색
+운영자가 관리하는 JSON 용어 사전과 source UUID로 선택 기능을 활성화합니다. 합성 데이터 예시:
+```powershell
+python -m dbnavi call --db demo.sqlite --allow-table customers --allow-table orders --source-key 47a0a450-5e83-4f93-961d-0754f72b7bad --glossary examples/glossary.sqlite.example.json --request spec/extensions/business-glossary/search.example.json
+```
+한국어·영어 용어 및 동의어 검색, 테이블·컬럼 업무 의미 매핑, 출처와 운영자 승인 상태를 제공합니다.
+기존 DB 권한을 매번 확인하며 미승인·숨김 대상은 반환하지 않습니다. 키워드 검색이며 임베딩 검색이나
+업무 조건 자동 실행은 아직 지원하지 않습니다. [RFC-0007](docs/rfcs/0007-business-glossary.md).
