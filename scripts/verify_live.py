@@ -45,12 +45,12 @@ async def verify_mcp(driver=None):
         async with Client(server) as client:
             tools=await client.list_tools()
             assert {t.name for t in tools.tools}=={'db_capabilities','db_list_objects','db_describe_object','db_read_query'}
+            assert all(isinstance(t.output_schema, dict) and t.output_schema.get('type') == 'object' for t in tools.tools), 'All DBNavi tools must advertise structured object output'
             async def call(name,params):
                 r=await client.call_tool(name,params)
                 assert not r.is_error, r
                 obj=r.structured_content
-                # SDK may wrap a generic dictionary return under a single result property.
-                if isinstance(obj,dict) and set(obj)=={'result'}:obj=obj['result']
+                assert isinstance(obj, dict), f'{name}: structured object output is required'
                 jsonschema.validate(obj,schema)
                 return obj
             cap=await call('db_capabilities',{})
