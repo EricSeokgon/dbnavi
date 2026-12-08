@@ -74,3 +74,11 @@ python -m dbnavi call --engine jdbc --jdbc-jar java-core/build/dbnavi-wire.jar -
 ```
 
 Use `mcp-serve` in place of `call` and omit `--request` for the optional stdio MCP bridge. Each request starts a JVM; no pooling, daemon or network service. See RFC-0003 and preview report.
+
+## Optional exact value projections (alpha.3)
+For a disposable database only, add `canonical_demo` to the operator table allowlist
+and set `DBNAVI_CANONICAL_VALUES=1`. See [RFC-0006](../docs/rfcs/0006-canonical-values.md).
+The default remains off. NUMERIC, DATE, TIME, TIMESTAMP, TIMESTAMPTZ and JSON/JSONB
+are newly accepted for projection only; comparison and ordering restrictions remain.
+The reference uses pgJDBC textual results, ISO YMD and UTC. The build runs shared
+Java/Python value vectors and CI exercises real PostgreSQL and MCP result transport.

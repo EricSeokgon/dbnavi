@@ -2,9 +2,9 @@
 
 **One Interface. Any Database. Any AI.**
 
-[![Source version](https://img.shields.io/badge/source-v0.3.0--alpha.2-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.3.0--alpha.3-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.3.0-alpha.2`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.3.0-alpha.3`** · **Specification: `0.1.0-draft`**
 
 [Main version](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [Development version](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [Version policy](docs/VERSIONING.md)
 
@@ -71,3 +71,10 @@ The same flag enables an additional MCP tool. Without it, the Core Read contract
 
 ### v0.3.0-alpha.2 development increment
 PostgreSQL FK metadata uses paired catalog key positions and returns only visible same-schema ordinary-table targets. Composite FK grouping is retained. An empty visible set is not proof of no relationships. New integration checks are in CI; see [RFC-0005](docs/rfcs/0005-semantic-metadata.md).
+
+### v0.3.0-alpha.3: optional canonical result values
+Enable the PostgreSQL projection-only value profile with `DBNAVI_CANONICAL_VALUES=1`.
+Decimal precision and scale, local and UTC temporal values, opaque JSON text, and SQL NULL
+versus JSON null are preserved in tagged cells. Default behavior stays unchanged;
+SQLite type inference, typed input parameters, arrays and composite values are not supported.
+See [RFC-0006](docs/rfcs/0006-canonical-values.md) and CI for the current test status.

@@ -2,9 +2,9 @@
 
 **하나의 인터페이스로 모든 데이터베이스와 AI를 연결합니다.**
 
-[![Source version](https://img.shields.io/badge/source-v0.3.0--alpha.2-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.3.0--alpha.3-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.3.0-alpha.2`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.3.0-alpha.3`** · **Specification: `0.1.0-draft`**
 
 현재 체크아웃의 소스 버전 (GitHub 정식 릴리스와 별도)
 
@@ -66,3 +66,9 @@ python -m dbnavi call --db demo.sqlite --allow-table customers --allow-table ord
 
 ### v0.3.0-alpha.2 개발 변경사항
 PostgreSQL의 선언된 FK와 복합키 컬럼 순서를 제공하고, 권한이 없거나 허용 목록에 없는 대상 및 다른 스키마 관계는 숨깁니다. 빈 FK 목록은 모든 관계의 부재를 의미하지 않습니다. 신규 통합 검증은 CI에서 수행합니다.
+
+### v0.3.0-alpha.3: 범용 값 표준(선택 기능)
+PostgreSQL 운영자 설정 `DBNAVI_CANONICAL_VALUES=1`을 통해 조회 결과의 Decimal 정밀도와 scale,
+날짜·시간·타임스탬프의 마이크로초 및 UTC 기준, JSON 원문과 SQL NULL/JSON null 구분을 제공합니다.
+기본 모드와 기존 SQL 필터 및 정렬 제한은 유지됩니다. SQLite 타입 추론, 복합 타입과 쓰기는 미지원입니다.
+[RFC-0006](docs/rfcs/0006-canonical-values.md) 및 CI 결과를 확인하십시오.

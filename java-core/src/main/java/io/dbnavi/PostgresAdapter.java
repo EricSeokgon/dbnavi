@@ -11,9 +11,14 @@ public final class PostgresAdapter implements ReadService.Adapter {
     private final Connections connections;
     private final String schema;
     private final Set<String> allowed;
+    private final boolean canonicalValues;
     private static final Set<String> TYPES=Set.of("int2","int4","int8","bool","text","varchar","bpchar","float4","float8","bytea");
-    private record Column(String name,String type,String nativeType,boolean nullable,String description,boolean safe,int pk){}
+    private record Column(String name,String type,String nativeType,boolean nullable,String description,boolean safe,boolean canonical,int pk){}
     public PostgresAdapter(Connections connections,String schema,Set<String> allowed){
+        this(connections,schema,allowed,false);
+    }
+    public PostgresAdapter(Connections connections,String schema,Set<String> allowed,boolean canonicalValues){
+        this.canonicalValues=canonicalValues;
         this.connections=Objects.requireNonNull(connections);
         require(RestrictedSelect.validIdentifier(schema)&&!schema.startsWith("pg_")&&!schema.equals("information_schema"),"Invalid operator schema");
         require(allowed!=null&&!allowed.isEmpty()&&allowed.stream().allMatch(RestrictedSelect::validIdentifier),"Explicit lowercase table allowlist required");
@@ -24,8 +29,12 @@ public final class PostgresAdapter implements ReadService.Adapter {
         require(url!=null&&url.startsWith("jdbc:postgresql:")&&user!=null&&!user.isBlank()&&password!=null&&tables!=null,"Missing operator database configuration");
         require(url.matches("jdbc:postgresql://(?:localhost|127\\.0\\.0\\.1):[0-9]{1,5}/[a-zA-Z0-9_]+"),"This demo accepts only a loopback PostgreSQL JDBC URL");
         Properties p=new Properties();p.setProperty("user",user);p.setProperty("password",password);p.setProperty("connectTimeout","5");p.setProperty("socketTimeout","6");p.setProperty("readOnlyMode","transaction");p.setProperty("preferQueryMode","extended");
+        String typed=System.getenv().getOrDefault("DBNAVI_CANONICAL_VALUES","0");
+        require(typed.equals("0")||typed.equals("1"),"Invalid operator value profile setting");
+        // Use PostgreSQL textual representations for exact canonical value conversion.
+        if(typed.equals("1"))p.setProperty("binaryTransfer","false");
         // Local disposable demo only. For remote deployment require TLS verification and review credentials/network policy.
-        return new PostgresAdapter(()->DriverManager.getConnection(url,p),schema==null?"dbnavi_demo":schema,new HashSet<>(Arrays.stream(tables.split(",",-1)).map(String::strip).toList()));
+        return new PostgresAdapter(()->DriverManager.getConnection(url,p),schema==null?"dbnavi_demo":schema,new HashSet<>(Arrays.stream(tables.split(",",-1)).map(String::strip).toList()),typed.equals("1"));
     }
     private Connection open(int timeout) throws SQLException {
         Connection c=connections.open();
@@ -34,6 +43,10 @@ public final class PostgresAdapter implements ReadService.Adapter {
             try(Statement s=c.createStatement()){
                 s.execute("SET TRANSACTION READ ONLY");
                 s.execute("SET LOCAL search_path = pg_catalog");
+                if(canonicalValues){
+                    s.execute("SET LOCAL DateStyle = 'ISO, YMD'");
+                    s.execute("SET LOCAL TIME ZONE 'UTC'");
+                }
                 s.execute("SET LOCAL statement_timeout = "+timeout);
                 s.execute("SET LOCAL lock_timeout = "+timeout);
             }
@@ -43,7 +56,9 @@ public final class PostgresAdapter implements ReadService.Adapter {
             return c;
         }catch(SQLException|RuntimeException e){try{c.close();}catch(SQLException ignored){}throw e;}
     }
-    public Map<String,Object> capabilities(){return obj("source_id","local","dialect","postgresql","operations",List.of("capabilities.get","schema.list","schema.describe","query.read"),"read_only",true,"write_supported",false,"limits",obj("max_rows",MAX_ROWS,"max_timeout_ms",MAX_TIMEOUT_MS,"max_result_bytes",MAX_RESULT_BYTES,"max_sql_bytes",MAX_SQL_BYTES),"features",obj("parameter_binding",true,"relationships",true,"transactions_write",false,"column_policy",false,"semantic_metadata",false,"restricted_select",true));}
+    public Map<String,Object> capabilities(){var result=obj("source_id","local","dialect","postgresql","operations",List.of("capabilities.get","schema.list","schema.describe","query.read"),"read_only",true,"write_supported",false,"limits",obj("max_rows",MAX_ROWS,"max_timeout_ms",MAX_TIMEOUT_MS,"max_result_bytes",MAX_RESULT_BYTES,"max_sql_bytes",MAX_SQL_BYTES),"features",obj("parameter_binding",true,"relationships",true,"transactions_write",false,"column_policy",false,"semantic_metadata",false,"restricted_select",true,"canonical_values",canonicalValues));
+        if(canonicalValues)result.put("profiles",List.of(CanonicalValues.PROFILE));
+        return result;}
     private Map<String,Object> object(Connection c,String name)throws SQLException{return obj("catalog",c.getCatalog(),"schema",schema,"name",name,"kind","table");}
     private static final String TABLES="SELECT c.relname FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=? AND c.relkind='r' AND NOT c.relispartition AND pg_catalog.has_schema_privilege(n.oid,'USAGE') AND pg_catalog.has_table_privilege(c.oid,'SELECT') ORDER BY c.relname";
     private List<String> names(Connection c)throws SQLException{
@@ -76,7 +91,7 @@ public final class PostgresAdapter implements ReadService.Adapter {
         if(!names(c).contains(name))throw fail("OBJECT_NOT_FOUND","Object not found or not allowed");
         List<Column> cols=new ArrayList<>();
         try(PreparedStatement s=c.prepareStatement(COLS)){s.setString(1,schema);s.setString(2,name);try(ResultSet r=s.executeQuery()){while(r.next()){
-            String type=r.getString(2);cols.add(new Column(r.getString(1),type,r.getString(3),!r.getBoolean(4),r.getString(5),"pg_catalog".equals(r.getString(6))&&TYPES.contains(type),r.getInt(7)));
+            String type=r.getString(2);cols.add(new Column(r.getString(1),type,r.getString(3),!r.getBoolean(4),r.getString(5),"pg_catalog".equals(r.getString(6))&&TYPES.contains(type),"pg_catalog".equals(r.getString(6))&&CanonicalValues.TYPES.contains(type),r.getInt(7)));
         }}}
         return cols;
     }
@@ -150,8 +165,14 @@ public final class PostgresAdapter implements ReadService.Adapter {
         try(Connection c=open(timeoutMs)){
             var cols=columns(c,plan.table());var byName=new LinkedHashMap<String,Column>();for(var x:cols)byName.put(x.name(),x);
             var selected=new ArrayList<String>();if(!plan.count()){selected.addAll(plan.projection().isEmpty()?byName.keySet():plan.projection());}
-            for(var f:plan.filters())selected.add(f.column());if(plan.order()!=null)selected.add(plan.order());
-            for(String n:selected)if(!byName.containsKey(n)||!byName.get(n).safe())throw RestrictedSelect.denied();
+            // New built-in value types are projection-only. Existing predicates
+            // and ordering retain their old type allowlist and parameter rules.
+            for(String n:selected){
+                Column col=byName.get(n);
+                if(col==null||!(col.safe()||(canonicalValues&&col.canonical())))throw RestrictedSelect.denied();
+            }
+            for(var f:plan.filters())if(!byName.containsKey(f.column())||!byName.get(f.column()).safe())throw RestrictedSelect.denied();
+            if(plan.order()!=null&&(!byName.containsKey(plan.order())||!byName.get(plan.order()).safe()))throw RestrictedSelect.denied();
             String compiled=plan.compile(schema,byName.keySet());
             deadline(end);
             long remaining=Math.max(1,TimeUnit.NANOSECONDS.toMillis(end-System.nanoTime()));
@@ -166,7 +187,12 @@ public final class PostgresAdapter implements ReadService.Adapter {
                     long size=JsonSize.upper(outputCols)+2;if(size>MAX_RESULT_BYTES)throw fail("RESULT_LIMIT","Result metadata exceeds size limit");boolean truncated=false;
                     while(r.next()){
                         deadline(end);if(rows.size()>=maxRows){truncated=true;break;}
-                        var row=new ArrayList<Object>();for(int j=1;j<=metadata.getColumnCount();j++)row.add(encode(r.getObject(j)));
+                        var row=new ArrayList<Object>();
+                        for(int j=1;j<=metadata.getColumnCount();j++){
+                            Column col=plan.count()?null:byName.get(selected.get(j-1));
+                            if(col!=null&&col.canonical()&&canonicalValues)row.add(CanonicalValues.encodeNativeText(col.type(),r.getString(j)));
+                            else row.add(encode(r.getObject(j)));
+                        }
                         long n=JsonSize.upper(row)+2;if(size+n>MAX_RESULT_BYTES){truncated=true;break;}rows.add(row);size+=n;
                     }
                     deadline(end);return obj("source_id","local","dialect","postgresql","columns",outputCols,"rows",rows,"row_count",rows.size(),"truncated",truncated,"elapsed_ms",TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-start));

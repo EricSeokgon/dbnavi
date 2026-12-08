@@ -4,6 +4,7 @@ import asyncio
 import os
 from pathlib import Path
 import sys
+from unittest.mock import patch
 import tempfile
 from dbnavi.cli import init_demo
 from dbnavi.core import VERSION
@@ -31,7 +32,32 @@ def verify_jdbc(driver):
     assert not r['ok'] and r['error']['code']=='SQL_DENIED'
     print('PASS live JDBC JSON metadata, query, int64, policy')
 
-async def verify_mcp(driver=None, context=False):
+def verify_values(driver):
+    import json
+    import jsonschema
+    value_schema=json.loads((ROOT/'spec/extensions/canonical-values/value.schema.json').read_text())
+    def call(svc,method,params):
+        return svc.call({'version':VERSION,'request_id':'canonical-value','method':method,'params':params})
+    env={'DBNAVI_CANONICAL_VALUES':'1','DBNAVI_ALLOWED_TABLES':'customers,orders,canonical_demo'}
+    with patch.dict(os.environ,env):
+        svc=JdbcService(JAR,driver)
+        cap=call(svc,'capabilities.get',{})
+        assert cap['ok'] and 'canonical-values/0.1-draft' in cap['result']['profiles']
+        sql='SELECT amount, day, clock, local_ts, instant, raw_json, normalized_json FROM canonical_demo WHERE id = ?'
+        r=call(svc,'query.read',{'sql':sql,'parameters':[1]})
+        assert r['ok'],r
+        cells=r['result']['rows'][0]
+        for cell in cells:
+            jsonschema.validate(cell,value_schema)
+        assert cells[0]=={'type':'decimal','value':'12345678901234567890.1234567890','scale':10}
+        assert cells[4]=={'type':'timestamp_with_timezone','value':'2026-12-08T03:34:56.123456Z'}
+        assert cells[6]=={'type':'json','format':'jsonb','value':'null'}
+        nulls=call(svc,'query.read',{'sql':sql,'parameters':[2]})
+        assert nulls['ok'] and nulls['result']['rows']==[[None]*7]
+    print('PASS canonical values through Java JSON wire')
+
+
+async def verify_mcp(driver=None, context=False, values=False):
     from mcp import Client, StdioServerParameters
     import jsonschema
     import json
@@ -41,6 +67,8 @@ async def verify_mcp(driver=None, context=False):
         env={'PYTHONPATH':str(ROOT)}
         if driver:
             env.update({k:v for k,v in os.environ.items() if k.startswith('DBNAVI_')})
+            if values:
+                env.update({'DBNAVI_CANONICAL_VALUES':'1','DBNAVI_ALLOWED_TABLES':'customers,orders,canonical_demo'})
             args=['--engine','jdbc','--jdbc-jar',str(JAR),'--pgjdbc-jar',str(driver)]
         else:
             args=['--db',str(demo),'--allow-table','customers','--allow-table','orders']
@@ -82,6 +110,12 @@ async def verify_mcp(driver=None, context=False):
                 denied=await call('db_metadata_context',{'name':'private_notes'})
                 assert not denied['ok'] and denied['error']['code']=='OBJECT_NOT_FOUND'
                 print('PASS optional MCP metadata context ('+('jdbc' if driver else 'sqlite')+')')
+            if values:
+                assert 'canonical-values/0.1-draft' in cap['result']['profiles']
+                assert 'metadata-context/0.1-draft' in cap['result']['profiles']
+                q=await call('db_read_query',{'sql':'SELECT amount, instant, normalized_json FROM canonical_demo WHERE id = ?','parameters':[1]})
+                assert q['ok'] and q['result']['rows']==[[{'type':'decimal','value':'12345678901234567890.1234567890','scale':10},{'type':'timestamp_with_timezone','value':'2026-12-08T03:34:56.123456Z'},{'type':'json','format':'jsonb','value':'null'}]]
+                print('PASS canonical values through official MCP stdio')
             print('PASS MCP stdio discovery, metadata, read, policy ('+('jdbc' if driver else 'sqlite')+')')
 
 if __name__=='__main__':
@@ -93,3 +127,5 @@ if __name__=='__main__':
         verify_jdbc(driver)
         asyncio.run(verify_mcp(driver))
         asyncio.run(verify_mcp(driver,context=True))
+        verify_values(driver)
+        asyncio.run(verify_mcp(driver,context=True,values=True))

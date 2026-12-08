@@ -1,0 +1,201 @@
+[
+  {
+    "native": "numeric",
+    "input": "12345678901234567890.1234567890",
+    "expected": {
+      "type": "decimal",
+      "value": "12345678901234567890.1234567890",
+      "scale": 10
+    }
+  },
+  {
+    "native": "numeric",
+    "input": "-0.000",
+    "expected": {
+      "type": "decimal",
+      "value": "0.000",
+      "scale": 3
+    }
+  },
+  {
+    "native": "numeric",
+    "input": "-9007199254740993.01",
+    "expected": {
+      "type": "decimal",
+      "value": "-9007199254740993.01",
+      "scale": 2
+    }
+  },
+  {
+    "native": "numeric",
+    "input": "1000",
+    "expected": {
+      "type": "decimal",
+      "value": "1000",
+      "scale": 0
+    }
+  },
+  {
+    "native": "numeric",
+    "input": "0.00000000000000000000000000000000000000001",
+    "expected": {
+      "type": "decimal",
+      "value": "0.00000000000000000000000000000000000000001",
+      "scale": 41
+    }
+  },
+  {
+    "native": "date",
+    "input": "2024-02-29",
+    "expected": {
+      "type": "date",
+      "value": "2024-02-29"
+    }
+  },
+  {
+    "native": "date",
+    "input": "0001-01-01",
+    "expected": {
+      "type": "date",
+      "value": "0001-01-01"
+    }
+  },
+  {
+    "native": "time",
+    "input": "23:59:59.123456",
+    "expected": {
+      "type": "time",
+      "value": "23:59:59.123456"
+    }
+  },
+  {
+    "native": "time",
+    "input": "00:00:00",
+    "expected": {
+      "type": "time",
+      "value": "00:00:00.000000"
+    }
+  },
+  {
+    "native": "timestamp",
+    "input": "2026-12-08 12:34:56.12",
+    "expected": {
+      "type": "timestamp",
+      "value": "2026-12-08T12:34:56.120000"
+    }
+  },
+  {
+    "native": "timestamptz",
+    "input": "2026-12-08 03:34:56.123456+00",
+    "expected": {
+      "type": "timestamp_with_timezone",
+      "value": "2026-12-08T03:34:56.123456Z"
+    }
+  },
+  {
+    "native": "timestamptz",
+    "input": "2026-12-08T03:34:56+00:00",
+    "expected": {
+      "type": "timestamp_with_timezone",
+      "value": "2026-12-08T03:34:56.000000Z"
+    }
+  },
+  {
+    "native": "json",
+    "input": "{\"a\":900719925474099312345,\"a\":null}",
+    "expected": {
+      "type": "json",
+      "format": "json",
+      "value": "{\"a\":900719925474099312345,\"a\":null}"
+    }
+  },
+  {
+    "native": "jsonb",
+    "input": "null",
+    "expected": {
+      "type": "json",
+      "format": "jsonb",
+      "value": "null"
+    }
+  },
+  {
+    "native": "json",
+    "input": null,
+    "expected": null
+  },
+  {
+    "native": "numeric",
+    "input": null,
+    "expected": null
+  },
+  {
+    "native": "numeric",
+    "input": "NaN",
+    "error": "QUERY_FAILED"
+  },
+  {
+    "native": "numeric",
+    "input": "Infinity",
+    "error": "QUERY_FAILED"
+  },
+  {
+    "native": "numeric",
+    "input": "1e9",
+    "error": "QUERY_FAILED"
+  },
+  {
+    "native": "date",
+    "input": "infinity",
+    "error": "QUERY_FAILED"
+  },
+  {
+    "native": "date",
+    "input": "2025-02-29",
+    "error": "QUERY_FAILED"
+  },
+  {
+    "native": "date",
+    "input": "0000-01-01",
+    "error": "QUERY_FAILED"
+  },
+  {
+    "native": "date",
+    "input": "0001-01-01 BC",
+    "error": "QUERY_FAILED"
+  },
+  {
+    "native": "time",
+    "input": "24:00:00",
+    "error": "QUERY_FAILED"
+  },
+  {
+    "native": "time",
+    "input": "12:00:00.1234567",
+    "error": "QUERY_FAILED"
+  },
+  {
+    "native": "timestamp",
+    "input": "infinity",
+    "error": "QUERY_FAILED"
+  },
+  {
+    "native": "timestamptz",
+    "input": "2026-12-08 12:34:56+09",
+    "error": "QUERY_FAILED"
+  },
+  {
+    "native": "timestamptz",
+    "input": "2026-12-08 12:34:56",
+    "error": "QUERY_FAILED"
+  },
+  {
+    "native": "interval",
+    "input": "1 day",
+    "error": "QUERY_FAILED"
+  },
+  {
+    "native": "numeric",
+    "input": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+    "error": "RESULT_LIMIT"
+  }
+]
