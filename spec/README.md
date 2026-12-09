@@ -148,3 +148,6 @@ See [RFC-0016](../docs/rfcs/0016-postgres-sandbox-apply.md). A separate local op
 
 ## DBNavi Studio reference client
 [RFC-0019](../docs/rfcs/0019-studio-workspace.md) describes the optional read-only desktop client. It uses the existing four Core Read methods without introducing new wire operations, privileges or protocol changes.
+
+## Studio connection profiles
+[RFC-0020](../docs/rfcs/0020-studio-connections.md) describes the local, non-secret profile store and isolated read sessions. No new wire methods or write permissions.

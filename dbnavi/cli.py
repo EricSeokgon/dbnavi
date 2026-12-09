@@ -56,6 +56,8 @@ def main(argv=None):
     writes=sub.add_parser('write-history',help='Read local bound change history; no source connection')
     writes.add_argument('--change-state-db',required=True,type=Path)
     writes.add_argument('--limit',type=int,default=20)
+    profile_init=sub.add_parser('init-studio-profiles',help='Create a separate private Studio profile store')
+    profile_init.add_argument('--profile-db',required=True,type=Path)
     history=sub.add_parser('history',help='Read bounded local query history; no source/model connection')
     history.add_argument('--audit-db',required=True,type=Path)
     history.add_argument('--limit',type=int,default=20)
@@ -76,6 +78,8 @@ def main(argv=None):
         p.add_argument('--allow-table',action='append')
         p.add_argument('--jdbc-jar',type=Path,help='Trusted local DBNavi wire JAR')
         p.add_argument('--pgjdbc-jar',type=Path,help='Trusted local PostgreSQL JDBC driver JAR')
+        if name=='studio':
+            p.add_argument('--profile-db',type=Path,help='Open the local connection manager instead of a direct source')
         if name=='call':
             p.add_argument('--request',default='-',help='UTF-8 JSON request path or - for stdin')
         if name in ('call','review-change','apply-change','apply-status','reconcile-change'):
@@ -105,6 +109,17 @@ def main(argv=None):
             p.add_argument('--repair-on-failure',action='store_true',help='Offer one explicit REPLAN and a second review after QUERY_FAILED; requires --execute')
     args=parser.parse_args(argv)
     try:
+        if args.command=='init-studio-profiles':
+            from .studio_profiles import init_profile_store
+            init_profile_store(args.profile_db)
+            print('Created separate local Studio profile store.',file=sys.stderr)
+            return 0
+        if args.command=='studio' and args.profile_db is not None:
+            if args.engine!='sqlite' or any(v is not None for v in (args.db,args.allow_table,args.jdbc_jar,args.pgjdbc_jar,args.audit_db,args.source_key,args.glossary)):
+                raise ValueError('Choose managed profiles or a direct source, not both')
+            from .studio_connections import launch_manager
+            from .studio_profiles import ProfileStore
+            return launch_manager(ProfileStore(args.profile_db))
         if args.command=='init-write-demo':
             init_write_demo(args.db)
             print('Created synthetic local write sandbox.',file=sys.stderr)

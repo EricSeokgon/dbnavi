@@ -31,3 +31,6 @@ RFC-0018 requires explicit local model consent and both synthetic planning/write
 
 ## Read-only Studio preview
 RFC-0019 provides a local Tk desktop client over existing read capabilities, schema discovery and query.read. Source paths, credentials and trusted JARs remain operator-configured; no saved connections, model calls, approval/apply controls, export or remote server. UI input limits and sanitization are not a substitute for the backend's native access policy. Use trusted disposable sources only. Optional audit reuses the existing cli transport classification.
+
+## Studio managed connection profiles
+RFC-0020 adds explicitly initialized local profile storage with strict non-secret configuration and revision-checked CRUD. Protect paths/usernames and use trusted local source files/JARs. PostgreSQL passwords are prompted per test/open and remain in session memory, not stored or put in argv; managed read subprocesses isolate their source settings from inherited DBNAVI_/PG variables. This is not secure memory erasure, OS credential storage, independent authentication or production/remote support. Disconnect before switching; a new workspace does not inherit the previous editor/results. No GUI writes or model calls.
