@@ -234,6 +234,7 @@ class StudioPerformance:
         history=self.client.service.store.history(limit)
         # Window is the last N stored events across the configured file.
         # It may include multiple sources. Never attribute it to this connection.
+        history_stats(history)  # Validate the entire window before classifying it.
         events=history['events']
         grouped=lambda ops:history_stats({**history,'events':[e for e in events if e['operation'] in ops]})
         return {'scope':'configured_local_audit_file_latest_events_not_source_scoped',
