@@ -23,3 +23,5 @@ ABSENT 또는 MISMATCH이면 기존 미확정 상태를 유지합니다.
 APPLYING/COMMIT_UNKNOWN은 절대로 자동 재실행하지 않습니다.
 finished_at은 복구 기록 시각일 수 있으며 DB의 실제 커밋 시각이 아닙니다.
 로컬 이력은 원천과 자동 동기화되거나 위변조 방지되는 감사 시스템이 아닙니다.
+
+Studio alpha.8에서는 별도 합성 변경 창의 이력 탭에서 원본 등록 초안을 지정해 같은 증적 확인 절차를 사용할 수 있습니다. [Studio 이력 가이드](STUDIO_HISTORY.ko.md)를 참고하십시오.

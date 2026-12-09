@@ -2,6 +2,15 @@
 
 Source snapshots are recorded here; published releases are listed separately on [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases).
 
+## [0.5.0-alpha.8] — 2026-12-09 (development snapshot)
+
+- RFC-0026 explicit local query-history tab with bounded, validated metadata and local operation/status filters.
+- Add synthetic change history filtered by session source binding and write policy before the row limit.
+- Verify a selected history record using its exact original registered draft in an isolated controller; retain the active workspace and existing readonly receipt reconciliation.
+- Harden raw audit history scalar/row-size validation, and add controller plus actual Tk SQLite/PostgreSQL history/recovery checks.
+- Refresh Performance comparison controls immediately after pinning a baseline.
+- Stored history is not live source evidence. No replay, export/purge, source-write action, approval renewal or new wire/MCP method; model evaluation #24 remains deferred.
+
 ## [0.5.0-alpha.7] — 2026-12-09 (development snapshot)
 
 - RFC-0025 opt-in non-executing Studio performance panel, structured table/FK COUNT templates and native plan hierarchy.

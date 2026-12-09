@@ -345,6 +345,33 @@ class ChangeReviewStore:
         return {'profile':'write-history/0.1-draft','scope':'local_bound_plans_latest_created',
                 'state_freshness':'stored_not_revalidated','events':rows}
 
+    def bound_write_history(self,key,binding,limit=100):
+        """Latest stored rows for a configured session binding, without revalidation.
+
+        Filter before LIMIT so unrelated sessions cannot hide matching history.
+        This does not expire reviews or read source rows/receipts.
+        """
+        limit=bounded_int(limit,'limit',1,100)
+        key=_id(key)
+        if not isinstance(binding,(tuple,list)) or len(binding)!=2:raise _invalid()
+        source,policy=map(_hex,binding)
+        try:
+            with closing(self._open(False)) as c:
+                if c.execute('PRAGMA user_version').fetchone()[0]!=2:
+                    raise NaviError('METHOD_UNSUPPORTED','Write history requires a version 2 review store')
+                c.setlimit(sqlite3.SQLITE_LIMIT_LENGTH,4096)
+                rows=[dict(r) for r in c.execute("""
+                    SELECT r.plan_id,r.source_key,r.plan_digest,r.state AS review_state,
+                           r.created_at,r.expires_at,r.verified_at,r.requested_at,r.decided_at,
+                           a.apply_state,a.attempt_id,a.started_at,a.finished_at,a.outcome_code
+                      FROM change_reviews r JOIN change_apply_registry a ON a.plan_id=r.plan_id
+                     WHERE r.source_key=? AND a.source_binding=? AND a.write_policy_fingerprint=?
+                     ORDER BY r.created_at DESC,r.plan_id DESC LIMIT ?""",(key,source,policy,limit))]
+        except (sqlite3.Error,OSError):
+            raise _unavailable() from None
+        return {'profile':'write-history/0.1-draft','scope':'local_bound_plans_latest_created',
+                'state_freshness':'stored_not_revalidated','events':rows}
+
 
 def reference(draft):
     return {'plan_id':draft['plan']['plan_id'],'plan_digest':draft['plan_digest']}

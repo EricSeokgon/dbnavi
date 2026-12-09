@@ -193,6 +193,7 @@ class PerformancePanel:
         if self.app.busy or self.controller.current is None:return
         self.controller.pin()
         self.baseline_label.set(str(self.controller.baseline.native['row_count'])+' baseline lines pinned.')
+        self.controls()
 
     def compare(self):
         if self.app.busy:return
