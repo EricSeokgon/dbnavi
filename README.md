@@ -2,9 +2,9 @@
 
 **One Interface. Any Database. Any AI.**
 
-[![Source version](https://img.shields.io/badge/source-v0.4.0--alpha.7-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.1-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.4.0-alpha.7`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.5.0-alpha.1`** · **Specification: `0.1.0-draft`**
 
 [Main version](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [Development version](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [Version policy](docs/VERSIONING.md)
 
@@ -153,3 +153,11 @@ New v2 disposable SQLite/PostgreSQL fixtures commit a unique receipt with the UP
 
 ### v0.4.0-alpha.7: AI-assisted synthetic change candidates
 Use propose-change with both sandbox policies, explicit metadata consent and a separately running loopback model. The output is a validated but unregistered change.plan request. No row access during planning, approval or execution. Review and register the request separately, then follow the existing preview/review/apply workflow. See [RFC-0018](docs/rfcs/0018-ai-change-agent.md) and [PowerShell guide](docs/AI_WRITE.ko.md). Actual model accuracy remains deferred in #24.
+
+### v0.5.0-alpha.1: DBNavi Studio desktop workspace
+Run the optional Tkinter desktop client against a synthetic read-only source:
+```sh
+python -m dbnavi init-demo --db demo.sqlite
+python -m dbnavi studio --db demo.sqlite --allow-table customers --allow-table orders
+```
+The source explorer, metadata/FK details, SQL editor, JSON bind values and bounded result grid reuse Core Read. No AI/write UI, saved credentials or standalone installer. Tk and a display are required. See [RFC-0019](docs/rfcs/0019-studio-workspace.md) and [Korean guide](docs/STUDIO.ko.md).

@@ -2,6 +2,14 @@
 
 Source snapshots are recorded here; published releases are listed separately on [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases).
 
+## [0.5.0-alpha.1] — 2026-12-09 (development snapshot)
+
+- RFC-0019 optional Tkinter desktop read-only workspace using the existing Core Read contract.
+- Add source explorer, column/FK metadata, SQL editor, JSON bind values, bounded display grid and responsive single-operation worker.
+- Reuse SQLite/JDBC source configuration and optional local query audit; no saved credentials, AI/write controls or new wire operations.
+- Add controller tests, Linux display-backed SQLite/PostgreSQL smoke tests and Windows controller/Tk checks. Native Windows visual validation remains future work.
+- Real model accuracy remains deferred in #24; independent authenticated approval and general writes remain unsupported.
+
 ## [0.4.0-alpha.7] — 2026-12-09 (development snapshot)
 
 - RFC-0018 opt-in synthetic AI change candidate command using the existing local model transport.

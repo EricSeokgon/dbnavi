@@ -145,3 +145,6 @@ See [RFC-0016](../docs/rfcs/0016-postgres-sandbox-apply.md). A separate local op
 
 ## Optional AI change candidate host contract (draft)
 [RFC-0018](../docs/rfcs/0018-ai-change-agent.md) adds an explicitly consented local model candidate command for the fixed synthetic sandbox. It returns a policy-validated unregistered change.plan request, not approval or actual row verification. Existing registration and review are separate.
+
+## DBNavi Studio reference client
+[RFC-0019](../docs/rfcs/0019-studio-workspace.md) describes the optional read-only desktop client. It uses the existing four Core Read methods without introducing new wire operations, privileges or protocol changes.

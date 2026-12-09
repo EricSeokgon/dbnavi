@@ -28,3 +28,6 @@ RFC-0017 commits a privacy-minimized unique receipt atomically with a synthetic 
 
 ## AI change candidates
 RFC-0018 requires explicit local model consent and both synthetic planning/write policies. The model gets the question and minimal selected schema, not source rows. Candidates are unregistered; inspect them against the original question before separate registration, preview, approval and apply. Prompt compliance is not a policy boundary. No approval/execute flags or model-facing write tools. Use only synthetic data and verify local server egress/logging. Independent authenticated approval and production use remain outside the reference.
+
+## Read-only Studio preview
+RFC-0019 provides a local Tk desktop client over existing read capabilities, schema discovery and query.read. Source paths, credentials and trusted JARs remain operator-configured; no saved connections, model calls, approval/apply controls, export or remote server. UI input limits and sanitization are not a substitute for the backend's native access policy. Use trusted disposable sources only. Optional audit reuses the existing cli transport classification.
