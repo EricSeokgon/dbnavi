@@ -151,3 +151,6 @@ See [RFC-0016](../docs/rfcs/0016-postgres-sandbox-apply.md). A separate local op
 
 ## Studio connection profiles
 [RFC-0020](../docs/rfcs/0020-studio-connections.md) describes the local, non-secret profile store and isolated read sessions. No new wire methods or write permissions.
+
+## Studio declared relationship diagram
+[RFC-0021](../docs/rfcs/0021-studio-erd.md) describes the bounded metadata-only explorer filter, declared FK grouping and local ERD presentation. No new wire methods, model inference or cardinality guarantees.
