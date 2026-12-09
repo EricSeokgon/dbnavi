@@ -19,3 +19,6 @@ The optional review file stores scoped digests and local decisions, not raw plan
 
 ## Synthetic SQLite write sandbox
 RFC-0015 adds an explicit operator-only apply-change command restricted to the generated strict synthetic database. It does not grant writes through Core Read/MCP or arbitrary SQL. Both policies, bound local registry, approval, terminal confirmation and locked pre/postconditions are required. Local trust only, no independent identity system or general commit reconciliation. Never use real data or retry APPLYING/COMMIT_UNKNOWN.
+
+## Synthetic PostgreSQL apply
+RFC-0016 uses a fixed isolated local PostgreSQL 16 fixture, distinct reader/writer roles and a separate interactive operator command. Writer table-level UPDATE is broader than the application's amount-only compiler; never expose credentials or the internal worker to agents. No general/production mutation, independently authenticated approval or atomic commit reconciliation. Real-data use is prohibited.

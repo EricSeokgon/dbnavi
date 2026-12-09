@@ -16,6 +16,7 @@ from .audit import AuditStore, AuditedService, init_audit
 from .change_plan import ChangePolicy, ChangePlanService
 from .change_review import ChangeReviewService, ChangeReviewStore, init_change_store
 from .sqlite_apply import SandboxPolicy, init_write_demo, apply_change, apply_status
+from . import postgres_apply
 from .diagnostics import classify_error, analyze_explain, history_stats, repair_once
 from .wire import JdbcService, decode, encode, error, MAX_INPUT
 
@@ -76,7 +77,7 @@ def main(argv=None):
         if name in ('call','review-change','apply-change','apply-status'):
             p.add_argument('--change-policy',type=Path,required=name!='call',help='Trusted local planning policy; requires --source-key')
             p.add_argument('--change-state-db',type=Path,required=name!='call',help='Separate initialized local review database')
-            p.add_argument('--write-policy',type=Path,required=name in ('apply-change','apply-status'),help='Separate synthetic SQLite write policy')
+            p.add_argument('--write-policy',type=Path,required=name in ('apply-change','apply-status'),help='Separate synthetic SQLite or PostgreSQL write policy')
         if name in ('review-change','apply-change','apply-status'):
             p.add_argument('--draft',type=Path,required=True,help='Saved successful change.plan response (operator-private)')
         if name=='apply-change':
@@ -99,8 +100,6 @@ def main(argv=None):
             return 0
         if args.command=='apply-change' and (not args.enable_sandbox_write or not sys.stdin.isatty()):
             raise NaviError('SQL_DENIED','Explicit sandbox write opt-in and interactive terminal required')
-        if args.command in ('apply-change','apply-status') and args.engine!='sqlite':
-            raise NaviError('METHOD_UNSUPPORTED','Only the synthetic SQLite write sandbox is supported')
         if args.command=='init-change-store':
             init_change_store(args.change_state_db)
             print('Created separate local change review database.',file=sys.stderr)
@@ -138,6 +137,7 @@ def main(argv=None):
                 raise NaviError('INVALID_ARGUMENT','Use --allow-metadata-to-model to authorize this transfer')
             if args.execute and not sys.stdin.isatty():
                 raise NaviError('INVALID_ARGUMENT','Interactive terminal required for execution approval')
+        jdbc_service=None
         if args.engine == 'sqlite':
             if not args.db or not args.allow_table or args.jdbc_jar or args.pgjdbc_jar:
                 raise ValueError('SQLite requires --db and --allow-table')
@@ -148,7 +148,7 @@ def main(argv=None):
         else:
             if not args.jdbc_jar or not args.pgjdbc_jar or args.db or args.allow_table:
                 raise ValueError('JDBC requires both JAR paths and operator environment configuration')
-            service=JdbcService(args.jdbc_jar,args.pgjdbc_jar)
+            service=jdbc_service=JdbcService(args.jdbc_jar,args.pgjdbc_jar)
         if args.source_key is not None:
             service=ContextService(service,args.source_key)
         if args.glossary is not None:
@@ -164,9 +164,10 @@ def main(argv=None):
         write_policy=None
         if args.command in ('call','review-change','apply-change','apply-status'):
             if args.write_policy is not None:
-                if args.engine!='sqlite' or args.source_key is None or args.change_state_db is None or args.change_policy is None:
-                    raise ValueError('Write binding requires the synthetic SQLite source and both policies/state store')
-                write_policy=SandboxPolicy.load(args.write_policy,args.source_key)
+                if args.source_key is None or args.change_state_db is None or args.change_policy is None:
+                    raise ValueError('Write binding requires a configured synthetic source and both policies/state store')
+                write_policy=(SandboxPolicy.load(args.write_policy,args.source_key) if args.engine=='sqlite'
+                              else postgres_apply.PostgresSandboxPolicy.load(args.write_policy,args.source_key,jdbc_service))
             if args.change_state_db is not None and args.change_policy is None:
                 raise ValueError('Change review requires an operator planning policy')
             if args.change_policy is not None:
@@ -186,12 +187,17 @@ def main(argv=None):
             if not isinstance(saved,dict) or saved.get('ok') is not True:
                 raise ValueError('Expected successful change.plan response')
             if args.command=='apply-status':
-                result=apply_status(service,saved['result'],write_policy,args.db)
+                result=(apply_status(service,saved['result'],write_policy,args.db) if args.engine=='sqlite'
+                        else postgres_apply.apply_status(service,saved['result'],write_policy))
                 print(encode(result).decode('ascii'))
                 return 0
             if args.command=='apply-change':
-                result=apply_change(service,saved['result'],write_policy,args.db,frozenset(args.allow_table),
-                                    sys.stdin,sys.stderr,enabled=args.enable_sandbox_write)
+                if args.engine=='sqlite':
+                    result=apply_change(service,saved['result'],write_policy,args.db,frozenset(args.allow_table),
+                                        sys.stdin,sys.stderr,enabled=args.enable_sandbox_write)
+                else:
+                    result=postgres_apply.apply_change(service,saved['result'],write_policy,
+                                                       sys.stdin,sys.stderr,enabled=args.enable_sandbox_write)
                 print(encode(result).decode('ascii'))
                 return 0 if result['apply_state'] in ('APPLIED','CANCELLED') else 1
             result=service.review(saved['result'],sys.stdin,sys.stderr)

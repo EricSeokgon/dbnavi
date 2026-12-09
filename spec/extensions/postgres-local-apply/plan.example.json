@@ -1,0 +1,34 @@
+{
+  "version": "0.1.0-draft",
+  "request_id": "pg-sandbox-plan-001",
+  "method": "change.plan",
+  "params": {
+    "operation": "update",
+    "target_id": [
+      "47a0a450-5e83-4f93-961d-0754f72b7bad",
+      "dbnavi_test",
+      "dbnavi_write_demo",
+      "table",
+      "write_items"
+    ],
+    "keys": {
+      "id": {
+        "type": "int64",
+        "value": "1"
+      }
+    },
+    "expected_old": {
+      "amount": {
+        "type": "int64",
+        "value": "12000"
+      }
+    },
+    "new_values": {
+      "amount": {
+        "type": "int64",
+        "value": "15000"
+      }
+    },
+    "max_rows": 1
+  }
+}

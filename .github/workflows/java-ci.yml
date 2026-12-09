@@ -45,3 +45,14 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Live JDBC and official SDK MCP smoke tests
         run: python -m scripts.verify_live --postgres
+
+      - name: Provision separate disposable write sandbox
+        env:
+          PGPASSWORD: ci_disposable_admin_password
+          DBNAVI_WRITE_DB_PASSWORD: ci_disposable_writer_password
+        run: psql -h 127.0.0.1 -U postgres -d dbnavi_test -v writer_password="$DBNAVI_WRITE_DB_PASSWORD" -f java-core/sql/write-demo.sql
+      - name: Live PostgreSQL governed sandbox apply
+        env:
+          DBNAVI_WRITE_DB_USER: dbnavi_writer
+          DBNAVI_WRITE_DB_PASSWORD: ci_disposable_writer_password
+        run: python -m scripts.verify_pg_apply
