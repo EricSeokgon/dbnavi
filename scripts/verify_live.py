@@ -176,6 +176,34 @@ def verify_audit(driver):
     print('PASS audited live PostgreSQL read/explain and denial')
 
 
+def verify_change_planning(driver):
+    import json
+    import jsonschema
+    from dbnavi.change_plan import ChangePlanService,ChangePolicy,digest_matches
+    from dbnavi.metadata import ContextService
+    key='47a0a450-5e83-4f93-961d-0754f72b7bad'
+    ctx=ContextService(JdbcService(JAR,driver),key)
+    policy=ChangePolicy.load(ROOT/'examples/change-policy.postgres.example.json',key)
+    svc=ChangePlanService(ctx,policy)
+    req=json.loads((ROOT/'spec/extensions/governed-write-plan/sqlite.example.json').read_text())
+    req['params']['target_id']=[key,'dbnavi_test','dbnavi_demo','table','customers']
+    def read_name():
+        r=svc.call({'version':VERSION,'request_id':'check-read','method':'query.read','params':{'sql':'SELECT name FROM customers WHERE id = ?','parameters':[1]}})
+        assert r['ok'],r
+        return r['result']['rows']
+    before=read_name()
+    r=svc.call(req)
+    assert r['ok'],r
+    result=r['result']
+    jsonschema.validate(result,json.loads((ROOT/'spec/extensions/governed-write-plan/result.schema.json').read_text()))
+    assert digest_matches(result) and not result['plan']['row_state_verified'] and not result['write_supported']
+    assert read_name()==before
+    assert svc.call({**req,'method':'change.apply'})['error']['code']=='METHOD_UNSUPPORTED'
+    with patch.dict(os.environ,{'DBNAVI_ALLOWED_TABLES':'orders'}):
+        assert svc.call(req)['error']['code']=='OBJECT_NOT_FOUND'
+    print('PASS PostgreSQL metadata-only governed change planning and no mutation')
+
+
 async def verify_mcp(driver=None, context=False, values=False, glossary=False, audit=False):
     from mcp import Client, StdioServerParameters
     import jsonschema
@@ -284,5 +312,6 @@ if __name__=='__main__':
         verify_agent(driver)
         verify_relational(driver)
         verify_audit(driver)
+        verify_change_planning(driver)
         asyncio.run(verify_mcp(driver,context=True,values=True))
         asyncio.run(verify_mcp(driver,context=True,values=True,glossary=True,audit=True))

@@ -6,3 +6,10 @@ Report suspected vulnerabilities privately to the project's maintainers after a 
 
 ## Local history preview
 The optional Python host audit wrapper is a local mutable history, not central or tamper-proof auditing. It intentionally omits SQL, parameters, question and row values, but counts, timing and operation metadata may still be sensitive. Use a private dedicated audit file separate from the data source. Direct native/Java calls bypass the wrapper. Never commit audit files or their journal sidecars. See RFC-0011 for lifecycle and failure semantics.
+
+## Governed change planning preview
+RFC-0013 adds an opt-in metadata-only DRAFT proposal with an operator-managed planning policy.
+It does not grant a write role, prove row state, or supply authenticated approval. Detached SHA-256
+digests are not signatures. No INSERT/UPDATE/DELETE execution is implemented by this extension.
+Caller-supplied old/new values in proposals may be sensitive; never commit real drafts, policies
+or credentials or send them to models. Use synthetic fixtures only.

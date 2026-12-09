@@ -124,3 +124,9 @@ introduced. See [RFC-0011](../docs/rfcs/0011-local-audit.md) and [history schema
 See [RFC-0012](../docs/rfcs/0012-query-diagnostics.md): local error classification,
 heuristic non-executing plan analysis, bounded audit statistics and explicit one-shot
 reviewed correction. No new Core Read/MCP operation or automatic tuning is introduced.
+
+## Optional governed change planning (draft)
+Discover governed-write-plan/0.1-draft and change.plan only when an operator policy is configured.
+See [RFC-0013](../docs/rfcs/0013-governed-write-plan.md). This phase returns a detached typed
+update draft, not a stored or approved executable plan. No data rows are read and no mutations,
+preview, approval or apply are available. Core Read remains read-only; write_supported=false.
