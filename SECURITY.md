@@ -13,3 +13,6 @@ It does not grant a write role, prove row state, or supply authenticated approva
 digests are not signatures. No INSERT/UPDATE/DELETE execution is implemented by this extension.
 Caller-supplied old/new values in proposals may be sensitive; never commit real drafts, policies
 or credentials or send them to models. Use synthetic fixtures only.
+
+## Local change review preview
+The optional review file stores scoped digests and local decisions, not raw plans/row values. It is operator-owned mutable state, not independent authenticated approval or tamper-proof evidence. Preview uses read-only requests with separate metadata checks; it is not a transaction snapshot and side effects are not evaluated. Protect private draft and request files and use synthetic data only. All source mutations remain disabled.

@@ -2,6 +2,14 @@
 
 Source snapshots are recorded here; published releases are listed separately on [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases).
 
+## [0.4.0-alpha.3] — 2026-12-09 (combined alpha.2–3 development snapshot)
+
+- RFC-0014 opt-in local digest registry and read-only exact PK/old-value verification.
+- Add change.preview, change.request_approval and change.status plus separate interactive review-change.
+- Persist DRAFT/PREVIEWED/PENDING/APPROVED/REJECTED/STALE/EXPIRED status without storing raw row values.
+- Recheck current metadata and row before/after operator approval; conditional state transitions.
+- No independent authenticated approver, execution token, apply or source mutation. Real LLM evaluation remains deferred in #24.
+
 ## [0.4.0-alpha.1] — 2026-12-08 (development snapshot)
 
 - RFC-0013 and optional operator-policy-scoped change.plan for detached typed UPDATE drafts.

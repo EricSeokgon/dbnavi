@@ -202,6 +202,32 @@ def verify_change_planning(driver):
     with patch.dict(os.environ,{'DBNAVI_ALLOWED_TABLES':'orders'}):
         assert svc.call(req)['error']['code']=='OBJECT_NOT_FOUND'
     print('PASS PostgreSQL metadata-only governed change planning and no mutation')
+    from dbnavi.change_review import ChangeReviewService,ChangeReviewStore,init_change_store,reference
+    from io import StringIO
+    class Terminal(StringIO):
+        def isatty(self): return True
+    with tempfile.TemporaryDirectory() as td:
+        path=Path(td)/'review.sqlite';init_change_store(path)
+        review=ChangeReviewService(svc,ChangeReviewStore(path))
+        def call(method,params):
+            r=review.call({'version':VERSION,'request_id':'review-live','method':method,'params':params})
+            assert r['ok'],r
+            return r['result']
+        d=call('change.plan',req['params'])
+        p=call('change.preview',{'draft':d})
+        assert p['row_state_verified'] and p['state']=='PREVIEWED'
+        assert p['preview']['changes'][0]['before']=={'type':'text','value':'Demo A'}
+        jsonschema.validate(p,json.loads((ROOT/'spec/extensions/governed-change-review/result.schema.json').read_text()))
+        assert call('change.request_approval',reference(d))['state']=='APPROVAL_PENDING'
+        approved=review.review(d,Terminal('APPROVE\n'),StringIO())
+        assert approved['state']=='APPROVED' and not approved['execution_performed'] and not approved['write_supported']
+        assert call('change.status',reference(d))['approval_status']=='APPROVED'
+        wrong={**req['params'],'expected_old':{'name':{'type':'text','value':'wrong'}}}
+        stale=call('change.preview',{'draft':call('change.plan',wrong)})
+        assert stale['state']=='STALE' and stale['stale_reason']=='OLD_VALUE_MISMATCH' and stale['preview'] is None
+        assert read_name()==before
+        assert review.call({**req,'method':'change.apply'})['error']['code']=='METHOD_UNSUPPORTED'
+    print('PASS PostgreSQL verified before-values and persisted local approval without mutation')
 
 
 async def verify_mcp(driver=None, context=False, values=False, glossary=False, audit=False):

@@ -2,9 +2,9 @@
 
 **하나의 인터페이스로 모든 데이터베이스와 AI를 연결합니다.**
 
-[![Source version](https://img.shields.io/badge/source-v0.4.0--alpha.1-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.4.0--alpha.3-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.4.0-alpha.1`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.4.0-alpha.3`** · **Specification: `0.1.0-draft`**
 
 현재 체크아웃의 소스 버전 (GitHub 정식 릴리스와 별도)
 
@@ -132,3 +132,6 @@ python -m dbnavi stats --audit-db history.sqlite --limit 100
 python -m dbnavi call --db demo.sqlite --allow-table customers --source-key 47a0a450-5e83-4f93-961d-0754f72b7bad --change-policy examples/change-policy.sqlite.example.json --request spec/extensions/governed-write-plan/sqlite.example.json
 ```
 PK 전체, 요청자가 제공한 변경 전후 값, 제한된 메타데이터/정책 지문, digest, 만료 시각을 포함합니다. 실제 행 상태는 미검증이고 계획은 저장 또는 승인되지 않습니다. 실제 변경·미리보기·승인·적용은 미지원입니다. [RFC-0013](docs/rfcs/0013-governed-write-plan.md).
+
+### v0.4.0-alpha.3: 실제 이전 값 검증 및 승인 상태
+alpha.2 미리보기와 alpha.3 로컬 승인 상태 기능을 함께 구현합니다. 전용 상태 DB에서 계획 digest를 등록하고 실제 PK/이전 값을 읽기 전용으로 검증합니다. 승인 요청 후 별도 운영자 터미널에서 검토·승인·거절할 수 있습니다. 만료/불일치 상태를 구분하며 실제 UPDATE는 비활성화됩니다. 독립 인증과 트랜잭션 재검증은 후속 개발입니다. [실행 가이드](docs/CHANGE_REVIEW.ko.md) · [RFC-0014](docs/rfcs/0014-change-preview-review.md).
