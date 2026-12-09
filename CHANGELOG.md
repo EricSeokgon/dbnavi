@@ -2,6 +2,14 @@
 
 Source snapshots are recorded here; published releases are listed separately on [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases).
 
+## [0.5.0-alpha.6] — 2026-12-09 (development snapshot)
+
+- RFC-0024 separate synthetic change operator GUI with manual/consented AI amount candidates and private exclusive draft files.
+- Actual old-value preview, local approval/rejection, explicit final APPLY and receipt status/recovery using existing engines.
+- Reuse trusted host decision callbacks while retaining terminal TTY gates and ordinary Studio read-only contract.
+- Add controller tests and actual Tk SQLite/PostgreSQL modal and transactional smoke checks.
+- Independent authentication, general/production writes, compensation and actual model evaluation #24 remain separate.
+
 ## [0.5.0-alpha.5] — 2026-12-09 (development snapshot)
 
 - RFC-0023 local AI query tab with explicit selected metadata/question consent and existing select/count planner.
