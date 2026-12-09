@@ -16,3 +16,6 @@ or credentials or send them to models. Use synthetic fixtures only.
 
 ## Local change review preview
 The optional review file stores scoped digests and local decisions, not raw plans/row values. It is operator-owned mutable state, not independent authenticated approval or tamper-proof evidence. Preview uses read-only requests with separate metadata checks; it is not a transaction snapshot and side effects are not evaluated. Protect private draft and request files and use synthetic data only. All source mutations remain disabled.
+
+## Synthetic SQLite write sandbox
+RFC-0015 adds an explicit operator-only apply-change command restricted to the generated strict synthetic database. It does not grant writes through Core Read/MCP or arbitrary SQL. Both policies, bound local registry, approval, terminal confirmation and locked pre/postconditions are required. Local trust only, no independent identity system or general commit reconciliation. Never use real data or retry APPLYING/COMMIT_UNKNOWN.

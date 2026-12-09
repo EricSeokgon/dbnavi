@@ -2,6 +2,14 @@
 
 Source snapshots are recorded here; published releases are listed separately on [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases).
 
+## [0.4.0-alpha.4] — 2026-12-09 (development snapshot)
+
+- RFC-0015 explicit synthetic-only SQLite transactional apply with separate policy and bound v2 review registry.
+- Require approved original draft, second terminal confirmation, one-use durable reservation and locked exact old/new checks.
+- Commit one UPDATE or rollback; block replay and report uncertain completion without retry.
+- Keep Core Read, MCP and JSON change.apply read-only/unsupported. No general or production database mutation.
+- Add actual SQLite transaction, rollback, binding, tamper, expiry and receipt tests. Real LLM evaluation remains deferred in #24.
+
 ## [0.4.0-alpha.3] — 2026-12-09 (combined alpha.2–3 development snapshot)
 
 - RFC-0014 opt-in local digest registry and read-only exact PK/old-value verification.
