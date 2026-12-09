@@ -2,6 +2,14 @@
 
 Source snapshots are recorded here; published releases are listed separately on [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases).
 
+## [0.4.0-alpha.1] — 2026-12-08 (development snapshot)
+
+- RFC-0013 and optional operator-policy-scoped change.plan for detached typed UPDATE drafts.
+- Require complete declared primary keys, explicit expected old/new values and one-row cap.
+- Include generated draft ID, bounded expiry, policy/metadata fingerprints and content digest.
+- Metadata-only: no row queries, persisted plans, approval, apply, new MCP tools or mutation privilege.
+- Add schemas, synthetic policies, SQLite tests and live PostgreSQL planning checks. Model evaluation #24 stays deferred.
+
 ## [0.3.0-alpha.9] — 2026-12-08 (development snapshot)
 
 - RFC-0012 local error categories, native EXPLAIN heuristic hints and audit-window statistics.
