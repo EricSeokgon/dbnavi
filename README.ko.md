@@ -2,9 +2,9 @@
 
 **하나의 인터페이스로 모든 데이터베이스와 AI를 연결합니다.**
 
-[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.3-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.4-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.5.0-alpha.3`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.5.0-alpha.4`** · **Specification: `0.1.0-draft`**
 
 현재 체크아웃의 소스 버전 (GitHub 정식 릴리스와 별도)
 
@@ -164,3 +164,6 @@ SQLite/PostgreSQL 로컬 연결 등록·수정·삭제·접속 테스트와 작�
 
 ### v0.5.0-alpha.3: Database Explorer 및 ERD
 테이블/스키마 검색 후 1~12개 보이는 테이블의 선언 FK 관계도를 구성합니다. PK 순서, 복합 FK, 자기 참조 및 암시적 참조 컬럼을 표시하고 관계 선택 및 테이블 상세 탐색을 지원합니다. 실제 행 조회나 관계 추론, 쓰기는 하지 않습니다. [실행 가이드](docs/STUDIO_ERD.ko.md) · [RFC-0021](docs/rfcs/0021-studio-erd.md).
+
+### v0.5.0-alpha.4: SQL Editor 및 결과 Grid
+최대 5개 메모리 편집 탭, 키워드 강조/대문자화, 보이는 메타데이터의 명시적 자동완성, 입력 제한 검사 및 반환 결과 정렬/검색을 제공합니다. 기존 읽기 전용 정책을 유지합니다. SQL 완전 구문 분석, 이력 저장, 내보내기, AI/쓰기는 후속입니다. [실행 가이드](docs/STUDIO_SQL.ko.md) · [RFC-0022](docs/rfcs/0022-studio-sql-editor.md).

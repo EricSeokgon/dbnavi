@@ -12,6 +12,8 @@ from . import display_version
 from .core import NaviError
 from .studio_client import StudioClient, display_text, public_error
 from .studio_erd import filter_objects, build_diagram, layout_diagram, MAX_TABLES
+from .studio_editor import (EditorTabs, MAX_TABS, lex, normalize_keywords, completion_options,
+                            validate_input, visible_rows)
 
 
 def launch(service):
@@ -57,6 +59,12 @@ class StudioApp:
         self.max_rows = tk.StringVar(master=root, value='100')
         self.timeout = tk.StringVar(master=root, value='1500')
         self.parameters = tk.StringVar(master=root, value='[]')
+        self.editor_tabs=EditorTabs()
+        self.active_editor=self.editor_tabs.tabs[0]
+        self.editor_frames={}
+        self.loading_editor=False
+        self.result_search=tk.StringVar(master=root,value='')
+        self.filtered_count=tk.StringVar(master=root,value='')
         root.title('DBNavi Studio — ' + (display_text(profile_name,80) + ' — ' if profile_name else '') + display_version())
         root.geometry('1180x780')
         root.minsize(900, 620)
@@ -148,7 +156,22 @@ class StudioApp:
         q.columnconfigure(0, weight=1)
         q.rowconfigure(1, weight=2)
         q.rowconfigure(5, weight=3)
-        ttk.Label(q, text='Read query', style='Title.TLabel').grid(row=0, column=0, sticky='w', pady=(0, 6))
+        tools=ttk.Frame(q)
+        tools.grid(row=0,column=0,sticky='ew',pady=(0,6))
+        tools.columnconfigure(0,weight=1)
+        self.query_tabs=ttk.Notebook(tools,height=1)
+        self.query_tabs.grid(row=0,column=0,columnspan=3,sticky='ew')
+        self._add_editor_frame(self.active_editor)
+        self.query_tabs.bind('<<NotebookTabChanged>>',self._switch_editor)
+        actions=ttk.Frame(tools)
+        actions.grid(row=1,column=0,columnspan=3,sticky='ew',pady=(5,0))
+        self.new_query_button=ttk.Button(actions,text='New query',command=self.new_query)
+        self.close_query_button=ttk.Button(actions,text='Close query',command=self.close_query)
+        self.format_button=ttk.Button(actions,text='Format keywords',command=self.format_query)
+        self.complete_button=ttk.Button(actions,text='Complete (Ctrl+Space)',command=self.complete_query)
+        self.validate_button=ttk.Button(actions,text='Check inputs',command=self.check_inputs)
+        for button in (self.new_query_button,self.close_query_button,self.format_button,self.complete_button,self.validate_button):
+            button.pack(side='left',padx=(0,5))
         editor = ttk.Frame(q)
         editor.grid(row=1, column=0, sticky='nsew')
         editor.columnconfigure(0, weight=1)
@@ -161,6 +184,10 @@ class StudioApp:
         sy.grid(row=0, column=1, sticky='ns')
         sx.grid(row=1, column=0, sticky='ew')
         self.sql.configure(yscrollcommand=sy.set, xscrollcommand=sx.set)
+        for tag,color in (('keyword','#235fa7'),('string','#2f7656'),('identifier','#684a96'),('number','#a35c18'),('comment','#78828d'),('parameter','#8c3d73')):
+            self.sql.tag_configure(tag,foreground=color)
+        self.sql.bind('<<Modified>>',self._editor_modified)
+        self.sql.bind('<Control-space>',self._complete_shortcut)
         bind = ttk.Frame(q)
         bind.grid(row=2, column=0, sticky='ew', pady=(8, 4))
         bind.columnconfigure(1, weight=1)
@@ -178,9 +205,17 @@ class StudioApp:
         self.run_button = ttk.Button(bar, text='Run read query', style='Action.TButton', command=self.run)
         self.run_button.pack(side='left')
         self.sql.bind('<Control-Return>', self._run_shortcut)
-        ttk.Label(q, textvariable=self.result_status, wraplength=780).grid(row=4, column=0, sticky='ew', pady=(0, 5))
+        result_bar=ttk.Frame(q)
+        result_bar.grid(row=4,column=0,sticky='ew',pady=(0,5))
+        result_bar.columnconfigure(1,weight=1)
+        ttk.Label(result_bar,textvariable=self.result_status,wraplength=760).grid(row=0,column=0,columnspan=3,sticky='w')
+        ttk.Label(result_bar,text='Search returned cells').grid(row=1,column=0,sticky='w',padx=(0,6))
+        self.result_search_entry=ttk.Entry(result_bar,textvariable=self.result_search)
+        self.result_search_entry.grid(row=1,column=1,sticky='ew',padx=(0,8))
+        ttk.Label(result_bar,textvariable=self.filtered_count).grid(row=1,column=2,sticky='e')
+        self.result_search.trace_add('write',self._filter_grid)
         self.results = self._tree(q, (), (), (), 5)
-        ttk.Label(q, text='Display only: values use JSON notation; long cells are marked clipped. No export or edits.',
+        ttk.Label(q, text='Last executed read per tab. Search/sort returned display cells only; not a new database query. No export or edits.',
                   wraplength=780).grid(row=6, column=0, sticky='ew', pady=(6, 0))
         footer = ttk.Label(self.root, textvariable=self.status, anchor='w', padding=(14, 7))
         footer.grid(row=2, column=0, sticky='ew')
@@ -213,6 +248,12 @@ class StudioApp:
         connected = self.client.dialect is not None
         for widget, active in (
                 (self.refresh_button, not self.busy),
+                (self.new_query_button, not self.busy and len(self.editor_tabs.tabs)<MAX_TABS),
+                (self.close_query_button, not self.busy and len(self.editor_tabs.tabs)>1),
+                (self.format_button, not self.busy),
+                (self.complete_button, not self.busy and connected),
+                (self.validate_button, not self.busy),
+                (self.result_search_entry, not self.busy and self.active_editor.grid is not None),
                 (self.search_entry, not self.busy),
                 (self.erd_button, not self.busy and connected and 1<=len(self.names)<=MAX_TABLES),
                 (self.describe_button, not self.busy and self.selected is not None and connected),
@@ -223,6 +264,8 @@ class StudioApp:
                 (self.timeout_entry, not self.busy)):
             widget.configure(state='normal' if active else 'disabled')
         self.sql.configure(state='disabled' if self.busy else 'normal')
+        for state,frame in self.editor_frames.items():
+            self.query_tabs.tab(frame,state='disabled' if self.busy and state is not self.active_editor else 'normal')
         # Do not inspect or change controller state while its worker is running.
         self.objects.configure(selectmode='none' if self.busy else 'browse')
 
@@ -276,9 +319,12 @@ class StudioApp:
         self.table_title.set('Select a visible table, then choose Describe.')
 
     def _clear_results(self):
+        self.active_editor.clear_result()
         self._clear(self.results)
         self.results.configure(columns=())
         self.result_status.set('No result to display.')
+        self.result_search.set('')
+        self.filtered_count.set('')
 
     def refresh(self):
         if self.busy or self.closed:
@@ -289,6 +335,7 @@ class StudioApp:
         self.selected = None
         self._clear_erd()
         self._clear_details()
+        self.editor_tabs.clear_results()
         self._clear_results()
         self.connection.set('Checking configured read source…')
         self._submit('Discovering capabilities and visible tables…', self.client.refresh, self._show_source)
@@ -456,6 +503,168 @@ class StudioApp:
         self.tabs.select(self.details)
         self.status.set('Table metadata loaded. No source rows were read.')
 
+    def _add_editor_frame(self,state):
+        frame=self.ttk.Frame(self.query_tabs,height=1)
+        self.editor_frames[state]=frame
+        self.query_tabs.add(frame,text=state.name)
+        return frame
+
+    def _save_editor(self):
+        state=self.active_editor
+        state.sql=self.sql.get('1.0','end-1c')
+        state.parameters=self.parameters.get()
+        state.rows=self.max_rows.get()
+        state.timeout=self.timeout.get()
+        state.result_status=self.result_status.get()
+        state.search=self.result_search.get()
+
+    def _load_editor(self,state):
+        self.loading_editor=True
+        try:
+            self.active_editor=state
+            self.sql.delete('1.0','end')
+            self.sql.insert('1.0',state.sql)
+            self.sql.edit_reset()
+            self.sql.edit_modified(False)
+            self.parameters.set(state.parameters)
+            self.max_rows.set(state.rows)
+            self.timeout.set(state.timeout)
+            self.result_status.set(state.result_status)
+            self.result_search.set(state.search)
+            self._render_grid()
+            self._highlight()
+        finally:
+            self.loading_editor=False
+        self._controls()
+
+    def _switch_editor(self,_event=None):
+        if self.closed or self.loading_editor:
+            return
+        selected=self.query_tabs.select()
+        state=next((s for s,f in self.editor_frames.items() if str(f)==selected),None)
+        if state is None or state is self.active_editor:
+            return
+        if self.busy:
+            self.query_tabs.select(self.editor_frames[self.active_editor])
+            return
+        self._save_editor()
+        self._load_editor(state)
+
+    def new_query(self):
+        if self.busy or self.closed:
+            return
+        try:
+            self._save_editor()
+            state=self.editor_tabs.add()
+            frame=self._add_editor_frame(state)
+            self.query_tabs.select(frame)
+            self._switch_editor()
+            self.status.set(state.name+' opened with an empty editor.')
+        except NaviError as exc:
+            self.status.set(public_error(exc))
+
+    def close_query(self):
+        if self.busy or self.closed or len(self.editor_tabs.tabs)<=1:
+            return
+        from tkinter import messagebox
+        self._save_editor()
+        old=self.active_editor
+        if old.sql or old.parameters!='[]' or old.grid is not None:
+            if not messagebox.askyesno('Close query?', 'Discard this query tab and its local result?', parent=self.root):
+                return
+        self.editor_tabs.remove(old)
+        frame=self.editor_frames.pop(old)
+        self.query_tabs.forget(frame)
+        frame.destroy()
+        state=self.editor_tabs.tabs[0]
+        self.query_tabs.select(self.editor_frames[state])
+        self._load_editor(state)
+        self.status.set('Query tab closed.')
+
+    def _highlight(self):
+        sql=self.sql.get('1.0','end-1c')
+        for tag in ('keyword','string','identifier','number','comment','parameter'):
+            self.sql.tag_remove(tag,'1.0','end')
+        try:
+            tokens,_=lex(sql)
+        except NaviError:
+            return
+        # Highlighting is presentation only; preserve all editor text.
+        for token in tokens:
+            self.sql.tag_add(token.kind,'1.0+%dc'%token.start,'1.0+%dc'%token.end)
+
+    def _editor_modified(self,_event=None):
+        if self.closed or self.loading_editor:
+            return
+        if self.sql.edit_modified():
+            self.sql.edit_modified(False)
+            self._highlight()
+
+    def format_query(self):
+        if self.busy or self.closed:
+            return
+        try:
+            sql=self.sql.get('1.0','end-1c')
+            formatted=normalize_keywords(sql)
+            if formatted!=sql:
+                self.sql.edit_separator()
+                self.sql.delete('1.0','end')
+                self.sql.insert('1.0',formatted)
+                self.sql.edit_separator()
+            self._highlight()
+            self.status.set('Keyword capitalization only. SQL is not executed or validated by the formatter.')
+        except NaviError:
+            self.status.set('Formatting unavailable for this lexical syntax. Editor unchanged.')
+
+    def _complete_shortcut(self,_event):
+        self.complete_query()
+        return 'break'
+
+    def complete_query(self):
+        if self.busy or self.closed or self.client.dialect is None:
+            return
+        try:
+            sql=self.sql.get('1.0','end-1c')
+            cursor=len(self.sql.get('1.0','insert'))
+            start,options=completion_options(sql,cursor,self.visible_objects,self.table,self.client.dialect)
+            if not options:
+                self.status.set('No simple visible metadata completion at this position.')
+                return
+            # Modal list, no generated SQL execution or data lookup.
+            top=self.tk.Toplevel(self.root)
+            top.title('Visible metadata completion')
+            top.transient(self.root)
+            box=self.tk.Listbox(top,height=min(10,len(options)),width=45,exportselection=False)
+            box.pack(fill='both',expand=True,padx=10,pady=10)
+            for option in options:box.insert('end',option)
+            box.selection_set(0)
+            def insert(_event=None):
+                selected=box.curselection()
+                if selected:
+                    self.sql.delete('insert-%dc'%(cursor-start),'insert')
+                    self.sql.insert('insert',options[selected[0]])
+                    self._highlight()
+                top.destroy()
+            box.bind('<Double-1>',insert)
+            box.bind('<Return>',insert)
+            box.bind('<Escape>',lambda _:top.destroy())
+            self.ttk.Button(top,text='Insert selected identifier',command=insert).pack(pady=(0,8))
+            top.grab_set()
+            box.focus_set()
+            self.root.wait_window(top)
+            self.sql.focus_set()
+        except NaviError as exc:
+            self.status.set(public_error(exc))
+
+    def check_inputs(self):
+        if self.busy or self.closed:
+            return
+        try:
+            validate_input(self.sql.get('1.0','end-1c'),self.parameters.get(),self.max_rows.get(),self.timeout.get())
+            self.status.set('Input bounds and JSON bind values valid. SQL syntax/policy still checked by the engine.')
+        except NaviError as exc:
+            self.status.set(public_error(exc))
+
     def template(self):
         if self.busy or self.table is None:
             return
@@ -483,29 +692,62 @@ class StudioApp:
         if self.busy or self.closed or self.client.dialect is None:
             return
         self._clear_results()
-        try:
-            rows = int(self.max_rows.get())
-            timeout = int(self.timeout.get())
-        except ValueError:
-            self.status.set('INVALID_ARGUMENT — Enter integer row and timeout limits.')
-            return
         sql = self.sql.get('1.0', 'end-1c')
         params = self.parameters.get()
+        try:
+            rows,timeout=validate_input(sql,params,self.max_rows.get(),self.timeout.get())
+        except NaviError as exc:
+            self.status.set(public_error(exc))
+            return
         self.result_status.set('Running read query…')
         self._submit('Running through the configured read-only service…',
                      lambda: self.client.query(sql, params, rows, timeout), self._show_grid)
 
     def _show_grid(self, grid):
-        ids = tuple('c' + str(i) for i in range(len(grid.columns)))
-        self.results.configure(columns=ids)
-        for key, label in zip(ids, grid.columns):
-            self.results.heading(key, text=label)
-            self.results.column(key, width=150, minwidth=60, stretch=False)
-        for row in grid.rows:
-            self.results.insert('', 'end', values=row)
-        suffix = ' · result truncated by service' if grid.truncated else ''
-        self.result_status.set(str(grid.row_count) + ' returned rows · ' + str(grid.elapsed_ms) + ' ms' + suffix)
+        state=self.active_editor
+        state.grid=grid
+        suffix=' · result truncated by service' if grid.truncated else ''
+        state.result_status=str(grid.row_count)+' returned rows · '+str(grid.elapsed_ms)+' ms'+suffix
+        self.result_status.set(state.result_status)
+        self._render_grid()
         self.status.set('Read complete. Values are displayed locally only.')
+
+    def _filter_grid(self,*_args):
+        if self.closed or self.busy or self.loading_editor:
+            return
+        self.active_editor.search=self.result_search.get()
+        self._render_grid()
+
+    def _sort_grid(self,index):
+        if self.closed or self.busy or self.active_editor.grid is None:
+            return
+        state=self.active_editor
+        state.descending=not state.descending if state.sort_column==index else False
+        state.sort_column=index
+        self._render_grid()
+
+    def _render_grid(self):
+        self._clear(self.results)
+        self.results.configure(columns=())
+        state=self.active_editor
+        grid=state.grid
+        if grid is None:
+            self.filtered_count.set('')
+            return
+        try:
+            rows=visible_rows(grid,state.search,state.sort_column,state.descending)
+        except NaviError:
+            self.filtered_count.set('Invalid display filter')
+            return
+        ids=tuple('c'+str(i) for i in range(len(grid.columns)))
+        self.results.configure(columns=ids)
+        for i,(key,label) in enumerate(zip(ids,grid.columns)):
+            marker=(' ▼' if state.descending else ' ▲') if state.sort_column==i else ''
+            self.results.heading(key,text=label+marker,command=lambda n=i:self._sort_grid(n))
+            self.results.column(key,width=150,minwidth=60,stretch=False)
+        for row in rows:
+            self.results.insert('','end',values=row)
+        self.filtered_count.set(str(len(rows))+' / '+str(grid.row_count)+' returned')
 
     def close(self):
         if self.busy:
@@ -516,6 +758,9 @@ class StudioApp:
             self.root.after_cancel(self.poll_id)
         callback=self.on_close
         self.root.destroy()
+        self.editor_tabs.tabs.clear()
+        self.editor_frames.clear()
+        self.active_editor=None
         self.client=None
         self.on_close=None
         if callback is not None:
