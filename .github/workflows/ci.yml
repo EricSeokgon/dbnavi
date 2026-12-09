@@ -13,3 +13,22 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: python -m pip install 'jsonschema>=4,<5'
       - run: python -m unittest discover -s tests -v
+
+  studio-display:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y xvfb xauth python3-tk
+      - name: Actual Tk Studio display smoke test
+        run: xvfb-run -a /usr/bin/python3 -m scripts.verify_studio
+  studio-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Windows Studio controller and Tk availability
+        run: |
+          python -c "import tkinter; print(tkinter.TkVersion)"
+          python -m unittest discover -s tests -p test_studio.py -v
