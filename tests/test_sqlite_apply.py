@@ -71,6 +71,9 @@ class ApplyTests(unittest.TestCase):
         self.assertEqual(status['apply_state'],'APPLIED')
         self.assertEqual(status['attempt_id'],r['attempt_id'])
         self.assertIsNotNone(status['finished_at'])
+        self.assertEqual(r['started_at'],status['started_at'])
+        self.assertEqual(r['finished_at'],status['finished_at'])
+        jsonschema.validate(r,json.loads((EXT/'status.schema.json').read_text()))
         jsonschema.validate(status,json.loads((EXT/'status.schema.json').read_text()))
         with self.assertRaises(NaviError):self.apply(d)
         self.assertNotIn(b'Demo A',self.state.read_bytes())
@@ -152,3 +155,55 @@ class ApplyTests(unittest.TestCase):
         self.assertEqual(response['error']['code'],'METHOD_UNSUPPORTED')
         response=self.core.call({'version':VERSION,'request_id':'x','method':'query.read','params':{'sql':'UPDATE write_items SET amount=0'}})
         self.assertEqual(response['error']['code'],'SQL_DENIED')
+
+    def test_cli_full_workflow_and_terminal_gate(self):
+        from dbnavi.cli import main
+        import sys
+        def cli(*args,answer=None):
+            stdout=io.StringIO();stderr=io.StringIO()
+            stdin=Terminal(answer) if answer is not None else io.StringIO()
+            with patch.object(sys,'stdout',stdout),patch.object(sys,'stderr',stderr),patch.object(sys,'stdin',stdin):
+                rc=main([str(x) for x in args])
+            return rc,json.loads(stdout.getvalue()) if stdout.getvalue().strip() else None
+        source=self.root/'cli-write.sqlite';state=self.root/'cli-state.sqlite'
+        self.assertEqual(cli('init-write-demo','--db',source)[0],0)
+        self.assertEqual(cli('init-change-store','--change-state-db',state)[0],0)
+        common=['--db',source,'--allow-table','write_items','--source-key',KEY,
+                '--change-policy',ROOT/'examples/change-policy.write-demo.example.json',
+                '--write-policy',ROOT/'examples/write-sandbox-policy.example.json',
+                '--change-state-db',state]
+        rc,r=cli('call',*common,'--request',EXT/'plan.example.json')
+        self.assertEqual(rc,0,r)
+        saved=self.root/'draft.json';saved.write_text(json.dumps(r))
+        d=r['result']
+        req=self.root/'request.json'
+        for method,params,want in [
+            ('change.preview',{'draft':d},'PREVIEWED'),
+            ('change.request_approval',reference(d),'APPROVAL_PENDING')]:
+            req.write_text(json.dumps({'version':VERSION,'request_id':'cli-test','method':method,'params':params}))
+            rc,r=cli('call',*common,'--request',req)
+            self.assertEqual(rc,0,r)
+            self.assertEqual(r['result']['state'],want)
+        rc,r=cli('review-change',*common,'--draft',saved,answer='APPROVE\n')
+        self.assertEqual(rc,0,r);self.assertEqual(r['state'],'APPROVED')
+        self.assertNotEqual(cli('apply-change',*common,'--draft',saved,'--enable-sandbox-write')[0],0)
+        rc,r=cli('apply-change',*common,'--draft',saved,'--enable-sandbox-write',answer='APPLY\n')
+        self.assertEqual(rc,0,r);self.assertEqual(r['apply_state'],'APPLIED')
+        rc,s=cli('apply-status',*common,'--draft',saved)
+        self.assertEqual(rc,0,s);self.assertEqual(s['attempt_id'],r['attempt_id'])
+        self.assertEqual(s['finished_at'],r['finished_at'])
+        with closing(sqlite3.connect(source)) as c:
+            self.assertEqual(c.execute('SELECT amount FROM write_items ORDER BY id').fetchall(),[(15000,),(8000,)])
+
+    def test_change_during_final_confirmation(self):
+        d=self.approve()
+        test=self
+        class Drift(Terminal):
+            def readline(self,*args):
+                with closing(sqlite3.connect(test.path)) as c,c:
+                    c.execute('UPDATE write_items SET amount=13500 WHERE id=1')
+                return super().readline(*args)
+        r=apply_change(self.review,d,self.policy,self.path,{'write_items'},Drift('APPLY\n'),
+                       io.StringIO(),enabled=True)
+        self.assertEqual(r['apply_state'],'ROLLED_BACK')
+        self.assertEqual(self.rows()[0][2],13500)

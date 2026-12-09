@@ -49,3 +49,5 @@ plan; create and review a new plan if appropriate. No automatic reconciliation,
 restore-safe replay protection or universal undo. apply-status inspects the
 local registry; it is not a general database commit oracle. An approved
 review is not independent authentication. Real model evaluation remains #24.
+
+Successful apply responses return the exact start/end timestamps from the durable registry. Cancellation leaves READY (a fresh interactive attempt may be requested); retry_permitted=false prohibits automated retry. Status lookup requires the original bound local source and policies in this preview.

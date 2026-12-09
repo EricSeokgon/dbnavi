@@ -288,7 +288,7 @@ class ChangeReviewStore:
                           (attempt,t,row['plan_id']))
             if cur.rowcount!=1:
                 raise _denied()
-            return attempt
+            return {'attempt_id':attempt,'started_at':t}
 
     def finish_apply(self,ref,key,binding,attempt,state,code):
         if state not in ('APPLIED','ROLLED_BACK','COMMIT_UNKNOWN') or code not in (
@@ -299,10 +299,12 @@ class ChangeReviewStore:
                           (_id(ref['plan_id']),_id(key),_hex(ref['plan_digest']))).fetchone()
             if row is None or self._binding(c,row['plan_id'],binding) is None:
                 raise _denied()
+            finished=now()
             cur=c.execute("UPDATE change_apply_registry SET apply_state=?,finished_at=?,outcome_code=? WHERE plan_id=? AND attempt_id=? AND apply_state='APPLYING'",
-                          (state,now(),code,row['plan_id'],_id(attempt)))
+                          (state,finished,code,row['plan_id'],_id(attempt)))
             if cur.rowcount!=1:
                 raise _denied()
+            return {'finished_at':finished,'apply_state':state,'outcome_code':code}
 
 
 def reference(draft):

@@ -240,15 +240,15 @@ def apply_change(review,draft,policy,path,allowed,input_stream,output_stream,*,e
     if policy.bind(path)!=review.binding:
         raise denied()
     ref=reference(draft)
-    attempt=review.store.reserve_apply(ref,review.key,review.policy,review.binding)
+    reservation=review.store.reserve_apply(ref,review.key,review.policy,review.binding)
+    attempt=reservation['attempt_id']
     # A crash after reserve leaves APPLYING. It is deliberately not retryable.
     outcome,code=_run_locked(path,review.binding[0],p,policy,allowed)
     try:
-        review.store.finish_apply(ref,review.key,review.binding,attempt,outcome,code)
+        receipt=review.store.finish_apply(ref,review.key,review.binding,attempt,outcome,code)
     except (NaviError,sqlite3.Error,OSError):
-        return {**status,'apply_state':'COMMIT_UNKNOWN','attempt_id':attempt,
+        return {**status,**reservation,'apply_state':'COMMIT_UNKNOWN',
                 'affected_rows':None,'outcome_code':'COMMIT_UNKNOWN'}
-    # Do not revalidate the source after commit to report the already recorded result.
-    return {**status,'apply_state':outcome,'attempt_id':attempt,
-            'affected_rows':1 if outcome=='APPLIED' else 0 if outcome=='ROLLED_BACK' else None,
-            'outcome_code':code}
+    # Report the exact timestamps written by the durable registry transaction.
+    return {**status,**reservation,**receipt,
+            'affected_rows':1 if outcome=='APPLIED' else 0 if outcome=='ROLLED_BACK' else None}
