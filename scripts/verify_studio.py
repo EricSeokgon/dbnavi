@@ -64,7 +64,8 @@ def verify(service,dialect):
         assert len(app.diagram.relationships)==0 and app.diagram.omitted_constraints==1
         app.search.set('not-a-table')
         root.update()
-        assert not app.names and app.erd_button['state']=='disabled'
+        assert not app.names,app.names
+        assert app.erd_button.instate(('disabled',)),app.erd_button.state()
         app.search.set('')
         root.update()
         assert len(app.names)==2 and app.diagram is None
