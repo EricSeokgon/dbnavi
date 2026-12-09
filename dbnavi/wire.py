@@ -85,7 +85,7 @@ def encode(value, limit=MAX_OUTPUT):
 
 class JdbcService:
     """Local trusted executable and classpath chosen by operator, never by an agent."""
-    def __init__(self, wire_jar, driver_jar=None, java='java'):
+    def __init__(self, wire_jar, driver_jar=None, java='java', *, read_config=None):
         jar = Path(wire_jar).resolve(strict=True)
         if not jar.is_file():
             raise ValueError('Invalid wire JAR')
@@ -99,6 +99,20 @@ class JdbcService:
         if any(os.pathsep in p for p in paths):
             raise ValueError('Invalid classpath')
         self.command = [java, '-cp', os.pathsep.join(paths), 'io.dbnavi.WireMain']
+        self._read_config = None
+        if read_config is not None:
+            keys={'DBNAVI_JDBC_URL','DBNAVI_DB_USER','DBNAVI_DB_PASSWORD','DBNAVI_DB_SCHEMA','DBNAVI_ALLOWED_TABLES'}
+            if not isinstance(read_config,dict) or set(read_config)!=keys or any(not isinstance(v,str) or '\x00' in v for v in read_config.values()):
+                raise ValueError('Invalid isolated read configuration')
+            self._read_config=dict(read_config)
+
+    def _environment(self):
+        if self._read_config is None:
+            return {k:v for k,v in os.environ.items() if not k.upper().startswith('DBNAVI_WRITE_DB_')}
+        # A managed session never falls back to another profile or ambient writer settings.
+        env={k:v for k,v in os.environ.items() if not k.upper().startswith(('DBNAVI_','PG'))}
+        env.update(self._read_config)
+        return env
 
     def call(self, request):
         try:
@@ -107,7 +121,7 @@ class JdbcService:
             return error(None, 'INVALID_ARGUMENT', 'Invalid or oversized JSON request')
         try:
             process = subprocess.run(self.command, input=raw, capture_output=True, timeout=20, check=False,
-                                     env={k:v for k,v in os.environ.items() if not k.startswith('DBNAVI_WRITE_DB_')})
+                                     env=self._environment())
             if process.returncode != 0:
                 raise ValueError('Child failed')
             response = decode(process.stdout, MAX_OUTPUT+1)

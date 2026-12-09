@@ -30,8 +30,10 @@ def launch(service):
 
 class StudioApp:
     """One worker at a time. Worker threads never call Tk APIs."""
-    def __init__(self, root, client, tk, ttk):
+    def __init__(self, root, client, tk, ttk, *, on_close=None, profile_name=None):
         self.root, self.client, self.tk, self.ttk = root, client, tk, ttk
+        self.on_close = on_close
+        self.profile_name = profile_name
         self.busy = False
         self.closed = False
         self.selected = None
@@ -40,20 +42,23 @@ class StudioApp:
         self.completions = queue.Queue()
         self.pending_callback = None
         self.poll_id = None
-        self.status = tk.StringVar(value='Ready. Refresh the configured source to begin.')
-        self.connection = tk.StringVar(value='Not connected')
-        self.result_status = tk.StringVar(value='No query executed.')
-        self.table_title = tk.StringVar(value='Select a visible table, then choose Describe.')
-        self.max_rows = tk.StringVar(value='100')
-        self.timeout = tk.StringVar(value='1500')
-        self.parameters = tk.StringVar(value='[]')
-        root.title('DBNavi Studio — ' + display_version())
+        self.status = tk.StringVar(master=root, value='Ready. Refresh the configured source to begin.')
+        self.connection = tk.StringVar(master=root, value='Not connected')
+        self.result_status = tk.StringVar(master=root, value='No query executed.')
+        self.table_title = tk.StringVar(master=root, value='Select a visible table, then choose Describe.')
+        self.max_rows = tk.StringVar(master=root, value='100')
+        self.timeout = tk.StringVar(master=root, value='1500')
+        self.parameters = tk.StringVar(master=root, value='[]')
+        root.title('DBNavi Studio — ' + (display_text(profile_name,80) + ' — ' if profile_name else '') + display_version())
         root.geometry('1180x780')
         root.minsize(900, 620)
         root.protocol('WM_DELETE_WINDOW', self.close)
         self._build()
         self._controls()
-        self.refresh()
+        if client.dialect is None:
+            self.refresh()
+        else:
+            self._show_source((client.dialect,client.objects))
 
     def _build(self):
         tk, ttk = self.tk, self.ttk
@@ -71,6 +76,8 @@ class StudioApp:
         header.grid(row=0, column=0, sticky='ew')
         tk.Label(header, text='DBNavi Studio', bg='#182b42', fg='white',
                  font=('TkDefaultFont', 18, 'bold')).pack(side='left')
+        if self.on_close is not None:
+            ttk.Button(header,text='Disconnect / Profiles',command=self.close).pack(side='right',padx=(12,0))
         tk.Label(header, text='READ ONLY  |  ' + display_version(), bg='#182b42', fg='#bbd5ed',
                  font=('TkDefaultFont', 10, 'bold')).pack(side='right')
         main = ttk.Panedwindow(self.root, orient='horizontal')
@@ -356,4 +363,9 @@ class StudioApp:
         self.closed = True
         if self.poll_id is not None:
             self.root.after_cancel(self.poll_id)
+        callback=self.on_close
         self.root.destroy()
+        self.client=None
+        self.on_close=None
+        if callback is not None:
+            callback()
