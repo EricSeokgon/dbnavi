@@ -95,6 +95,70 @@ def verify(service,dialect):
         expected=12000 if dialect=='sqlite' else 20000
         row=app.results.item(children[0],'values')
         assert list(map(str,row))==['1',str(expected)],row
+        first=app.active_editor
+        first_sql=app.sql.get('1.0','end-1c')
+        app.new_query_button.invoke()
+        root.update()
+        second=app.active_editor
+        assert first is not second and len(app.editor_tabs.tabs)==2
+        assert app.sql.get('1.0','end-1c')=='' and app.parameters.get()=='[]'
+        assert not app.results.get_children()
+        app.sql.insert('1.0','select id from orders order by id')
+        root.update()
+        assert app.sql.tag_ranges('keyword'),app.sql.get('1.0','end-1c')
+        app.format_button.invoke()
+        assert app.sql.get('1.0','end-1c')=='SELECT id FROM orders ORDER BY id'
+        app.validate_button.invoke()
+        assert app.status.get().startswith('Input bounds')
+        app.run_button.invoke()
+        pump(root,app)
+        assert len(app.results.get_children())==3,app.status.get()
+        app._sort_grid(0)
+        app._sort_grid(0)
+        vals=[str(app.results.item(i,'values')[0]) for i in app.results.get_children()]
+        assert vals==['3','2','1'],vals
+        app.result_search.set('2')
+        root.update()
+        assert len(app.results.get_children())==1
+        assert str(app.results.item(app.results.get_children()[0],'values')[0])=='2'
+        app.query_tabs.select(app.editor_frames[first])
+        root.update()
+        assert app.active_editor is first
+        assert app.sql.get('1.0','end-1c')==first_sql
+        assert app.parameters.get()=='[1]' and app.max_rows.get()=='1'
+        assert len(app.results.get_children())==1
+        assert app.result_search.get()==''
+        app.query_tabs.select(app.editor_frames[second])
+        root.update()
+        assert app.active_editor is second and app.result_search.get()=='2'
+        assert str(app.results.item(app.results.get_children()[0],'values')[0])=='2'
+        app.refresh_button.invoke()
+        pump(root,app)
+        assert all(t.grid is None for t in app.editor_tabs.tabs)
+        assert not app.results.get_children()
+        assert app.sql.get('1.0','end-1c')=='SELECT id FROM orders ORDER BY id'
+        from unittest.mock import patch
+        with patch('tkinter.messagebox.askyesno',return_value=True):
+            app.close_query_button.invoke()
+        root.update()
+        assert len(app.editor_tabs.tabs)==1 and app.active_editor is first
+        assert app.sql.get('1.0','end-1c')==first_sql
+        # Explicit metadata completion: select the visible orders identifier.
+        app.sql.delete('1.0','end')
+        app.sql.insert('1.0','select id from ord')
+        app.sql.mark_set('insert','end-1c')
+        def choose_completion():
+            for win in root.winfo_children():
+                if isinstance(win,tk.Toplevel) and win.title()=='Visible metadata completion':
+                    for child in win.winfo_children():
+                        if isinstance(child,ttk.Button):
+                            child.invoke()
+                            return
+            root.after(20,choose_completion)
+        root.after(20,choose_completion)
+        app.complete_button.invoke()
+        assert app.sql.get('1.0','end-1c')==('select id from "orders"' if dialect=='sqlite' else 'select id from orders')
+        print('PASS actual Tk Studio query tabs, formatting, completion and local result navigation ('+dialect+')')
         app.sql.delete('1.0','end')
         app.sql.insert('1.0','UPDATE orders SET amount=0')
         app.parameters.set('[]')
