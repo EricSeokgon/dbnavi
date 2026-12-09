@@ -46,3 +46,6 @@ RFC-0023 limits model planning to explicitly selected schema metadata and the co
 
 ## Studio synthetic change operator window
 RFC-0024 adds a separate local operator command for the fixed v2 synthetic amount-only update. Ordinary Studio and Core Read/MCP remain read-only. Explicit policy/source/state configuration, exclusive private original draft, real preview, local decision and separate APPLY with write opt-in are required. Shared trusted-host callbacks preserve terminal TTY gates; they are not independent authentication. Existing transactional checks, one-use consumption and receipts remain authoritative. No model approval/execute, automatic retry or production data. Protect draft files containing values; local registry/file creation are separate. No restore-safe or tamper-proof guarantees.
+
+## Studio performance analyzer
+RFC-0025 adds only explicitly enabled structured non-executing query.explain. Native plan output can include identifiers and filter literals; keep it local and use synthetic data. No raw SQL explain, ANALYZE, tuning DDL, model transfer or new execution authority. Local baseline comparison is heuristic; audit statistics are file-scoped and host-elapsed, not measured SELECT runtime or source-specific evidence. Managed opt-in remains session-only and excludes inherited writer credentials.

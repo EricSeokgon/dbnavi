@@ -80,6 +80,7 @@ def main(argv=None):
         p.add_argument('--pgjdbc-jar',type=Path,help='Trusted local PostgreSQL JDBC driver JAR')
         if name=='studio':
             p.add_argument('--profile-db',type=Path,help='Open the local connection manager instead of a direct source')
+            p.add_argument('--enable-query-explain',action='store_true',help='Opt in to structured explain for managed-profile sessions only')
         if name=='call':
             p.add_argument('--request',default='-',help='UTF-8 JSON request path or - for stdin')
         if name in ('call','review-change','apply-change','apply-status','reconcile-change','studio-change'):
@@ -119,7 +120,9 @@ def main(argv=None):
                 raise ValueError('Choose managed profiles or a direct source, not both')
             from .studio_connections import launch_manager
             from .studio_profiles import ProfileStore
-            return launch_manager(ProfileStore(args.profile_db))
+            return launch_manager(ProfileStore(args.profile_db),enable_explain=args.enable_query_explain)
+        if args.command=='studio' and args.enable_query_explain:
+            raise ValueError('Use DBNAVI_RELATIONAL_READ=1 for direct-source explain')
         if args.command=='init-write-demo':
             init_write_demo(args.db)
             print('Created synthetic local write sandbox.',file=sys.stderr)

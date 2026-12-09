@@ -2,6 +2,14 @@
 
 Source snapshots are recorded here; published releases are listed separately on [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases).
 
+## [0.5.0-alpha.7] — 2026-12-09 (development snapshot)
+
+- RFC-0025 opt-in non-executing Studio performance panel, structured table/FK COUNT templates and native plan hierarchy.
+- Reuse existing query.explain and diagnostics, with in-memory baseline comparison and separate read/explain audit statistics.
+- Add explicit managed-session relational opt-in without saving it or inheriting ambient credentials.
+- Add twelve controller tests and actual Tk SQLite/PostgreSQL planning checks.
+- No EXPLAIN ANALYZE, raw SQL explain, automated tuning, runtime ranking, export or model call. Model validation #24 remains deferred.
+
 ## [0.5.0-alpha.6] — 2026-12-09 (development snapshot)
 
 - RFC-0024 separate synthetic change operator GUI with manual/consented AI amount candidates and private exclusive draft files.

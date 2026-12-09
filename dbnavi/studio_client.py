@@ -140,6 +140,7 @@ class StudioClient:
         self.service = service
         self.dialect = None
         self.objects = ()
+        self.explain_available=False
 
     def _call(self, method, params):
         if method not in METHODS:
@@ -175,6 +176,7 @@ class StudioClient:
         # A failed refresh invalidates prior objects rather than retaining a
         # potentially misleading authorized snapshot.
         self.dialect, self.objects = None, ()
+        self.explain_available=False
         cap = self._call('capabilities.get', {})
         operations = cap.get('operations')
         if (cap.get('read_only') is not True or cap.get('write_supported') is not False
@@ -193,6 +195,9 @@ class StudioClient:
             raise unavailable()
         self.dialect = cap['dialect']
         self.objects = objects
+        profiles=cap.get('profiles',[])
+        self.explain_available=('query.explain' in operations and isinstance(profiles,list)
+                                and 'query-explain/0.1-draft' in profiles)
         return self.dialect, objects
 
     def describe(self, name):

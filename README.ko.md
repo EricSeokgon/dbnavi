@@ -2,9 +2,9 @@
 
 **하나의 인터페이스로 모든 데이터베이스와 AI를 연결합니다.**
 
-[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.6-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.7-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.5.0-alpha.6`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.5.0-alpha.7`** · **Specification: `0.1.0-draft`**
 
 현재 체크아웃의 소스 버전 (GitHub 정식 릴리스와 별도)
 
@@ -173,3 +173,6 @@ SQLite/PostgreSQL 로컬 연결 등록·수정·삭제·접속 테스트와 작�
 
 ### v0.5.0-alpha.6: 합성 데이터 변경 운영자 GUI
 별도 studio-change 창에서 수동/동의 기반 AI 변경 후보, 원본 계획 파일 등록, 실제 이전 값 검증, 로컬 승인/거절, 명시적인 쓰기 옵션과 최종 APPLY, 커밋 증적 확인을 제공합니다. 기존 Studio는 읽기 전용입니다. 합성 DB amount 단일 행 UPDATE에 한정합니다. [실행 가이드](docs/STUDIO_CHANGE.ko.md) · [RFC-0024](docs/rfcs/0024-studio-governed-change.md).
+
+### v0.5.0-alpha.7: Studio Performance Analyzer
+기존 구조화 Explain을 명시적으로 활성화하면 SQLite/PostgreSQL 실행 계획 트리, 선언 FK 템플릿, 진단 힌트 및 기준 계획 비교를 제공합니다. 별도 감사 DB 설정 시 조회/Explain 통계도 확인할 수 있습니다. 실제 SELECT 실행이나 자동 튜닝, 성능 우위 판정은 하지 않습니다. [실행 가이드](docs/STUDIO_PERFORMANCE.ko.md) · [RFC-0025](docs/rfcs/0025-studio-performance.md).

@@ -102,7 +102,9 @@ class JdbcService:
         self._read_config = None
         if read_config is not None:
             keys={'DBNAVI_JDBC_URL','DBNAVI_DB_USER','DBNAVI_DB_PASSWORD','DBNAVI_DB_SCHEMA','DBNAVI_ALLOWED_TABLES'}
-            if not isinstance(read_config,dict) or set(read_config)!=keys or any(not isinstance(v,str) or '\x00' in v for v in read_config.values()):
+            if (not isinstance(read_config,dict) or set(read_config) not in (keys,keys|{'DBNAVI_RELATIONAL_READ'})
+                    or any(not isinstance(v,str) or '\x00' in v for v in read_config.values())
+                    or read_config.get('DBNAVI_RELATIONAL_READ','0') not in ('0','1')):
                 raise ValueError('Invalid isolated read configuration')
             self._read_config=dict(read_config)
 

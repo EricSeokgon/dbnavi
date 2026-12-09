@@ -257,12 +257,14 @@ class ProfileStore:
                 raise conflict()
 
 
-def probe_profile(store,profile,password=None):
+def probe_profile(store,profile,password=None,*,enable_explain=False):
     """Open a separate read session and actually discover visible objects.
 
     Password lives in memory for that session only. No ambient DBNAVI source
     settings are used by the managed JDBC connection.
     """
+    if type(enable_explain) is not bool:
+        raise invalid()
     config=store.current(profile).config
     store.separate(config)
     if config['engine']=='sqlite':
@@ -271,13 +273,15 @@ def probe_profile(store,profile,password=None):
         source=Path(config['db']).resolve(strict=True)
         if not source.is_file():
             raise unavailable()
-        service=Service(SQLiteAdapter(source,config['allow_tables']))
+        service=Service(SQLiteAdapter(source,config['allow_tables'],relational_read=enable_explain))
     else:
         if not isinstance(password,str) or not 1<=len(password)<=4096 or '\x00' in password:
             raise invalid()
         read_config={'DBNAVI_JDBC_URL':config['jdbc_url'],'DBNAVI_DB_USER':config['user'],
                      'DBNAVI_DB_PASSWORD':password,'DBNAVI_DB_SCHEMA':config['schema'],
                      'DBNAVI_ALLOWED_TABLES':','.join(config['allow_tables'])}
+        if enable_explain:
+            read_config['DBNAVI_RELATIONAL_READ']='1'
         service=JdbcService(config['wire_jar'],config['driver_jar'],read_config=read_config)
     client=StudioClient(service)
     dialect,objects=client.refresh()

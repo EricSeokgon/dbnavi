@@ -140,6 +140,9 @@ class StudioApp:
         from .studio_ai_panel import AIQueryPanel
         self.ai_panel=AIQueryPanel(self,self.tabs)
         self.tabs.add(self.ai_panel.frame,text='AI query')
+        from .studio_performance_panel import PerformancePanel
+        self.performance=PerformancePanel(self,self.tabs)
+        self.tabs.add(self.performance.frame,text='Performance')
         d = self.details
         d.columnconfigure(0, weight=1)
         d.rowconfigure(2, weight=3)
@@ -272,6 +275,7 @@ class StudioApp:
         # Do not inspect or change controller state while its worker is running.
         self.objects.configure(selectmode='none' if self.busy else 'browse')
         self.ai_panel.controls()
+        self.performance.controls()
 
     def _submit(self, message, work, callback):
         if self.busy or self.closed:
@@ -342,6 +346,7 @@ class StudioApp:
         self.editor_tabs.clear_results()
         self._clear_results()
         self.ai_panel.reset(())
+        self.performance.reset()
         self.connection.set('Checking configured read source…')
         self._submit('Discovering capabilities and visible tables…', self.client.refresh, self._show_source)
 
@@ -350,6 +355,7 @@ class StudioApp:
         self.connection.set(dialect + ' · read only · ' + str(len(objects)) + ' visible tables')
         self.visible_objects=objects
         self.ai_panel.reset(objects)
+        self.performance.reset()
         self._render_filtered()
         self.status.set('Source ready. Search tables, describe a table or build an ERD.')
 
@@ -764,6 +770,7 @@ class StudioApp:
             self.root.after_cancel(self.poll_id)
         callback=self.on_close
         self.ai_panel.dispose()
+        self.performance.dispose()
         self.root.destroy()
         self.editor_tabs.tabs.clear()
         self.editor_frames.clear()
