@@ -111,15 +111,24 @@ def apply_status(review,draft,policy):
 def apply_change(review,draft,policy,input_stream,output_stream,*,enabled=False):
     if enabled is not True or not input_stream.isatty():
         raise denied()
+    def confirm(text):
+        output_stream.write(text+'\n')
+        output_stream.write('Apply exactly one approved synthetic UPDATE. Type APPLY to commit: ')
+        output_stream.flush()
+        return input_stream.readline(32).rstrip('\r\n')
+    return apply_with_confirmation(review,draft,policy,confirm,enabled=enabled)
+
+
+def apply_with_confirmation(review,draft,policy,confirm,*,enabled=False):
+    """Trusted local operator UI callback; retain all source/registry gates."""
+    if enabled is not True or not callable(confirm):
+        raise denied()
     draft=_detached(draft);p=draft['plan']
     _check_plan(p,policy)
     status=_status(review,draft,policy)
     if status['review_state']!='APPROVED' or status['apply_state']!='READY' or review._fresh(p) is not None:
         raise denied()
-    output_stream.write(json.dumps({'sandbox':True,'draft':draft},ensure_ascii=True,indent=2)+'\n')
-    output_stream.write('Apply one approved PostgreSQL synthetic UPDATE. Type APPLY to commit: ')
-    output_stream.flush()
-    if input_stream.readline(32).rstrip('\r\n')!='APPLY':
+    if confirm(json.dumps({'sandbox':True,'draft':draft},ensure_ascii=True,indent=2))!='APPLY':
         return {**status,'apply_state':'CANCELLED'}
     if policy.bind()!=review.binding:
         raise denied()

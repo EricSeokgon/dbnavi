@@ -559,6 +559,21 @@ class ChangeReviewService:
         """Separate operator-only SDK/CLI entrypoint; never a JSON/MCP method."""
         if not input_stream.isatty():
             raise NaviError('INVALID_ARGUMENT','Interactive operator terminal required')
+        def decide(text):
+            output_stream.write(text+'\n')
+            output_stream.write('Local review only. No write authority. Type APPROVE or REJECT; anything else cancels: ')
+            output_stream.flush()
+            return input_stream.readline(32).rstrip('\r\n')
+        return self.review_with_decision(draft,decide)
+
+    def review_with_decision(self,draft,decide):
+        """Trusted local host UI callback, not a wire method or identity boundary.
+
+        The callback must display the exact supplied JSON and obtain a human
+        decision. No source transaction is held while awaiting that decision.
+        """
+        if not callable(decide):
+            raise _denied()
         draft=_detached(draft)
         ref=reference(draft)
         row=self._ref_status(ref)
@@ -573,10 +588,7 @@ class ChangeReviewService:
         if row['state']!='APPROVAL_PENDING':
             return self._status(row)
         # Display the exact immutable draft plus actual observed values.
-        output_stream.write(json.dumps({'draft':draft,'preview':preview},ensure_ascii=True,indent=2)+'\n')
-        output_stream.write('Local review only. No write authority. Type APPROVE or REJECT; anything else cancels: ')
-        output_stream.flush()
-        answer=input_stream.readline(32).rstrip('\r\n')
+        answer=decide(json.dumps({'draft':draft,'preview':preview},ensure_ascii=True,indent=2))
         if answer=='APPROVE':
             # Recheck again AFTER human review, then atomically record decision.
             return self._verified_move(draft,'APPROVAL_PENDING','APPROVED')

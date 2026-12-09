@@ -244,6 +244,18 @@ def _run_locked(path,identity,p,policy,allowed,receipt):
 def apply_change(review,draft,policy,path,allowed,input_stream,output_stream,*,enabled=False):
     if enabled is not True or not input_stream.isatty():
         raise denied()
+    def confirm(text):
+        output_stream.write(text+'\n')
+        output_stream.write('Apply exactly one approved synthetic UPDATE. Type APPLY to commit: ')
+        output_stream.flush()
+        return input_stream.readline(32).rstrip('\r\n')
+    return apply_with_confirmation(review,draft,policy,path,allowed,confirm,enabled=enabled)
+
+
+def apply_with_confirmation(review,draft,policy,path,allowed,confirm,*,enabled=False):
+    """Trusted local operator UI callback; retain all source/registry gates."""
+    if enabled is not True or not callable(confirm):
+        raise denied()
     path=Path(path).resolve(strict=True)
     draft=_detached(draft)
     p=draft['plan']
@@ -255,10 +267,7 @@ def apply_change(review,draft,policy,path,allowed,input_stream,output_stream,*,e
     # the human is deciding. Revalidation under the write lock follows.
     if review._fresh(p) is not None:
         raise denied()
-    output_stream.write(json.dumps({'sandbox':True,'draft':draft},ensure_ascii=True,indent=2)+'\n')
-    output_stream.write('Apply exactly one approved sandbox UPDATE. Type APPLY to commit: ')
-    output_stream.flush()
-    if input_stream.readline(32).rstrip('\r\n')!='APPLY':
+    if confirm(json.dumps({'sandbox':True,'draft':draft},ensure_ascii=True,indent=2))!='APPLY':
         return {**status,'apply_state':'CANCELLED'}
     if policy.bind(path)!=review.binding:
         raise denied()
