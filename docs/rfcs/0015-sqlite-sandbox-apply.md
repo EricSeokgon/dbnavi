@@ -51,3 +51,6 @@ local registry; it is not a general database commit oracle. An approved
 review is not independent authentication. Real model evaluation remains #24.
 
 Successful apply responses return the exact start/end timestamps from the durable registry. Cancellation leaves READY (a fresh interactive attempt may be requested); retry_permitted=false prohibits automated retry. Status lookup requires the original bound local source and policies in this preview.
+
+## Later extension
+[RFC-0017](0017-write-recovery.md) supersedes the v1 synthetic fixture with v2 atomic source receipts and explicit reconciliation. Use new disposable fixtures; no automatic migration of v1 sources or approvals is supported.

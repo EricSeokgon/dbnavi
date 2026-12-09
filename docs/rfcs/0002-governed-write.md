@@ -27,3 +27,5 @@ Terminal/non-success outcomes: `REJECTED`, `EXPIRED`, `STALE`, `FAILED`, `COMMIT
 Forged approval; altered plan; wrong actor/source; expired/revoked approval; replays; stale schema/rows; extra rows; changed permissions; conflicting updates; transaction failure; lost commit acknowledgement; trigger/cascade scope; sensitive audit data exposure.
 
 The optional [RFC-0016](0016-postgres-sandbox-apply.md) adds the separate synthetic PostgreSQL 16 amount-only write reference. Production and general apply remain unsupported.
+
+[RFC-0017](0017-write-recovery.md) adds atomic synthetic source receipts and positive-evidence-only local reconciliation. It does not provide independent authenticated approval, general apply, restore-safe recovery or automatic compensation.
