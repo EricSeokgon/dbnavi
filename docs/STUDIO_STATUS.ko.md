@@ -27,8 +27,10 @@ Windows CI의 컨트롤러·모의 HTTP 성공도 실제 Windows 화면 전체�
 조회한 이슈 상태는 [Studio MVP #9](https://github.com/EricSeokgon/dbnavi/issues/9)
 **열림**, [이력 #76](https://github.com/EricSeokgon/dbnavi/issues/76) **종료**,
 [실제 모델 평가 #24](https://github.com/EricSeokgon/dbnavi/issues/24) **열림**입니다.
-#24의 원격 설명에는 운영자 실측 대기가 남아 있으며, 아래의 최근 로컬 결과는
-아직 그 이슈의 완료 근거로 게시되지 않았습니다.
+#24의 원격 설명에는 운영자 실측 대기가 남아 있습니다. 아래의 근거는 합성
+SQLite 범위이며, PostgreSQL 실제 모델·별도 정책 검증과 이슈의 완료 판단은
+구분합니다. 최근 보완의 통합 변경과 커밋별 CI는
+[PR #81](https://github.com/EricSeokgon/dbnavi/pull/81)에서 확인합니다.
 
 ## 2. 모듈별 현황
 
@@ -204,10 +206,16 @@ GitHub의 기존 Java/PostgreSQL workflow가 이 스크립트를 `--postgres`로
 [재현 환경과 확인 절차](STUDIO_VALIDATION.ko.md)를 참고하십시오.
 
 통합 소스의 로컬 전체 회귀는 **366개 중 353개 통과, 13개 건너뜀, 실패 0개**
-(24.650초)입니다. 확장 스크립트의 AST 구문 검사, 문서의 로컬 링크와
+입니다. 확장 스크립트의 AST 구문 검사, 문서의 로컬 링크와
 `git diff --check`도 확인했습니다. 이 실행 환경에는 PostgreSQL·JDK 컴파일러·
 디스플레이가 없어 실제 PostgreSQL/Tk 경로를 로컬에서 실행하지 않았습니다.
 해당 범위는 위 CI의 실제 실행 결과로 별도 확인합니다.
+
+첫 통합 Windows CI에서 임시 폴더의 8.3 별칭과 앱이 정규화한 경로를 문자열로
+비교하던 테스트 fixture 문제가 확인됐습니다. fixture의 루트를 `resolve()`로
+맞췄으며 앱의 경로 처리, 엄격한 검증과 별칭·하드링크 검사는 유지했습니다.
+사용자 Windows의 앞선 26개 통과와 다른 CI 환경에서 발견한 이 문제를 구분하고,
+수정 커밋의 Windows CI로 최종 확인합니다.
 
 ## 7. 후속 후보
 

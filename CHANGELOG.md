@@ -21,6 +21,7 @@ Source snapshots are recorded here; published releases are listed separately on 
 - Add RFC-0030 optional initialized audit-file paths to SQLite/JDBC profiles. Preserve legacy field omission and revision checks, reject source/profile/JAR file aliases, and validate the configured audit store before source work without writing probe events.
 - Reuse metadata-only local History/statistics with file-wide scope; do not save SQL, parameters, questions or result rows in the audit store.
 - Extend the optional PostgreSQL connection smoke coverage to managed audit, History/statistics and session isolation. This entry records added coverage, not a successful live PostgreSQL execution result.
+- Normalize the profile-audit test fixture's temporary root so Windows 8.3 paths compare against the application's resolved paths; retain strict path, alias and hardlink assertions.
 - Align the README and specification overview with implemented Tk, local AI and fixed synthetic change paths while retaining their restricted scope and existing wire contract.
 
 ### Validation and release scope

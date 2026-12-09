@@ -24,7 +24,8 @@ from dbnavi.studio_profiles import ProfileStore, init_profile_store, probe_profi
 class ProfileAuditFixture(unittest.TestCase):
     def setUp(self):
         temporary=tempfile.TemporaryDirectory();self.addCleanup(temporary.cleanup)
-        self.root=Path(temporary.name)
+        # Windows temp roots may use 8.3 names; match application path normalization.
+        self.root=Path(temporary.name).resolve()
         self.source=self.root/'demo.sqlite';init_demo(self.source)
         self.path=self.root/'profiles.sqlite';init_profile_store(self.path)
         self.audit=self.root/'audit.sqlite';init_audit(self.audit)
