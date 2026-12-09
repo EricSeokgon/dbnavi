@@ -54,3 +54,6 @@ CI provisions separate synthetic fixtures and tests actual commit, rollback,
 concurrent value drift, distinct native role denials, final confirmation,
 missing writer identity and no retry after receipt loss. All real-model
 evaluation remains deferred in #24. Parent #7 remains open.
+
+## Later extension
+[RFC-0017](0017-write-recovery.md) supersedes the v1 synthetic fixture with v2 atomic source receipts and explicit reconciliation. Use new disposable fixtures; no automatic migration of v1 sources or approvals is supported.

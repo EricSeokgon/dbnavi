@@ -22,3 +22,6 @@ RFC-0015 adds an explicit operator-only apply-change command restricted to the g
 
 ## Synthetic PostgreSQL apply
 RFC-0016 uses a fixed isolated local PostgreSQL 16 fixture, distinct reader/writer roles and a separate interactive operator command. Writer table-level UPDATE is broader than the application's amount-only compiler; never expose credentials or the internal worker to agents. No general/production mutation, independently authenticated approval or atomic commit reconciliation. Real-data use is prohibited.
+
+## Synthetic write recovery
+RFC-0017 commits a privacy-minimized unique receipt atomically with a synthetic update. Local trusted reconciliation checks exact evidence and never replays. PostgreSQL writer has receipt INSERT, so the receipt is not independently authenticated or tamper-proof. Protect both state and source, do not reuse restored files, and never infer rollback from a missing receipt. New disposable fixtures only.

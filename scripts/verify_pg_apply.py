@@ -14,7 +14,7 @@ from dbnavi.change_plan import ChangePlanService,ChangePolicy
 from dbnavi.change_review import ChangeReviewService,ChangeReviewStore,init_change_store,reference
 from dbnavi.core import VERSION,NaviError
 from dbnavi.metadata import ContextService
-from dbnavi.postgres_apply import PostgresSandboxPolicy,apply_change,apply_status
+from dbnavi.postgres_apply import PostgresSandboxPolicy,apply_change,apply_status,reconcile_change
 from dbnavi.wire import JdbcService
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -64,12 +64,15 @@ class PgApplyTests(unittest.TestCase):
         self.assertEqual(self.amounts(),[[1,15000],[2,8000]])
         status=apply_status(self.review,d,self.policy)
         self.assertEqual(status,r)
+        self.assertEqual(reconcile_change(self.review,d,self.policy)['evidence'],'MATCHED')
         jsonschema.validate(r,json.loads((EXT/'status.schema.json').read_text()))
         with self.assertRaises(NaviError):self.apply(d)
     def test_constraint_rollback(self):
         p=copy.deepcopy(self.params);p['new_values']['amount']['value']='-1'
-        r=self.apply(self.approve(p))
+        d=self.approve(p)
+        r=self.apply(d)
         self.assertEqual(r['apply_state'],'ROLLED_BACK',r)
+        self.assertEqual(reconcile_change(self.review,d,self.policy)['evidence'],'ABSENT')
         self.assertEqual(r['outcome_code'],'CONSTRAINT_OR_QUERY_FAILED')
         self.assertEqual(self.amounts(),[[1,12000],[2,8000]])
     def test_drift_during_confirmation(self):
@@ -88,6 +91,10 @@ class PgApplyTests(unittest.TestCase):
         self.psql('INSERT INTO dbnavi_write_demo.write_items VALUES (9,\'test\',1)',ok=False)
         self.psql('UPDATE dbnavi_demo.customers SET name=\'denied\' WHERE id=1',ok=False)
         self.psql('CREATE TABLE dbnavi_write_demo.denied (id int)',ok=False)
+        self.psql("UPDATE dbnavi_write_demo.dbnavi_write_receipts SET plan_digest='denied'",ok=False)
+        self.psql('DELETE FROM dbnavi_write_demo.dbnavi_write_receipts',ok=False)
+        self.psql('TRUNCATE dbnavi_write_demo.dbnavi_write_receipts',ok=False)
+        self.psql("INSERT INTO dbnavi_write_demo.dbnavi_write_receipts VALUES ('a','b','c','d','e')",writer=False,ok=False)
         r=self.review.call({'version':VERSION,'request_id':'x','method':'query.read',
                             'params':{'sql':'UPDATE write_items SET amount=0'}})
         self.assertEqual(r['error']['code'],'SQL_DENIED')
@@ -100,6 +107,13 @@ class PgApplyTests(unittest.TestCase):
         self.assertEqual(r['apply_state'],'COMMIT_UNKNOWN',r)
         self.assertEqual(self.amounts(),[[1,15000],[2,8000]])
         self.assertEqual(apply_status(self.review,d,self.policy)['apply_state'],'APPLYING')
+        # Evidence lookup uses reader credentials only.
+        with patch.dict(os.environ,{'DBNAVI_WRITE_DB_PASSWORD':'unusable'}):
+            recovered=reconcile_change(self.review,d,self.policy)
+        self.assertTrue(recovered['reconciled'])
+        self.assertEqual(recovered['status']['apply_state'],'APPLIED')
+        self.assertEqual(recovered['status']['outcome_code'],'RECONCILED_COMMIT')
+        self.assertFalse(reconcile_change(self.review,d,self.policy)['reconciled'])
         with self.assertRaises(NaviError):self.apply(d)
     def test_writer_credentials_required(self):
         d=self.approve()
@@ -107,6 +121,27 @@ class PgApplyTests(unittest.TestCase):
             r=self.apply(d)
         self.assertEqual(r['apply_state'],'ROLLED_BACK',r)
         self.assertEqual(self.amounts(),[[1,12000],[2,8000]])
+
+    def test_missing_receipt_keeps_unknown_even_if_row_matches(self):
+        d=self.approve()
+        self.review.store.reserve_apply(reference(d),KEY,self.review.policy,self.review.binding)
+        self.psql('UPDATE dbnavi_write_demo.write_items SET amount=15000 WHERE id=1')
+        r=reconcile_change(self.review,d,self.policy)
+        self.assertEqual(r['evidence'],'ABSENT')
+        self.assertEqual(r['status']['apply_state'],'APPLYING')
+        self.assertFalse(r['reconciled'])
+
+    def test_receipt_uniqueness_failure_rolls_back_update(self):
+        from uuid import uuid4
+        d=self.approve()
+        vals=(d['plan']['plan_id'],str(uuid4()),d['plan_digest'],*self.review.binding)
+        # All values are generated UUIDs/hex digests in a disposable CI fixture.
+        self.psql("INSERT INTO dbnavi_write_demo.dbnavi_write_receipts VALUES ("+
+                  ",".join("'"+v+"'" for v in vals)+")")
+        r=self.apply(d)
+        self.assertEqual(r['apply_state'],'ROLLED_BACK',r)
+        self.assertEqual(self.amounts(),[[1,12000],[2,8000]])
+        self.assertEqual(reconcile_change(self.review,d,self.policy)['evidence'],'MISMATCH')
 
 if __name__=='__main__':
     unittest.main(verbosity=2)

@@ -11,6 +11,7 @@ from .change_review import ChangeReviewService, reference, _detached
 from .core import NaviError
 from .metadata import source_key
 from .wire import JdbcService, decode, encode
+from .write_recovery import expected_receipt,reconcile
 
 PROFILE='postgres-local-apply/0.1-draft'
 HEX=re.compile(r'[0-9a-f]{64}')
@@ -41,7 +42,7 @@ class PostgresSandboxPolicy:
 
     def _worker(self,action,payload=None):
         env=os.environ.copy()
-        if action=='inspect':
+        if action in ('inspect','receipt'):
             env={k:v for k,v in env.items() if not k.startswith('DBNAVI_WRITE_DB_')}
         try:
             r=subprocess.run([*self.command,action],input=encode(payload,32768) if payload is not None else b'',
@@ -61,8 +62,8 @@ class PostgresSandboxPolicy:
             raise denied()
         return (identity,self.digest)
 
-    def run(self,p,binding):
-        r=self._worker('apply',{'identity':binding[0],
+    def run(self,p,binding,receipt):
+        r=self._worker('apply',{'identity':binding[0],'receipt':receipt,
                                'id':p['keys'][0]['value']['value'],
                                'old_amount':p['changes'][0]['expected_old']['value'],
                                'new_amount':p['changes'][0]['new_value']['value'],
@@ -125,10 +126,21 @@ def apply_change(review,draft,policy,input_stream,output_stream,*,enabled=False)
     ref=reference(draft)
     reservation=review.store.reserve_apply(ref,review.key,review.policy,review.binding)
     attempt=reservation['attempt_id']
-    outcome,code=policy.run(p,review.binding)
+    receipt=expected_receipt(ref,attempt,review.binding)
+    outcome,code=policy.run(p,review.binding,receipt)
     try:
         receipt=review.store.finish_apply(ref,review.key,review.binding,attempt,outcome,code)
     except (NaviError,OSError):
         return {**status,**reservation,'apply_state':'COMMIT_UNKNOWN','outcome_code':'COMMIT_UNKNOWN','affected_rows':None}
     return {**status,**reservation,**receipt,
             'affected_rows':1 if outcome=='APPLIED' else 0 if outcome=='ROLLED_BACK' else None}
+
+
+def reconcile_change(review,draft,policy):
+    def check(receipt):
+        r=policy._worker('receipt',receipt)
+        evidence=r.get('evidence') if isinstance(r,dict) else None
+        if evidence not in ('MATCHED','ABSENT','MISMATCH'):
+            raise NaviError('SOURCE_UNAVAILABLE','PostgreSQL source receipt could not be verified')
+        return evidence
+    return reconcile(review,draft,lambda d:apply_status(review,d,policy),check)
