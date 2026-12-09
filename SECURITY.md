@@ -25,3 +25,6 @@ RFC-0016 uses a fixed isolated local PostgreSQL 16 fixture, distinct reader/writ
 
 ## Synthetic write recovery
 RFC-0017 commits a privacy-minimized unique receipt atomically with a synthetic update. Local trusted reconciliation checks exact evidence and never replays. PostgreSQL writer has receipt INSERT, so the receipt is not independently authenticated or tamper-proof. Protect both state and source, do not reuse restored files, and never infer rollback from a missing receipt. New disposable fixtures only.
+
+## AI change candidates
+RFC-0018 requires explicit local model consent and both synthetic planning/write policies. The model gets the question and minimal selected schema, not source rows. Candidates are unregistered; inspect them against the original question before separate registration, preview, approval and apply. Prompt compliance is not a policy boundary. No approval/execute flags or model-facing write tools. Use only synthetic data and verify local server egress/logging. Independent authenticated approval and production use remain outside the reference.

@@ -1,0 +1,348 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Unregistered AI change candidate",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "const": "ai-change-agent/0.1-draft"
+        },
+        "registered": {
+          "const": false
+        },
+        "approval_granted": {
+          "const": false
+        },
+        "row_state_verified": {
+          "const": false
+        },
+        "execution_performed": {
+          "const": false
+        },
+        "status": {
+          "const": "proposed"
+        },
+        "request": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "const": "0.1.0-draft"
+            },
+            "request_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "method": {
+              "const": "change.plan"
+            },
+            "params": {
+              "type": "object",
+              "properties": {
+                "operation": {
+                  "const": "update"
+                },
+                "target_id": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                      "not": {
+                        "const": "00000000-0000-0000-0000-000000000000"
+                      }
+                    },
+                    {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "minLength": 1,
+                      "maxLength": 512
+                    },
+                    {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "minLength": 1,
+                      "maxLength": 512
+                    },
+                    {
+                      "const": "table"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^[a-z_][a-z0-9_]{0,62}$"
+                    }
+                  ],
+                  "minItems": 5,
+                  "maxItems": 5
+                },
+                "keys": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "maxProperties": 8,
+                  "propertyNames": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]{0,62}$"
+                  },
+                  "additionalProperties": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "const": "int64"
+                          },
+                          "value": {
+                            "type": "string",
+                            "pattern": "^(?:0|-?[1-9][0-9]{0,18})$"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "const": "text"
+                          },
+                          "value": {
+                            "type": "string",
+                            "maxLength": 1024
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "const": "null"
+                          },
+                          "value": {
+                            "type": "null"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                },
+                "expected_old": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "maxProperties": 8,
+                  "propertyNames": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]{0,62}$"
+                  },
+                  "additionalProperties": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "const": "int64"
+                          },
+                          "value": {
+                            "type": "string",
+                            "pattern": "^(?:0|-?[1-9][0-9]{0,18})$"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "const": "text"
+                          },
+                          "value": {
+                            "type": "string",
+                            "maxLength": 1024
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "const": "null"
+                          },
+                          "value": {
+                            "type": "null"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                },
+                "new_values": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "maxProperties": 8,
+                  "propertyNames": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]{0,62}$"
+                  },
+                  "additionalProperties": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "const": "int64"
+                          },
+                          "value": {
+                            "type": "string",
+                            "pattern": "^(?:0|-?[1-9][0-9]{0,18})$"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "const": "text"
+                          },
+                          "value": {
+                            "type": "string",
+                            "maxLength": 1024
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "const": "null"
+                          },
+                          "value": {
+                            "type": "null"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                },
+                "max_rows": {
+                  "const": 1
+                }
+              },
+              "required": [
+                "operation",
+                "target_id",
+                "keys",
+                "expected_old",
+                "new_values",
+                "max_rows"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "version",
+            "request_id",
+            "method",
+            "params"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "profile",
+        "registered",
+        "approval_granted",
+        "row_state_verified",
+        "execution_performed",
+        "status",
+        "request"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "const": "ai-change-agent/0.1-draft"
+        },
+        "registered": {
+          "const": false
+        },
+        "approval_granted": {
+          "const": false
+        },
+        "row_state_verified": {
+          "const": false
+        },
+        "execution_performed": {
+          "const": false
+        },
+        "status": {
+          "const": "clarification_required"
+        },
+        "request": {
+          "type": "null"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "profile",
+        "registered",
+        "approval_granted",
+        "row_state_verified",
+        "execution_performed",
+        "status",
+        "request",
+        "message"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

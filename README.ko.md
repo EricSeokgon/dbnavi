@@ -2,9 +2,9 @@
 
 **하나의 인터페이스로 모든 데이터베이스와 AI를 연결합니다.**
 
-[![Source version](https://img.shields.io/badge/source-v0.4.0--alpha.6-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.4.0--alpha.7-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.4.0-alpha.6`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.4.0-alpha.7`** · **Specification: `0.1.0-draft`**
 
 현재 체크아웃의 소스 버전 (GitHub 정식 릴리스와 별도)
 
@@ -144,3 +144,6 @@ alpha.2 미리보기와 alpha.3 로컬 승인 상태 기능을 함께 구현합�
 
 ### v0.4.0-alpha.6: 변경 감사 및 커밋 복구
 새 합성 DB v2에서 UPDATE와 고유 증적을 동일 트랜잭션으로 저장합니다. reconcile-change는 증적이 정확히 일치할 때만 미확정 상태를 성공으로 조정합니다. write-history는 로컬 변경 이력을 제공합니다. 증적 없음은 롤백 증거가 아닙니다. 기존 합성 DB 자동 이전, 보상 변경, 독립 인증은 미지원입니다. [실행 가이드](docs/WRITE_RECOVERY.ko.md) · [RFC-0017](docs/rfcs/0017-write-recovery.md).
+
+### v0.4.0-alpha.7: AI 자연어 변경 제안
+propose-change 명령은 양쪽 합성 정책과 명시적인 모델 전송 동의가 필요합니다. 검증된 미등록 change.plan 요청만 반환하며 행 조회·승인·실행은 하지 않습니다. 운영자가 검토한 후보를 별도 등록한 후 기존 미리보기/승인/실행 절차를 이용합니다. [실행 가이드](docs/AI_WRITE.ko.md) · [RFC-0018](docs/rfcs/0018-ai-change-agent.md). 실제 모델 평가는 #24에서 보류합니다.
