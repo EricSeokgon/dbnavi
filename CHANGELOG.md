@@ -24,14 +24,15 @@ Source snapshots are recorded here; published releases are listed separately on 
 - Normalize the profile-audit test fixture's temporary root so Windows 8.3 paths compare against the application's resolved paths; retain strict path, alias and hardlink assertions.
 - Align the README and specification overview with implemented Tk, local AI and fixed synthetic change paths while retaining their restricted scope and existing wire contract.
 
-### Studio SQL files (RFC-0031, implemented; remote validation pending)
+### Studio SQL files (RFC-0031, implemented and feature-commit CI verified)
 
 - Specify explicit Open SQL / Save SQL / Save SQL as for the current tab, per-tab file/dirty state, and SQL-editor-only shortcuts. Persist SQL text as entered, including literals/comments, without separately serializing binds, limits, results, model proposals or connection credentials.
 - Accept bounded UTF-8 `.sql` files, including an optional input BOM; validate the candidate before unsaved-text decisions and recheck it before replacing the current tab. Successful Open resets binds, query limits and prior results.
 - Require Save/Discard/Cancel for unsaved SQL before replacing/closing tabs, disconnecting or closing the workspace. Preserve tabs on cancellation or save failure, including multi-tab close flows.
 - Specify explicit existing-target overwrite confirmation, external-change conflicts, protected source/audit/profile/glossary/JAR paths, link/nonregular-file rejection and same-directory atomic saves.
 - Keep file actions independent of DB connections and source/model/audit execution. Add filesystem/state and headless callback tests plus actual Tk SQLite/PostgreSQL smoke coverage.
-- Local regression: 401 tests, 388 passed and 13 existing platform/runtime skips; Studio selection 163 passed, including the separate 33/33 file/UI selection. Compile and whitespace checks passed. Actual Tk/live PostgreSQL were not run in this development environment; changed-commit remote CI validation remains pending.
+- Local regression: 401 tests, 388 passed and 13 existing platform/runtime skips; Studio selection 163 passed, including the separate 33/33 file/UI selection. Compile and whitespace checks passed. Actual Tk/live PostgreSQL were not run in this development environment.
+- [PR #82](https://github.com/EricSeokgon/dbnavi/pull/82) feature commit `8c2a642c5c6e23bc52d0af2dd471a76cba56f1cc` passed [Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/runs/48433824207) and [Java/PostgreSQL CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48433824283): Windows Studio 163/163, Java job 398/401 with 3 Windows-only skips, and actual Tk SQL-file SQLite/PostgreSQL plus existing connection/audit/performance/history/synthetic-write regression. Do not add overlapping selections or push/PR reruns together. Later documentation-only revisions are rechecked separately; these links identify the tested feature commit.
 
 ### Prior validation and release scope
 

@@ -228,8 +228,12 @@ SQLite/PostgreSQL 로컬 연결 등록·수정·삭제·접속 테스트와 작�
 #### Unreleased: 명시적인 SQL 파일
 
 [RFC-0031](docs/rfcs/0031-studio-sql-files.md)은 현재 탭의 **Open SQL**, **Save SQL**,
-**Save SQL as**를 추가합니다. 구현·로컬 회귀를 완료했으며 원격 CI·실제 화면
-검증은 대기 중입니다. 근거와 남은 범위는 [Studio 개발 현황](docs/STUDIO_STATUS.ko.md)에 기록합니다. 대소문자를 구분하지
+**Save SQL as**를 추가합니다. [PR #82](https://github.com/EricSeokgon/dbnavi/pull/82)의
+기능 커밋 `8c2a642c5c6e23bc52d0af2dd471a76cba56f1cc`에서 구현·로컬 회귀와
+[Reference](https://github.com/EricSeokgon/dbnavi/actions/runs/48433824207)·
+[Java/PostgreSQL](https://github.com/EricSeokgon/dbnavi/actions/runs/48433824283)
+CI 검증을 완료했습니다. 근거와 별도 Windows 수동 확인 범위는
+[Studio 개발 현황](docs/STUDIO_STATUS.ko.md)에 기록합니다. 대소문자를 구분하지
 않는 `.sql` 확장자, 입력 BOM을 허용하는 UTF-8, 최대 16 KiB 파일을 사용합니다.
 저장 대상은 SQL 본문뿐이며 직접 쓴 값·주석·민감 문자열을 자동 제거하지 않습니다.
 파일 동작은 SQL 실행이나 DB·모델·감사 호출을

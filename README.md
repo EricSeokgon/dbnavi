@@ -236,9 +236,13 @@ Open up to five query tabs with independent editor settings and last results. Hi
 #### Unreleased: explicit SQL files
 
 [RFC-0031](docs/rfcs/0031-studio-sql-files.md) adds **Open SQL**, **Save SQL** and
-**Save SQL as** for the current tab. Implementation and local regression are complete;
-remote CI/display validation is pending. See [Studio status](docs/STUDIO_STATUS.ko.md)
-for the evidence and remaining scope. Files use UTF-8
+**Save SQL as** for the current tab. Implementation, local regression and the
+feature commit's CI validation are complete under [PR #82](https://github.com/EricSeokgon/dbnavi/pull/82).
+Commit `8c2a642c5c6e23bc52d0af2dd471a76cba56f1cc` passed
+[Reference](https://github.com/EricSeokgon/dbnavi/actions/runs/48433824207) and
+[Java/PostgreSQL](https://github.com/EricSeokgon/dbnavi/actions/runs/48433824283).
+See [Studio status](docs/STUDIO_STATUS.ko.md) for the evidence and remaining manual
+Windows scope. Files use UTF-8
 with an optional input BOM, a case-insensitive `.sql` suffix and a 16 KiB limit.
 Only SQL text, including its literal values and comments, is stored; it is not
 automatically redacted. Open/save do not execute SQL or call a source/model/audit

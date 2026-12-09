@@ -1,6 +1,6 @@
 # RFC-0031 — Explicit local SQL files in Studio
 
-Status: implemented; local regression passed, remote CI validation pending · 2026-12-10
+Status: implemented; local and feature-commit CI verified (Unreleased) · 2026-12-10
 
 ## Problem and scope
 
@@ -173,10 +173,24 @@ tests; those 33 file/UI tests also passed as a separate selection. These are
 overlapping selections, not additional independent totals. Whitespace and Python
 compile checks passed.
 
-The actual Tk smoke source has been extended, but this development environment
-did not run a display-backed Tk or live PostgreSQL test. Exact changed-commit
-remote CI and operator Windows native checks remain separate pending evidence.
-The successful P0 baseline CI does not validate this increment.
+This development environment did not run a display-backed Tk or live PostgreSQL
+test. Those results come from the feature-commit CI below, independently of the
+successful P0 baseline. Operator Windows native/manual checks remain separate.
+
+### Feature-commit CI validation
+
+[PR #82](https://github.com/EricSeokgon/dbnavi/pull/82) feature commit
+`8c2a642c5c6e23bc52d0af2dd471a76cba56f1cc` passed
+[Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/runs/48433824207)
+and [Java/PostgreSQL CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48433824283).
+Windows Studio passed 163 tests. The Java job ran 401 tests: 398 passed and three
+Windows-only checks were skipped. Actual Tk SQL-file paths passed with synthetic
+SQLite and PostgreSQL, alongside connection/audit, performance, history and
+synthetic-change regression. These overlapping selections are not added together.
+
+The links identify the tested feature commit. A later documentation-only revision
+is checked again remotely without treating these links as a result for a different
+commit. No release/tag or Windows installer is created by this increment.
 
 ## References
 

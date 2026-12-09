@@ -2,9 +2,16 @@
 
 SQL workspace는 기존 v0.5.0-alpha.4 편집기와 읽기 전용 정책을 사용합니다.
 이번 Unreleased의 [RFC-0031](rfcs/0031-studio-sql-files.md)은 명시적인 SQL 파일
-열기·저장을 추가합니다. **파일 기능 구현과 로컬 회귀를 완료했으며 원격 CI의 실제
-Tk·PostgreSQL 검증은 대기 중입니다.** 소스 버전은 `v0.5.0-alpha.8`, Core Read는 `0.1.0-draft`를 유지합니다.
+열기·저장을 추가합니다. **파일 기능 구현·로컬 회귀·기능 커밋의 원격 CI 검증을
+완료했습니다(Unreleased).** 소스 버전은 `v0.5.0-alpha.8`, Core Read는 `0.1.0-draft`를 유지합니다.
 DB 조회에는 합성 SQLite 또는 로컬 PostgreSQL 테스트 DB를 사용합니다.
+
+검증 대상은 [PR #82](https://github.com/EricSeokgon/dbnavi/pull/82)의
+`8c2a642c5c6e23bc52d0af2dd471a76cba56f1cc`이며,
+[Reference](https://github.com/EricSeokgon/dbnavi/actions/runs/48433824207)와
+[Java/PostgreSQL](https://github.com/EricSeokgon/dbnavi/actions/runs/48433824283)
+CI가 성공했습니다. Windows 컨트롤러 검사와 실제 Linux Tk SQLite/PostgreSQL
+검증은 사용자 Windows의 수동 사용성 확인과 구분합니다.
 
 ```powershell
 python -m dbnavi studio --profile-db studio-profiles.sqlite

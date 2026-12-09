@@ -46,7 +46,7 @@ Windows 설치 패키지를 생성한 결과도 아닙니다.
 | 연결 관리 · alpha.2 및 로컬 보완 | 로컬 프로필 CRUD, 접속 검사, SQLite/로컬 PostgreSQL 작업공간 전환, 선택형 감사 파일 | P0 기준 CI의 실제 PostgreSQL 감사 조합, 감사 확장을 포함한 운영자 Windows Tk SQLite 검사, [컨트롤러 테스트](../tests/test_studio_profiles.py)·[프로필 감사 테스트](../tests/test_studio_profile_audit.py) | 단일 작업공간. 비밀번호 저장·자격증명 관리 없음. 관리형 글로서리 설정과 사용자 Windows PostgreSQL 검증은 별도 |
 | 탐색기 · alpha.1~3 | 허용 테이블 목록·검색, 컬럼·PK·FK 상세, SELECT 템플릿 | 기준 CI, 운영자 Windows Tk SQLite smoke, [작업공간 테스트](../tests/test_studio.py) | 허용된 객체만 표시. 여러 원천 동시 탐색 없음 |
 | ERD · alpha.3 | 선언 FK, 복합·자기참조 관계, 선택 관계 상세와 테이블 이동 | 기준 CI, 운영자 Windows Tk SQLite smoke, [ERD 테스트](../tests/test_studio_erd.py) | 최대 12테이블. 관계 추론·모델링 편집·내보내기 없음 |
-| SQL 작업공간 · alpha.4 및 새 증분 | 최대 5개 탭, 키워드 강조·정리, 명시적 메타데이터 완성, 반환 결과 검색·정렬. RFC-0031 명시적 SQL 파일 열기·저장 구현 | 기존 편집기의 기준 CI·운영자 Windows Tk 근거와 새 파일 기능의 로컬 401개 회귀를 구분. [파일 검사](../tests/test_studio_sql_files.py)·[UI 검사](../tests/test_studio_sql_files_ui.py); 새 원격 Tk 검증 대기 | 자동 탭 복원·원문 이력 재실행·전체 SQL 파서·결과 내보내기 없음 |
+| SQL 작업공간 · alpha.4 및 새 증분 | 최대 5개 탭, 키워드 강조·정리, 명시적 메타데이터 완성, 반환 결과 검색·정렬. RFC-0031 명시적 SQL 파일 열기·저장 구현 | 아래 PR #82 기능 커밋의 로컬·Windows·실제 Tk SQLite/PostgreSQL CI 통과. [파일 검사](../tests/test_studio_sql_files.py)·[UI 검사](../tests/test_studio_sql_files_ui.py); 사용자 Windows 수동 확인은 별도 | 자동 탭 복원·원문 이력 재실행·전체 SQL 파서·결과 내보내기 없음 |
 | AI 조회 · alpha.5 및 로컬 보완 | 선택 메타데이터·동의, 제안과 정확한 검토 후 1회 조회, 명시적 1회 수정, 모델 timeout/reasoning 설정, 입력 준비 안내 | 기준 CI의 모의 모델 경로, [AI 테스트](../tests/test_studio_ai.py)·[입력 안내 테스트](../tests/test_studio_ai_readiness.py), 새 입력 안내의 운영자 Windows Tk 확인, 아래 실제 모델 확인 | GUI는 단일 테이블 SELECT/COUNT. 일반 업무 질의·PostgreSQL 모델 평가는 별도 |
 | 합성 변경 창 · alpha.6 | 별도 `studio-change`, `write_items.amount` 단일 행 후보·미리보기·승인·최종 적용·증적 확인 | 기준 CI, 운영자 Windows Tk SQLite smoke, [변경 테스트](../tests/test_studio_change.py) | 고정 합성 정책만 지원. 운영 쓰기·독립 승인자 인증·보상 변경 없음 |
 | 성능 분석 · alpha.7 | 비실행 구조화 Explain, 계획 트리·진단·메모리 비교, 선택적 로컬 감사 통계 | 기준 CI, 운영자 Windows Tk SQLite smoke, [성능 패널 테스트](../tests/test_studio_performance.py) | 실제 실행 성능이나 향상률을 보장하지 않음. ANALYZE·자동 튜닝 없음 |
@@ -228,7 +228,7 @@ Tk SQLite 결과와 구분하며, Windows PostgreSQL 수동 사용성을 확인�
 
 ## 7. 이번 증분: SQL 파일 열기·저장
 
-**상태: 구현 완료, 로컬 회귀 통과. 원격 CI·실제 Tk 검증 대기 (Unreleased).**
+**상태: 구현·로컬 회귀·기능 커밋의 원격 CI 검증 완료 (Unreleased).**
 [RFC-0031](rfcs/0031-studio-sql-files.md) · [사용 가이드](STUDIO_SQL.ko.md)
 
 작업은 위 원격 main `b11d82ba94105f40c466d790228fb5b6f8803912`와 파일 내용이
@@ -264,11 +264,25 @@ OS 수준의 보장은 아닙니다.
   같은 검사가 여러 선택 실행에 포함되므로 총 검사 수에 더하지 않습니다.
 - `git diff --check`와 Python 구문/컴파일 검사를 통과했습니다.
 - 실제 Tk SQLite/PostgreSQL smoke 소스를 확장했습니다. 현재 개발 환경에서는
-  해당 화면·원천 검사를 실행하지 않았으며 변경 커밋의 원격 CI 결과를 기다립니다.
+  해당 화면·원천 검사를 실행하지 않았으며 아래 원격 CI에서 별도로 확인했습니다.
 
-이전 절의 366개 회귀·P0 원격 CI·사용자 Windows Tk·모델 결과는 이 새 기능의
-실제 Tk 또는 Windows 성공 근거로 사용하지 않습니다. 원격 결과가 확인되면
-해당 PR과 CI를 별도로 연결하고, 사용자 Windows 수동 사용성은 구분합니다.
+[PR #82](https://github.com/EricSeokgon/dbnavi/pull/82)의 기능 커밋
+`8c2a642c5c6e23bc52d0af2dd471a76cba56f1cc`에서 두 필수 push workflow와
+PR workflow가 모두 성공했습니다.
+
+| 원격 근거 | 확인한 결과 |
+|---|---|
+| [Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/runs/48433824207) | Windows Studio **163/163 통과**. Linux 실제 Tk에는 새 SQL 파일 시나리오가 포함됨 |
+| [Java/PostgreSQL](https://github.com/EricSeokgon/dbnavi/actions/runs/48433824283) | 전체 **401개 중 398개 통과, Windows 전용 3개 건너뜀**. 실제 Tk SQL 파일의 합성 SQLite/PostgreSQL 경로와 관리형 감사·성능·이력·합성 변경 회귀 통과 |
+
+동일 기능 커밋의 PR 실행도
+[Reference](https://github.com/EricSeokgon/dbnavi/actions/runs/48433865890)와
+[Java/PostgreSQL](https://github.com/EricSeokgon/dbnavi/actions/runs/48433865966)에서
+성공했습니다. 각 선택 검사와 push/PR 반복 실행을 독립 테스트 개수로 합산하지 않습니다.
+이후 문서만 정리한 리비전은 원격에서 다시 확인하며, 위 링크는 명시한 기능
+커밋의 근거로 유지합니다. 이전 P0 근거나 사용자 Windows Tk 결과를 새 기능
+검증으로 대체하지 않았습니다. 사용자 Windows의 실제 파일 선택창·화면 배율·
+키보드 조작 등 수동 사용성은 별도 확인 범위입니다.
 
 ## 8. 후속 후보
 
