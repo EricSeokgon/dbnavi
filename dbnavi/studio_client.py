@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import json
+from pathlib import Path
 import re
 from uuid import uuid4
 
@@ -136,8 +137,10 @@ def parse_parameters(text):
 
 class StudioClient:
     """Serial-use controller: exactly four existing read interface methods."""
-    def __init__(self, service):
+    def __init__(self, service, *, protected_paths=()):
         self.service = service
+        # Host-owned local configuration, never sent through the read interface.
+        self.protected_paths = tuple(Path(path).resolve() for path in protected_paths)
         self.dialect = None
         self.objects = ()
         self.explain_available=False

@@ -206,7 +206,9 @@ def main(argv=None):
             service=AuditedService(service,AuditStore(args.audit_db),channel)
         if args.command=='studio':
             from .studio import launch
-            return launch(service)
+            protected=tuple(path for path in (args.db,args.audit_db,args.glossary,
+                                               args.jdbc_jar,args.pgjdbc_jar) if path is not None)
+            return launch(service,protected_paths=protected)
         if args.command=='propose-change':
             policy=(SandboxPolicy.load(args.write_policy,args.source_key) if args.engine=='sqlite'
                     else postgres_apply.PostgresSandboxPolicy.load(args.write_policy,args.source_key,jdbc_service))

@@ -96,7 +96,8 @@ def exercise(backend, audit, dialect):
         assert panel.snapshot is None and not panel.events.get_children()
         assert not panel.detail.get('1.0', 'end-1c')
         assert panel.operation.get() == 'All' and panel.state.get() == 'All'
-        app.close()
+        with patch('tkinter.messagebox.askyesnocancel',return_value=False):
+            app.close()
         assert panel.snapshot is None
         print('PASS actual Tk Studio local query history, filtering, metadata details, error clearing and lifecycle (' + dialect + ')')
     finally:
@@ -114,7 +115,8 @@ def exercise(backend, audit, dialect):
         assert not panel.controller.enabled
         assert panel.refresh_button.instate(('disabled',))
         assert panel.snapshot is None and not panel.events.get_children()
-        app.close()
+        with patch('tkinter.messagebox.askyesnocancel',return_value=False):
+            app.close()
         print('PASS actual Tk Studio history unavailable without configured audit store (' + dialect + ')')
     finally:
         try:

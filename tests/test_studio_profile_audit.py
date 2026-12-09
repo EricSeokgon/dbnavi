@@ -131,6 +131,8 @@ class ProfileAuditTests(ProfileAuditFixture):
         source_before=self.source.read_bytes();audit_before=self.audit.read_bytes()
         client=probe_profile(self.store,profile)
         self.assertIs(type(client.service),AuditedService)
+        self.assertEqual({Path(path).resolve() for path in client.protected_paths},
+                         {self.store.path,self.source,self.audit})
         self.assertEqual(client.service.transport,'cli')
         self.assertFalse(client.explain_available)
         client.refresh()

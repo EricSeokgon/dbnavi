@@ -69,7 +69,8 @@ def verify(postgres=False):
             statistics=json.loads(a.performance.output.get('1.0','end-1c'))
             assert statistics['reads']['event_count']==1 and statistics['explain']['event_count']==0
             audit_after=audit.read_bytes()
-            a.close()
+            with patch('tkinter.messagebox.askyesnocancel',return_value=False):
+                a.close()
             root.update()
             assert manager.workspace is None and a.client is None
             assert a.history.snapshot is None and not a.history.rows
@@ -97,7 +98,8 @@ def verify(postgres=False):
             assert b.performance.stats_button.instate(('disabled',))
             assert b.history.snapshot is None and not b.history.events.get_children()
             assert audit.read_bytes()==audit_after
-            b.close()
+            with patch('tkinter.messagebox.askyesnocancel',return_value=False):
+                b.close()
             root.update()
             manager.variables['name'].set('Orders renamed')
             manager.save_button.invoke()
@@ -200,7 +202,8 @@ def verify(postgres=False):
                         assert statistics['reads']['status_counts']['denied']==1
                         source_calls.assert_not_called()
                     assert pg_audit.read_bytes()==pg_audit_after
-                    c.close()
+                    with patch('tkinter.messagebox.askyesnocancel',return_value=False):
+                        c.close()
                     root.update()
                     assert manager.workspace is None and c.client is None
                     assert c.history.snapshot is None and not c.history.rows
@@ -231,7 +234,9 @@ def verify(postgres=False):
                                     [3,1,{'type':'int64','value':'9007199254740993'}]],actual
                     assert pg_audit.read_bytes()==pg_audit_after and audit.read_bytes()==audit_after
                     assert prompt.call_count==3
-                    d.close();root.update()
+                    with patch('tkinter.messagebox.askyesnocancel',return_value=False):
+                        d.close()
+                    root.update()
                     assert manager.workspace is None and d.client is None
                     assert d.history.snapshot is None and not d.history.rows
 

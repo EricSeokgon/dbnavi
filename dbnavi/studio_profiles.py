@@ -297,7 +297,8 @@ def probe_profile(store,profile,password=None,*,enable_explain=False):
         service=JdbcService(config['wire_jar'],config['driver_jar'],read_config=read_config)
     if audit is not None:
         service=AuditedService(service,audit,'cli')
-    client=StudioClient(service)
+    protected=(store.path,*(config[key] for key in ('db','audit_db','wire_jar','driver_jar') if key in config))
+    client=StudioClient(service,protected_paths=protected)
     dialect,objects=client.refresh()
     expected='sqlite' if config['engine']=='sqlite' else 'postgresql'
     if dialect!=expected:

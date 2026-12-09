@@ -6,7 +6,8 @@ import json
 import re
 
 from .core import NaviError, MAX_SQL_BYTES, quote_identifier
-from .studio_client import QueryGrid, SAFE_IDENT, parse_parameters, MAX_ROWS
+from .studio_client import QueryGrid, SAFE_IDENT, parse_parameters, MAX_ROWS, display_text
+from .studio_sql_files import SqlFileSnapshot
 from .core import bounded_int, MAX_TIMEOUT_MS
 
 MAX_TABS=5
@@ -188,6 +189,17 @@ class EditorState:
     search:str=''
     sort_column:int|None=None
     descending:bool=False
+    file_snapshot:SqlFileSnapshot|None=None
+    saved_sql:str=''
+
+    @property
+    def dirty(self):
+        return self.sql!=self.saved_sql
+
+    @property
+    def title(self):
+        label=self.file_snapshot.path.name if self.file_snapshot is not None else self.name
+        return display_text(label,36)+(' *' if self.dirty else '')
 
     def clear_result(self):
         self.grid=None
