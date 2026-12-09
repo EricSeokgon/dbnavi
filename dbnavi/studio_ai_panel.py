@@ -1,9 +1,27 @@
 """Tk AI read panel. All source/model work uses Studio's serialized worker."""
 from __future__ import annotations
 from .core import NaviError, bounded_int, MAX_TIMEOUT_MS
-from .llm import DEFAULT_ENDPOINT
-from .studio_ai import StudioAssistant
+from .llm import (DEFAULT_ENDPOINT, DEFAULT_TIMEOUT_SECONDS, MAX_TIMEOUT_SECONDS,
+                  MODEL_NAME, LocalChatModel, validate_model_controls)
+from .studio_ai import StudioAssistant, MAX_SELECTION
 from .studio_client import MAX_ROWS, SAFE_IDENT, display_text, public_error
+
+SERVER_DEFAULT_EFFORT='Server default'
+SELECT_TABLES_HINT='Select 1–4 tables in this AI list; Source explorer selection is separate.'
+CONSENT_HINT='Authorize this question and the selected AI metadata to enable Generate.'
+
+
+class AIInputError(NaviError):
+    """Fixed guidance from local UI checks, never a backend/model error message."""
+    def __init__(self,message):
+        super().__init__('INVALID_ARGUMENT',message)
+
+
+def _input_integer(variable,name,maximum,hint):
+    try:
+        return bounded_int(int(variable.get()),name,1,maximum)
+    except (TypeError,ValueError,NaviError):
+        raise AIInputError(hint) from None
 
 
 class AIQueryPanel:
@@ -18,7 +36,10 @@ class AIQueryPanel:
         self.model=tk.StringVar(master=app.root,value='')
         self.rows=tk.StringVar(master=app.root,value='100')
         self.timeout=tk.StringVar(master=app.root,value='1500')
+        self.llm_timeout=tk.StringVar(master=app.root,value=str(DEFAULT_TIMEOUT_SECONDS))
+        self.reasoning_effort=tk.StringVar(master=app.root,value=SERVER_DEFAULT_EFFORT)
         self.consent=tk.BooleanVar(master=app.root,value=False)
+        self.readiness=tk.StringVar(master=app.root,value=SELECT_TABLES_HINT)
         self.status=tk.StringVar(master=app.root,value='Select tables and a local model. No data rows are sent to the model.')
         self.result_status=tk.StringVar(master=app.root,value='No AI read executed.')
         self.frame=ttk.Frame(parent,padding=10)
@@ -37,17 +58,28 @@ class AIQueryPanel:
             self.entries.append(entry)
         limits=ttk.Frame(setup)
         limits.grid(row=2,column=0,columnspan=2,sticky='ew',pady=3)
-        for label,var in (('Rows (1–200)',self.rows),('Timeout ms',self.timeout)):
+        for label,var in (('Rows (1–200)',self.rows),('DB timeout (ms)',self.timeout)):
             ttk.Label(limits,text=label).pack(side='left')
             entry=ttk.Entry(limits,textvariable=var,width=7)
             entry.pack(side='left',padx=(4,10))
             self.entries.append(entry)
+        model_controls=ttk.Frame(setup)
+        model_controls.grid(row=3,column=0,columnspan=2,sticky='ew',pady=3)
+        ttk.Label(model_controls,text='Model timeout (s)').pack(side='left')
+        self.llm_timeout_entry=ttk.Entry(model_controls,textvariable=self.llm_timeout,width=7)
+        self.llm_timeout_entry.pack(side='left',padx=(4,10))
+        self.entries.append(self.llm_timeout_entry)
+        ttk.Label(model_controls,text='Reasoning effort').pack(side='left')
+        self.reasoning_effort_box=ttk.Combobox(model_controls,textvariable=self.reasoning_effort,
+            values=(SERVER_DEFAULT_EFFORT,'none','off','low','medium','high','xhigh'),
+            state='readonly',width=15)
+        self.reasoning_effort_box.pack(side='left',padx=(4,10))
 
         inputs=ttk.Frame(p)
         inputs.grid(row=1,column=0,sticky='ew',pady=(5,0))
         inputs.columnconfigure(0,weight=1)
         inputs.columnconfigure(1,weight=2)
-        ttk.Label(inputs,text='Select 1–4 visible tables').grid(row=0,column=0,sticky='w')
+        ttk.Label(inputs,text='AI tables (1–4; separate from Source explorer)',wraplength=300).grid(row=0,column=0,sticky='w')
         ttk.Label(inputs,text='Natural language question').grid(row=0,column=1,sticky='w',padx=(8,0))
         list_frame=ttk.Frame(inputs)
         list_frame.grid(row=1,column=0,sticky='nsew')
@@ -74,6 +106,8 @@ class AIQueryPanel:
         self.clear_button=ttk.Button(actions,text='Clear proposal',command=self.clear)
         for b in (self.generate_button,self.repair_button,self.clear_button):
             b.pack(side='left',padx=(0,5))
+        self.readiness_label=ttk.Label(bar,textvariable=self.readiness,wraplength=500)
+        self.readiness_label.pack(anchor='w',pady=(3,0))
 
         review_frame=ttk.Frame(p)
         review_frame.grid(row=3,column=0,sticky='nsew')
@@ -95,7 +129,7 @@ class AIQueryPanel:
         ttk.Label(p,textvariable=self.result_status).grid(row=5,column=0,sticky='ew')
         self.results=app._tree(p,(),(),(),6)
         self.results.configure(height=4)
-        for var in (self.endpoint,self.model,self.rows,self.timeout):
+        for var in (self.endpoint,self.model,self.rows,self.timeout,self.llm_timeout,self.reasoning_effort):
             var.trace_add('write',self._changed)
         self.consent.trace_add('write',lambda *_:self.controls())
 
@@ -117,10 +151,13 @@ class AIQueryPanel:
         active=not self.app.busy and self.app.client is not None and self.app.client.dialect is not None
         for entry in self.entries:
             entry.configure(state='normal' if active else 'disabled')
+        self.reasoning_effort_box.configure(state='readonly' if active else 'disabled')
         self.tables.configure(state='normal' if active else 'disabled')
         self.question.configure(state='normal' if active else 'disabled')
         self.consent_box.configure(state='normal' if active else 'disabled')
-        self.generate_button.configure(state='normal' if active and self.names and self.consent.get() else 'disabled')
+        ready,hint=self._readiness()
+        self.readiness.set(hint)
+        self.generate_button.configure(state='normal' if ready else 'disabled')
         self.repair_button.configure(state='normal' if active and self.consent.get() and self.assistant.can_repair else 'disabled')
         self.run_button.configure(state='normal' if active and self.assistant.can_run else 'disabled')
         self.clear_button.configure(state='normal' if active else 'disabled')
@@ -168,19 +205,65 @@ class AIQueryPanel:
             self._changed()
 
     def _inputs(self):
+        if self.app.client is None or self.app.client.dialect is None:
+            raise AIInputError('Connect a source before preparing an AI query.')
+        selected=self.tables.curselection()
+        if not 1<=len(selected)<=MAX_SELECTION:
+            raise AIInputError(SELECT_TABLES_HINT)
+        if any(type(i) is not int or not 0<=i<len(self.names) for i in selected):
+            raise AIInputError('Refresh the source and select visible tables in the AI list.')
+        tables=tuple(self.names[i] for i in selected)
+        if len(set(tables))!=len(tables) or any(not SAFE_IDENT.fullmatch(name) for name in tables):
+            raise AIInputError('Select distinct visible tables in the AI list.')
+        question=self.question.get('1.0','end-1c')
+        if not question.strip() or len(question)>2000 or '\x00' in question:
+            raise AIInputError('Enter a question of 1–2,000 characters without null characters.')
         try:
-            rows=int(self.rows.get());ms=int(self.timeout.get())
-        except ValueError:
-            raise NaviError('INVALID_ARGUMENT','Enter integer limits') from None
-        bounded_int(rows,'max_rows',1,MAX_ROWS)
-        bounded_int(ms,'timeout_ms',1,MAX_TIMEOUT_MS)
-        return (self.question.get('1.0','end-1c'),tuple(self.names[i] for i in self.tables.curselection()),
-                self.endpoint.get(),self.model.get(),rows,ms)
+            question.encode('utf-8')
+        except UnicodeError:
+            raise AIInputError('Enter a question containing valid text characters.') from None
+        model=self.model.get()
+        if not MODEL_NAME.fullmatch(model):
+            raise AIInputError('Enter a valid local model name without spaces (up to 128 characters).')
+        endpoint=self.endpoint.get()
+        if not endpoint.strip():
+            raise AIInputError('Enter the local chat-completions endpoint.')
+        rows=_input_integer(self.rows,'max_rows',MAX_ROWS,f'Rows must be an integer from 1 to {MAX_ROWS}.')
+        ms=_input_integer(self.timeout,'timeout_ms',MAX_TIMEOUT_MS,
+                          f'DB timeout must be an integer from 1 to {MAX_TIMEOUT_MS} ms.')
+        llm_seconds=_input_integer(self.llm_timeout,'llm_timeout_seconds',MAX_TIMEOUT_SECONDS,
+                                   f'Model timeout must be an integer from 1 to {MAX_TIMEOUT_SECONDS} seconds.')
+        effort=self.reasoning_effort.get()
+        effort=None if effort==SERVER_DEFAULT_EFFORT else effort
+        try:
+            validate_model_controls(llm_seconds,effort)
+        except NaviError:
+            raise AIInputError('Choose Server default or a listed reasoning effort.') from None
+        try:
+            # Reuse the existing endpoint policy. Construction validates only; no HTTP call.
+            LocalChatModel(endpoint,model,timeout=llm_seconds,reasoning_effort=effort)
+        except NaviError:
+            raise AIInputError('Use an HTTP chat-completions URL with literal 127.0.0.1 or [::1].') from None
+        return (question,tables,endpoint,model,rows,ms,llm_seconds,effort)
+
+    def _readiness(self):
+        if self.app.closed:
+            return False,'The workspace is closed.'
+        if self.app.busy:
+            return False,'Wait for the current Studio operation to finish.'
+        try:
+            self._inputs()
+        except AIInputError as exc:
+            return False,exc.message
+        if not self.consent.get():
+            return False,CONSENT_HINT
+        return True,'Inputs ready. Generate a proposal.'
 
     def _same_inputs(self):
         s=self.assistant.settings
         try:
-            return s is not None and self._inputs()==(s.question,s.tables,s.endpoint,s.model,s.max_rows,s.timeout_ms)
+            return s is not None and self._inputs()==(s.question,s.tables,s.endpoint,s.model,s.max_rows,s.timeout_ms,
+                                                     s.llm_timeout_seconds,s.reasoning_effort)
         except NaviError:
             return False
 
@@ -193,20 +276,24 @@ class AIQueryPanel:
         self.app._submit(message,worker,done)
 
     def generate(self):
-        if self.app.busy or self.app.closed or not self.consent.get():
+        if self.app.busy or self.app.closed:
             return
         try:
             inputs=self._inputs()
-        except NaviError as exc:
+        except AIInputError as exc:
             self.clear()
-            self.status.set(public_error(exc))
+            self.status.set(exc.message)
+            return
+        if not self.consent.get():
+            self.controls()
             return
         self.assistant.clear()
         self._review('')
         self._clear_grid()
         self.consent.set(False)
         self.status.set('Generating a metadata-only proposal…')
-        self._submit('Generating local AI read proposal…',lambda:self.assistant.generate(*inputs,consent=True),self._proposal_done)
+        self._submit('Generating local AI read proposal…',lambda:self.assistant.generate(*inputs[:6],consent=True,
+            llm_timeout_seconds=inputs[6],reasoning_effort=inputs[7]),self._proposal_done)
 
     def repair(self):
         if self.app.busy or self.app.closed or not self.consent.get() or not self.assistant.can_repair:

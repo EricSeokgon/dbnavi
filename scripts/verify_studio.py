@@ -2,6 +2,7 @@
 from __future__ import annotations
 import argparse
 from contextlib import closing
+import json
 import os
 from pathlib import Path
 import tempfile
@@ -189,15 +190,59 @@ def verify(service,dialect):
             'filters':[{'column':'customer_id','op':'=','value':1}],
             'order_by':{'column':'id','direction':'asc'},'reason':'Synthetic candidate'}
         panel.assistant.model_factory=Mock(return_value=model)
+        assert panel.llm_timeout.get()=='20'
+        assert panel.reasoning_effort.get()=='Server default'
+        assert panel.reasoning_effort_box.instate(('readonly',))
         panel.model.set('fake-model')
         panel.question.insert('1.0','List orders for customer 1')
-        panel.tables.selection_set(panel.names.index('orders'))
         root.update()
-        assert panel.generate_button.instate(('disabled',))
+        # Visible tables and consent do not substitute for an actual AI selection.
+        assert panel.names and not panel.tables.curselection()
         panel.consent.set(True)
+        assert panel.generate_button.instate(('disabled',))
+        assert 'AI list' in panel.readiness.get() and 'Source explorer' in panel.readiness.get()
         panel.generate_button.invoke()
+        assert not app.busy and not panel.tables.curselection()
+        panel.assistant.model_factory.assert_not_called()
+        model.complete.assert_not_called()
+        panel.tables.selection_set(panel.names.index('orders'))
+        panel.tables.event_generate('<<ListboxSelect>>')
+        root.update()
+        assert not panel.consent.get()
+        assert panel.generate_button.instate(('disabled',))
+        assert 'Authorize' in panel.readiness.get()
+        panel.consent.set(True)
+        assert panel.generate_button.instate(('!disabled',))
+        panel.generate_button.invoke()
+        assert app.busy and panel.llm_timeout_entry.instate(('disabled',))
+        assert panel.reasoning_effort_box.instate(('disabled',))
         pump(root,app)
         assert panel.assistant.can_run,panel.status.get()
+        assert panel.reasoning_effort_box.instate(('readonly','!disabled'))
+        initial_review=json.loads(panel.review.get('1.0','end-1c'))
+        assert initial_review['llm_timeout_seconds']==20 and initial_review['reasoning_effort'] is None
+        # Each model-control edit invalidates the old proposal and fresh consent.
+        for variable,value in ((panel.llm_timeout,'180'),(panel.reasoning_effort,'none')):
+            panel.consent.set(True)
+            variable.set(value)
+            root.update()
+            assert not panel.assistant.can_run and panel.assistant.settings is None
+            assert not panel.consent.get() and panel.review.get('1.0','end-1c')==''
+            assert panel.run_button.instate(('disabled',))
+            panel.consent.set(True)
+            panel.generate_button.invoke()
+            assert app.busy and panel.llm_timeout_entry.instate(('disabled',))
+            assert panel.reasoning_effort_box.instate(('disabled',))
+            pump(root,app)
+            assert panel.assistant.can_run,panel.status.get()
+            assert panel.reasoning_effort_box.instate(('readonly','!disabled'))
+        assert [call.kwargs for call in panel.assistant.model_factory.call_args_list]==[
+            {'timeout':20,'reasoning_effort':None},
+            {'timeout':180,'reasoning_effort':None},
+            {'timeout':180,'reasoning_effort':'none'}]
+        selected_review=json.loads(panel.review.get('1.0','end-1c'))
+        assert selected_review['llm_timeout_seconds']==180 and selected_review['reasoning_effort']=='none'
+        assert selected_review['proposal']['request']['params']['timeout_ms']==1500
         assert not panel.consent.get()
         assert not panel.results.get_children()
         assert 'SELECT id, amount FROM orders' in panel.review.get('1.0','end-1c')
@@ -208,7 +253,7 @@ def verify(service,dialect):
             panel.run_button.invoke()
             pump(root,app)
         assert panel.assistant.state=='executed',panel.status.get()
-        assert model.complete.call_count==1
+        assert model.complete.call_count==3
         assert len(panel.results.get_children())==2
         first_row=panel.results.item(panel.results.get_children()[0],'values')
         assert list(map(str,first_row))==['1',str(expected)],first_row
@@ -218,7 +263,7 @@ def verify(service,dialect):
         assert panel.assistant.state=='empty' and not panel.results.get_children()
         assert panel.review.get('1.0','end-1c')==''
         assert not panel.consent.get()
-        print('PASS actual Tk Studio consent, exact AI review, cancellation, read and refresh ('+dialect+')')
+        print('PASS actual Tk Studio AI selection readiness, model controls, consent, exact review, read and refresh ('+dialect+')')
     finally:
         if root.winfo_exists():
             root.destroy()

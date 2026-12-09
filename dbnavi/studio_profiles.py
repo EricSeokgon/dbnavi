@@ -9,6 +9,7 @@ import re
 import sqlite3
 from uuid import UUID, uuid4
 
+from .audit import AuditStore, AuditedService
 from .core import NaviError, SQLiteAdapter, Service
 from .studio_client import StudioClient, SAFE_IDENT
 from .wire import JdbcService, decode, encode
@@ -56,6 +57,11 @@ def _path(value):
     return str(p.resolve())
 
 
+def _same_file(left,right):
+    return (left.resolve()==right.resolve() or
+            (left.exists() and right.exists() and os.path.samefile(left,right)))
+
+
 def _uuid(value):
     try:
         u=UUID(value)
@@ -73,7 +79,7 @@ def validate_config(config):
     common={'name','engine','allow_tables'}
     engine=config.get('engine')
     fields={'db'} if engine=='sqlite' else {'jdbc_url','user','schema','wire_jar','driver_jar'} if engine=='jdbc' else None
-    if fields is None or set(config)!=common|fields:
+    if fields is None or set(config) not in (common|fields,common|fields|{'audit_db'}):
         raise invalid()
     name=_text(config['name'],80)
     if name!=name.strip():
@@ -98,6 +104,8 @@ def validate_config(config):
             raise invalid()
         out.update(jdbc_url=url,user=user,schema=schema,
                    wire_jar=_path(config['wire_jar']),driver_jar=_path(config['driver_jar']))
+    if 'audit_db' in config:
+        out['audit_db']=_path(config['audit_db'])
     try:
         encode(out,MAX_CONFIG)
     except (ValueError,TypeError,UnicodeError):
@@ -186,14 +194,15 @@ class ProfileStore:
             raise unavailable() from None
 
     def separate(self,config):
-        if config['engine']=='sqlite':
-            source=Path(config['db'])
-            if source.resolve()==self.path or (source.exists() and os.path.samefile(source,self.path)):
+        fields=('db',) if config['engine']=='sqlite' else ('wire_jar','driver_jar')
+        files=[Path(config[field]) for field in fields]
+        for path in files:
+            if _same_file(path,self.path):
                 raise invalid()
-        else:
-            for field in ('wire_jar','driver_jar'):
-                p=Path(config[field])
-                if p.resolve()==self.path or (p.exists() and os.path.samefile(p,self.path)):
+        if 'audit_db' in config:
+            audit=Path(config['audit_db'])
+            for path in (self.path,*files):
+                if _same_file(audit,path):
                     raise invalid()
 
     def _record(self,row):
@@ -267,6 +276,9 @@ def probe_profile(store,profile,password=None,*,enable_explain=False):
         raise invalid()
     config=store.current(profile).config
     store.separate(config)
+    # Validate the selected existing audit file before any source work. Never
+    # create it here or fall back to an unaudited session when validation fails.
+    audit=AuditStore(config['audit_db']) if 'audit_db' in config else None
     if config['engine']=='sqlite':
         if password is not None:
             raise invalid()
@@ -283,6 +295,8 @@ def probe_profile(store,profile,password=None,*,enable_explain=False):
         if enable_explain:
             read_config['DBNAVI_RELATIONAL_READ']='1'
         service=JdbcService(config['wire_jar'],config['driver_jar'],read_config=read_config)
+    if audit is not None:
+        service=AuditedService(service,audit,'cli')
     client=StudioClient(service)
     dialect,objects=client.refresh()
     expected='sqlite' if config['engine']=='sqlite' else 'postgresql'

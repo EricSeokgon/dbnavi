@@ -79,6 +79,7 @@ class Settings:
     preflight: Path | None = None
     allow_metadata_to_model: bool = False
     execute_fixture_reads: bool = False
+    case_ids: list[str] | None = None
 
 
 def _bounded(value, name, low, high):
@@ -134,6 +135,24 @@ def _load_cases():
             case['case_sha256'] = digest(case)
             cases.append(case)
     return data['fixture'], cases, hashlib.sha256(raw).hexdigest()
+
+
+def _select_cases(settings, cases):
+    if settings.case_ids is None:
+        return cases[:settings.case_limit] if settings.case_limit is not None else cases
+    if settings.case_limit is not None:
+        configuration_error('Use either --case-id or --case-limit, not both')
+    requested = settings.case_ids
+    if (not isinstance(requested, (list, tuple)) or not requested or
+            any(not isinstance(case_id, str) or not case_id.strip() for case_id in requested)):
+        configuration_error('case-id must contain one or more nonempty committed case IDs')
+    selected = set(requested)
+    if len(selected) != len(requested):
+        configuration_error('Duplicate case-id selections are not allowed')
+    if not selected.issubset({case['case_id'] for case in cases}):
+        configuration_error('Unknown case-id; select only committed fixture case IDs')
+    # Preserve fixture order, independently of the order of repeated CLI flags.
+    return [case for case in cases if case['case_id'] in selected]
 
 
 def _create_fixture(path, fixture):
@@ -595,7 +614,6 @@ def _prepare(settings):
     output = Path(settings.output)
     if output.exists() and (not output.is_dir() or any(output.iterdir())):
         configuration_error('Output must be a new directory or an existing empty directory')
-    output.mkdir(parents=True, exist_ok=True)
     return transport, preflight, output
 
 
@@ -611,6 +629,7 @@ def markdown_summary(report):
              '- Requested-model accuracy attribution valid: **' + str(report['runtime_evidence']['requested_model_accuracy_attribution_valid']).lower() + '**.',
              '- Response identity status: `' + report['runtime_evidence']['response_model_identity']['status'] + '`.',
              '- Running-model context/digest consistency: `' + str(report['runtime_evidence']['runner_configuration_consistent']) + '` (`None` means unverified).',
+             '- Selected cases: ' + str(report['coverage']['selected_cases']) + ' / ' + str(report['coverage']['available_cases']) + ' available (`' + report['coverage'].get('selection_mode', 'not_recorded') + '`).',
              '- Measured attempts: ' + str(metrics['measured_attempts']) + ' / ' + str(metrics['scheduled_measured_attempts']) + ' scheduled.',
              '- Warm-up attempts are recorded separately and excluded from every accuracy metric.', '',
              '| Metric | Count / denominator | Percent |', '|---|---:|---:|']
@@ -646,7 +665,9 @@ def markdown_summary(report):
 def run_evaluation(settings: Settings, *, model_factory: Callable | None = None):
     transport, preflight, output = _prepare(settings)
     fixture, all_cases, cases_sha256 = _load_cases()
-    cases = all_cases[:settings.case_limit] if settings.case_limit is not None else all_cases
+    cases = _select_cases(settings, all_cases)
+    # Invalid selections must not create output or reach a live runtime probe.
+    output.mkdir(parents=True, exist_ok=True)
     source = _source_provenance()
     provenance = 'real_local_model' if model_factory is None else 'injected_test_model'
     fresh_start, fresh_end, after_warmup = None, None, None
@@ -704,6 +725,7 @@ def run_evaluation(settings: Settings, *, model_factory: Callable | None = None)
                        'temperature': 0, 'stream': False, 'response_format': {'type': 'json_object'},
                        'reasoning_effort_requested': settings.reasoning_effort,
                        'warmup': settings.warmup, 'case_limit': settings.case_limit,
+                       'case_ids': list(settings.case_ids) if settings.case_ids is not None else None,
                        'relational_read': False, 'fixture_max_rows': MAX_ROWS,
                        'fixture_query_timeout_ms': QUERY_TIMEOUT_MS,
                        'metadata_consent': True, 'fixture_execution_consent': True,
@@ -729,6 +751,8 @@ def run_evaluation(settings: Settings, *, model_factory: Callable | None = None)
                           'database_sha256_after': after, 'source_unchanged': before == after},
               'coverage': {'case_file_sha256': cases_sha256, 'available_cases': len(all_cases),
                            'selected_cases': len(cases),
+                           'selection_mode': ('case_ids' if settings.case_ids is not None else
+                                              'case_limit' if settings.case_limit is not None else 'all'),
                            'complete_case_set': len(cases) == len(all_cases) and len(measured) == len(scheduled),
                            'all_selected_attempts_completed': len(measured) == len(scheduled),
                            'stop_reason': stop_reason,
@@ -755,7 +779,10 @@ def parser():
     result.add_argument('--max-tokens', type=int, default=1024)
     result.add_argument('--reasoning-effort', choices=EFFORTS)
     result.add_argument('--warmup', type=int, default=1)
-    result.add_argument('--case-limit', type=int)
+    selection = result.add_mutually_exclusive_group()
+    selection.add_argument('--case-limit', type=int)
+    selection.add_argument('--case-id', dest='case_ids', action='append', metavar='ID',
+                           help='Select a committed case ID; repeat for multiple cases. Fixture order is preserved.')
     result.add_argument('--output', type=Path, required=True)
     result.add_argument('--preflight', type=Path)
     result.add_argument('--allow-metadata-to-model', action='store_true')

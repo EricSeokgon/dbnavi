@@ -20,6 +20,8 @@ python -m dbnavi studio --db demo.sqlite --allow-table customers --allow-table o
 
 PostgreSQL 직접 연결에서도 기존 JDBC 설정에 위 환경변수를 추가합니다.
 옵션은 기본 비활성화이며 관리형 프로파일에 영구 저장하지 않습니다.
+프로파일의 Audit DB 선택은 감사 이력·통계 설정이며, Explain 활성화와는
+별개입니다. 감사 파일만 선택해도 실행 계획 기능이 켜지는 것은 아닙니다.
 
 ## 2. 실행 계획 조회
 
@@ -56,16 +58,39 @@ Compare plans를 누릅니다. 동일 요청 여부, 반환 계획 일치 여부
 
 ## 4. 조회 통계
 
-직접 실행 모드에서 초기화된 별도 감사 DB를 설정한 경우에만 사용할 수 있습니다.
+직접 연결 또는 관리형 프로파일에 초기화된 별도 감사 DB를 설정하면 사용할 수
+있습니다. 감사 파일은 한 번만 초기화하며 기존 파일이 있으면 초기화 명령을
+반복하지 않습니다. 직접 연결 예제는 다음과 같습니다.
 
 ```powershell
 python -m dbnavi init-audit --audit-db audit.sqlite
 python -m dbnavi studio --db demo.sqlite --allow-table customers --allow-table orders --audit-db audit.sqlite
 ```
 
+관리형 연결은 `python -m dbnavi studio --profile-db studio-profiles.sqlite`로
+연결 관리자를 열고 **Audit DB (optional)**의 Browse로 초기화한 감사 파일을
+선택합니다. **Save profile → Test connection → Open workspace** 순서로
+적용한 뒤 조회를 실행하고 Local audit statistics를 확인합니다. SQLite와 JDBC
+모두 지원하는 선택형 설정이며, 사용하지 않으면 입력란을 비워 저장합니다.
+자세한 경로·파일 분리·호환 조건은 [연결 관리 가이드](STUDIO_CONNECTIONS.ko.md)에 있습니다.
+
+`--profile-db`에 `--audit-db`를 혼합하는 방식은 계속 거부됩니다. 프로파일
+저장이나 Test/Open은 감사 파일을 만들지 않으며, 감사 파일이 없거나 잘못된
+형식이면 연결을 중단합니다. 연결 검사 자체는 통계에 집계할 감사 이벤트를
+남기지 않습니다. 이 세션에서 새 Explain을 수행하려면 별도의
+`--enable-query-explain`으로 관리형 세션을 시작해야 합니다. 기존 감사 파일의
+Explain 기록은 이 옵션 없이도 통계에 포함될 수 있습니다.
+
 Local audit statistics는 해당 감사 파일의 최근 최대 100개 기록을
 조회 및 Explain으로 분류하여 성공률, 평균/P95/최대 호스트 경과시간을
-표시합니다. 다른 원천 또는 호출 방식이 같은 파일에 기록되어 있을 수
-있으며 현재 연결만의 성능 통계는 아닙니다.
+표시합니다. **감사 파일 전체 범위**이므로 다른 프로파일·원천 또는 호출 방식이
+같은 파일에 기록되어 있을 수 있으며 현재 연결만의 성능 통계는 아닙니다.
+호스트 경과시간을 데이터베이스 엔진의 순수 실행시간으로 해석하지 않습니다.
+프로파일을 전환하면 이전 감사 저장소나 표시한 통계를 새 세션에 이어받지 않습니다.
+
 실제 쿼리 성능 측정, EXPLAIN ANALYZE, 일반 SQL의 자동 Explain 변환,
-자동 인덱스 생성, 영구 계획 저장/내보내기, 관리형 감사 설정은 미지원입니다.
+자동 인덱스 생성, 영구 계획 저장/내보내기는 미지원입니다.
+
+관리형 감사 설정의 설계는 [RFC-0030](rfcs/0030-studio-profile-audit.md),
+구현과 환경별 검증은 [Studio 개발 현황](STUDIO_STATUS.ko.md)을 참고하십시오.
+기존 Windows 화면 검사와 새 프로파일 감사 경로의 검증은 구분합니다.

@@ -204,7 +204,8 @@ thinking 메타데이터가 없거나 추천 값이 null이면 설정을 추측�
 
 | 실행 경로 | 모델 호출 제한 시간 | `reasoning_effort` |
 |---|---|---|
-| 기존 제품 CLI / Studio | 기본 20초 | 기본 생략 |
+| 제품 CLI / Studio 기본 실행 | 기본 20초 | 기본 생략 / Server default |
+| 제품 CLI / Studio 명시적 설정 | 1~600초 선택 가능 | 지원되는 이름 명시 가능 |
 | 평가 도구 기본 실행 | 180초로 명시적 재설정 | 생략 |
 | 위 Qwen3.8 평가 예제 | 180초로 명시적 재설정 | 지원 확인 후 `none` 명시 |
 
@@ -212,6 +213,15 @@ thinking 메타데이터가 없거나 추천 값이 null이면 설정을 추측�
 180초 및 `none`을 사용한 평가 성공만으로, 설정을 바꾸지 않은 GUI에서
 20초 안에 응답하거나 기본 thinking 모드와 호환된다고 결론 내리지 마십시오.
 [제품 전송 기본값](../dbnavi/llm.py) · [평가 설정](../scripts/evaluate_local_model.py)
+
+제품에서 같은 조건을 사용하려면 `ask`에 `--llm-timeout 180 --reasoning-effort none`을
+지정합니다. Studio의 AI query 탭에서는 `Model timeout (s)`를 180,
+`Reasoning effort`를 `none`으로 선택합니다. `--timeout-ms` 또는
+`DB timeout (ms)`는 DB 쿼리에 적용되는 별도 값입니다.
+기본 `Server default`는 필드 생략이며 명시적 `none`과 다릅니다.
+제품 경로의 새 제안 및 한 번의 명시적 수정 제안이 이 설정을 사용합니다.
+자세한 사용 절차는 [Studio·CLI 가이드](STUDIO_AI.ko.md),
+호환성과 검증 범위는 [RFC-0028](rfcs/0028-query-model-controls.md)을 참고합니다.
 
 `-CaseLimit` 평가는 일부 사례의 결과입니다. 전체 평가를 대신하지 않습니다.
 기본 warm-up 1회는 별도로 기록되며 정확도 집계에서 제외됩니다.

@@ -30,7 +30,13 @@ DBHub와 Google MCP Toolbox는 다중 DB와 MCP 연동을 이미 제공한다. D
 
 ## 기술 결정
 
-최초 검증은 설치 부담이 낮은 Python 3.11+ 표준 라이브러리와 SQLite를 사용한다. 이는 Java 21/JDBC 제품 구현을 포기하는 결정이 아니다. 실제 제품형 엔진으로 Java 21/JDBC, Electron/React GUI를 우선 검토한다. PostgreSQL 연결·권한·시간 제한을 검증한 후 Oracle, MySQL, SQL Server, Denodo, Trino를 확장한다. Iceberg는 Trino/Spark 또는 Catalog API를 통한 접근이 적합하며 SQL DB와 동일하게 가정하지 않는다.
+최초 검증에는 설치 부담이 낮은 Python 3.11+ 표준 라이브러리와 SQLite를 사용했다.
+현재는 Python CLI/Tk Studio와 SQLite 및 Java 21/JDBC PostgreSQL 어댑터를 제공한다.
+Java 21/JDBC 제품형 엔진으로 발전시키는 방향을 유지하며, 초기에 검토한
+Electron/React는 후속 GUI 방식 검토 대상으로 구분한다. PostgreSQL 연결·권한·시간
+제한의 검증을 기반으로 Oracle, MySQL, SQL Server, Denodo, Trino 확장을 추진한다.
+Iceberg는 Trino/Spark 또는 Catalog API를 통한 접근이 적합하며 SQL DB와 동일하게
+가정하지 않는다.
 
 ## 운영과 거버넌스
 
@@ -44,7 +50,10 @@ DBHub와 Google MCP Toolbox는 다중 DB와 MCP 연동을 이미 제공한다. D
 - 정책 우회·프롬프트 인젝션·데이터 유출·자원 고갈 대응 검토
 - 한국어/영어 문서, 최소 사용 예제, 재현 가능한 테스트 및 릴리스 절차
 
-현재는 SQLite 읽기 검증과 계약 초안 단계이며 DBMS/LLM/표준화 완료를 의미하지 않는다.
+현재 구현 범위는 제한된 SQLite/PostgreSQL 조회, Python/Tk Studio, 선택형 로컬
+모델 계획 생성과 별도 정책·검토·최종 적용을 요구하는 고정 합성 변경이다.
+일반 운영 DB 쓰기, 독립 승인자 인증과 표준화 완료를 의미하지 않는다.
+구현과 커밋·환경별 검증 근거는 [Studio 개발 현황](STUDIO_STATUS.ko.md)에서 구분한다.
 
 ## 조사 자료
 

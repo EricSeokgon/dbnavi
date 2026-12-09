@@ -122,7 +122,7 @@ class HistoryPanel:
         self.state.set('All')
         self.status.set('Refresh to read the configured local audit file. No source query is sent.'
                         if self.controller.enabled else
-                        'No audit file is configured for this session. Open direct Studio with --audit-db to view recorded metadata.')
+                        'No audit file is configured. Set Audit DB in the connection profile or use --audit-db for a direct session.')
         self.controls()
 
     def dispose(self):

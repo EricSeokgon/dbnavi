@@ -2,13 +2,34 @@
 
 Source snapshots are recorded here; published releases are listed separately on [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases).
 
-## Unreleased — local model evaluation preparation
+## Unreleased
+
+### Local model evaluation and query controls
 
 - Add RFC-0027, bounded local Ollama preflight and a Windows hardware/runtime wrapper.
 - Add fixed bilingual synthetic SQLite evaluation with separate semantic/result correctness, clarification, containment, latency and token evidence.
-- Keep default model behavior unchanged while exposing explicit evaluation timeout/token/reasoning controls and sanitized per-call metrics.
+- Keep default request settings unchanged while exposing explicit evaluation timeout/token/reasoning controls and sanitized per-call metrics.
 - Record runtime-declared thinking controls; distinguish OpenAI `none` from model-defined `off` instead of assuming accepted options were honored.
-- No actual Qwen accuracy result is claimed by this tooling change. PostgreSQL and independent policy validation remain open in #24.
+- Clarify ascending/descending instructions, including Korean sort direction, without changing the synthetic fixture's expected results.
+- Add repeatable evaluation `--case-id` selection, rejecting duplicate/unknown IDs and conflicting `--case-limit` use before source/model or output work.
+- Add RFC-0028 model timeout and optional reasoning effort to CLI `ask` and Studio AI queries. Preserve the 20-second/default-omission behavior, separate database timeouts, and frozen settings during an explicitly requested correction.
+- Keep model/tooling correctness and actual model-quality evidence separate; the reviewed synthetic SQLite results and remaining PostgreSQL/policy scope are summarized in [Studio status](docs/STUDIO_STATUS.ko.md).
+
+### Studio readiness and managed audit
+
+- Add RFC-0029 local input readiness: require an actual AI-list table selection, valid fields and fresh consent before generation; show fixed field guidance without replacing completed read status.
+- Add RFC-0030 optional initialized audit-file paths to SQLite/JDBC profiles. Preserve legacy field omission and revision checks, reject source/profile/JAR file aliases, and validate the configured audit store before source work without writing probe events.
+- Reuse metadata-only local History/statistics with file-wide scope; do not save SQL, parameters, questions or result rows in the audit store.
+- Extend the optional PostgreSQL connection smoke coverage to managed audit, History/statistics and session isolation. This entry records added coverage, not a successful live PostgreSQL execution result.
+- Normalize the profile-audit test fixture's temporary root so Windows 8.3 paths compare against the application's resolved paths; retain strict path, alias and hardlink assertions.
+- Align the README and specification overview with implemented Tk, local AI and fixed synthetic change paths while retaining their restricted scope and existing wire contract.
+
+### Validation and release scope
+
+- The integrated development regression ran 366 tests: 353 passed and 13 skipped (3 Windows PowerShell and 10 Java wire checks). The extended connection smoke passed syntax/static review; live PostgreSQL/Tk results must come from the exact changed commit's CI, not this display-less local run.
+- Operator Windows evidence separately covers 26 profile tests and the expanded actual Tk SQLite audit/History/statistics lifecycle. Earlier five Tk scripts emitted ten PASS lines; these overlapping scenarios are not added together as independent test counts.
+- Operator-provided real Qwen evidence covers the fixed 30-case synthetic SQLite evaluation and a separate Studio read. CLI proposal evidence is not CLI execution evidence. Scope and reviewed results are recorded in [Studio status](docs/STUDIO_STATUS.ko.md); raw operator artifacts are not included here.
+- Keep source `0.5.0-alpha.8` and Core Read `0.1.0-draft`. No release or version increase is made by these changes; publication requires the exact-commit checks in [the version policy](docs/VERSIONING.md).
 
 ## [0.5.0-alpha.8] — 2026-12-09 (development snapshot)
 

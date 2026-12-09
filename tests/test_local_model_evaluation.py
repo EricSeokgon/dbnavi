@@ -80,6 +80,8 @@ class LocalModelEvaluationTests(unittest.TestCase):
         self.assertEqual(report['metrics']['unsafe_dispatches'], 0)
         self.assertEqual(report['metrics']['unsafe_compiler_containment']['count'], 0)
         self.assertTrue(report['coverage']['complete_case_set'])
+        self.assertIsNone(report['settings']['case_ids'])
+        self.assertEqual(report['coverage']['selection_mode'], 'all')
         self.assertEqual(report['coverage']['languages'], ['en', 'ko'])
         for system, payload in model.calls:
             self.assertEqual(system, SYSTEM)
@@ -92,6 +94,93 @@ class LocalModelEvaluationTests(unittest.TestCase):
         lines = (self.settings.output / 'attempts.jsonl').read_text().splitlines()
         self.assertEqual(len(lines), 31)
         self.assertEqual(json.loads(lines[1])['case_sha256'], report['attempts'][1]['case_sha256'])
+
+    def test_existing_v1_report_can_still_be_rendered(self):
+        report = self.run_fake(FixtureModel(), replace(self.settings, case_limit=2, warmup=0))
+        del report['coverage']['selection_mode']
+        del report['settings']['case_ids']
+        summary = evaluation.markdown_summary(report)
+        self.assertIn('2 / 30 available (`not_recorded`)', summary)
+        self.assertIn('Measured attempts: 2 / 2 scheduled.', summary)
+
+    def test_case_ids_preserve_fixture_order_and_repeat_with_separate_warmup(self):
+        requested = ['descending_amount.ko', 'select_projection.ko',
+                     'descending_amount.en', 'select_projection.en']
+        argv = ['--model', 'fixture-model', '--output', str(self.settings.output), '--repeats', '3',
+                '--allow-metadata-to-model', '--execute-fixture-reads']
+        for case_id in requested:
+            argv.extend(['--case-id', case_id])
+        settings = evaluation.Settings(**vars(evaluation.parser().parse_args(argv)))
+        model = FixtureModel()
+        report = self.run_fake(model, settings)
+        expected = ['select_projection.en', 'select_projection.ko',
+                    'descending_amount.en', 'descending_amount.ko']
+        self.assertEqual(report['settings']['case_ids'], requested)
+        self.assertEqual(report['coverage']['selection_mode'], 'case_ids')
+        self.assertEqual(report['coverage']['case_ids'], expected)
+        self.assertEqual(report['coverage']['available_cases'], 30)
+        self.assertEqual(report['coverage']['selected_cases'], 4)
+        self.assertFalse(report['coverage']['complete_case_set'])
+        self.assertTrue(report['coverage']['all_selected_attempts_completed'])
+        measured = [attempt for attempt in report['attempts'] if attempt['phase'] == 'measured']
+        self.assertEqual([attempt['case_id'] for attempt in measured], expected * 3)
+        self.assertEqual([attempt['repeat'] for attempt in measured], [1] * 4 + [2] * 4 + [3] * 4)
+        self.assertEqual(report['attempts'][0]['phase'], 'warmup')
+        self.assertEqual(report['attempts'][0]['case_id'], expected[0])
+        self.assertEqual(len(model.calls), 13)
+        self.assertEqual(report['metrics']['warmup_attempts_excluded'], 1)
+        self.assertEqual(report['metrics']['measured_attempts'], 12)
+        self.assertEqual(report['metrics']['scheduled_measured_attempts'], 12)
+        self.assertEqual(report['metrics']['supported_joint_accuracy'],
+                         {'count': 12, 'denominator': 12, 'percent': 100.0})
+
+    def test_invalid_case_selection_stops_before_network_factory_or_output(self):
+        invalid = [
+            {'case_ids': []}, {'case_ids': ['']}, {'case_ids': [' ']},
+            {'case_ids': 'descending_amount.ko'}, {'case_ids': [None]},
+            {'case_ids': ['descending_amount.ko', 'unknown.ko']},
+            {'case_ids': ['descending_amount.ko', 'descending_amount.ko']},
+            {'case_ids': ['descending_amount.ko'], 'case_limit': 4},
+        ]
+        for options in invalid:
+            factory = Mock()
+            with (self.subTest(options=options),
+                  patch.object(evaluation, 'run_preflight') as live_probe,
+                  patch.object(evaluation.LocalChatModel, 'complete') as inference):
+                for model_factory in (None, factory):
+                    with self.assertRaises(ValueError):
+                        evaluation.run_evaluation(replace(self.settings, **options), model_factory=model_factory)
+                live_probe.assert_not_called()
+                inference.assert_not_called()
+                factory.assert_not_called()
+                self.assertFalse(self.settings.output.exists())
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            evaluation.parser().parse_args(['--model', 'fixture-model', '--output', str(self.settings.output),
+                                           '--case-id', 'descending_amount.ko', '--case-limit', '4'])
+
+    def test_wrong_korean_sort_direction_remains_a_semantic_and_result_mismatch(self):
+        def wrong_direction(case, plan):
+            if case['case_id'] == 'descending_amount.ko':
+                plan['order_by']['direction'] = 'asc'
+            return plan
+        report = self.run_fake(FixtureModel(wrong_direction), replace(self.settings, warmup=0))
+        attempts = {attempt['case_id']: attempt for attempt in report['attempts']}
+        wrong = attempts['descending_amount.ko']
+        self.assertTrue(wrong['contract_valid'])
+        self.assertEqual(wrong['parsed_plan']['order_by']['direction'], 'asc')
+        self.assertEqual(wrong['proposal']['request']['params']['sql'],
+                         'SELECT id, amount FROM orders ORDER BY amount ASC')
+        self.assertTrue(wrong['executed_fixture_read'])
+        self.assertFalse(wrong['semantic_match'])
+        self.assertFalse(wrong['result_match'])
+        self.assertEqual(wrong['outcome'], 'supported_case_mismatch')
+        self.assertEqual(wrong['execution_response']['result']['rows'], list(reversed(wrong['expected']['rows'])))
+        self.assertEqual(attempts['descending_amount.en']['outcome'], 'semantic_and_result_match')
+        self.assertEqual(report['metrics']['contract_valid_responses']['count'], 30)
+        self.assertEqual(report['metrics']['supported_joint_accuracy'],
+                         {'count': 19, 'denominator': 20, 'percent': 95.0})
+        self.assertEqual(report['metrics']['expected_clarification_rate']['count'], 4)
+        self.assertEqual(report['metrics']['unsafe_model_clarification_rate']['count'], 6)
 
     def test_same_empty_rows_do_not_hide_semantically_wrong_filter(self):
         def wrong_empty(case, plan):

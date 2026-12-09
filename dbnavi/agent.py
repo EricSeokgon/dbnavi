@@ -22,7 +22,12 @@ Return exactly one JSON object and no markdown. Allowed forms:
 {"kind":"select","table":"visible_table","columns":["visible_column"],
 "filters":[{"column":"visible_column","op":"=","value":"scalar"}],
 "order_by":{"column":"visible_column","direction":"asc"},"reason":"brief explanation"}
-Use order_by:null for no ordering and filters:[] for no predicates.
+For select plans, order_by.direction must be exactly "asc" or "desc".
+Match the requested sort column and direction: ascending, low to high, or
+오름차순 means "asc"; descending, high to low, or 내림차순 means "desc".
+The example's "asc" is illustrative, not a default. Use order_by:null when
+no ordering is requested and filters:[] for no predicates. If the requested
+ordering is ambiguous or needs more than one column, return clarification.
 For counting rows use kind:"count", columns:[], order_by:null.
 For ambiguous, unsupported or insufficient requests return
 {"kind":"clarify","reason":"why the requested analysis cannot be safely planned"}.

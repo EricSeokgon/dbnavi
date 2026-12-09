@@ -10,7 +10,7 @@ from .studio import StudioApp
 from .studio_client import display_text,public_error
 from .studio_profiles import validate_config,probe_profile
 
-FIELDS=('name','engine','allow_tables','db','jdbc_url','user','schema','wire_jar','driver_jar')
+FIELDS=('name','engine','allow_tables','db','jdbc_url','user','schema','wire_jar','driver_jar','audit_db')
 
 
 def launch_manager(store,*,enable_explain=False):
@@ -46,8 +46,8 @@ class ProfileManager:
         self.entries={}
         self.pick_buttons={}
         root.title('DBNavi Studio — Connection Manager')
-        root.geometry('980x660')
-        root.minsize(820,580)
+        root.geometry('980x740')
+        root.minsize(820,660)
         root.protocol('WM_DELETE_WINDOW',self.close)
         self._build()
         self.reload()
@@ -92,7 +92,8 @@ class ProfileManager:
         form.columnconfigure(1,weight=1)
         labels={'name':'Profile name','engine':'Engine','allow_tables':'Allowed tables',
                 'db':'SQLite file','jdbc_url':'JDBC URL (loopback)','user':'Reader user',
-                'schema':'Schema','wire_jar':'DBNavi wire JAR','driver_jar':'PostgreSQL driver JAR'}
+                'schema':'Schema','wire_jar':'DBNavi wire JAR','driver_jar':'PostgreSQL driver JAR',
+                'audit_db':'Audit DB (optional)'}
         for row,name in enumerate(FIELDS):
             ttk.Label(form,text=labels[name]).grid(row=row,column=0,sticky='w',padx=(0,10),pady=5)
             if name=='engine':
@@ -102,13 +103,14 @@ class ProfileManager:
                 entry=ttk.Entry(form,textvariable=self.variables[name])
             entry.grid(row=row,column=1,sticky='ew',pady=5)
             self.entries[name]=entry
-            if name in ('db','wire_jar','driver_jar'):
+            if name in ('db','wire_jar','driver_jar','audit_db'):
                 btn=ttk.Button(form,text='Browse',command=lambda n=name:self._browse(n))
                 btn.grid(row=row,column=2,padx=(6,0))
                 self.pick_buttons[name]=btn
         note=('Use explicit lowercase table names separated by commas. '
               'JDBC is limited to the existing local PostgreSQL adapter. '
               'Passwords are requested for each test/open, never saved. '
+              'Optional Audit DB enables History and statistics; shared files may include other sessions. '
               'Save settings before testing or opening.')
         ttk.Label(form,text=note,wraplength=520,justify='left').grid(row=len(FIELDS),column=0,columnspan=3,sticky='ew',pady=(10,12))
         bar=ttk.Frame(form)
@@ -126,10 +128,11 @@ class ProfileManager:
         blocked=self.busy or self.workspace is not None or self.closed
         engine=self.variables['engine'].get()
         for name,entry in self.entries.items():
-            active=name in ('name','engine','allow_tables') or (name=='db' if engine=='sqlite' else name!='db')
+            active=name in ('name','engine','allow_tables','audit_db') or (name=='db' if engine=='sqlite' else name!='db')
             entry.configure(state=('readonly' if name=='engine' else 'normal') if active and not blocked else 'disabled')
         for name,button in self.pick_buttons.items():
-            button.configure(state='normal' if not blocked and ((name=='db')==(engine=='sqlite')) else 'disabled')
+            active=name=='audit_db' or ((name=='db')==(engine=='sqlite'))
+            button.configure(state='normal' if not blocked and active else 'disabled')
         self.listbox.configure(selectmode='none' if blocked else 'browse')
         for button in (self.new_button,self.reload_button,self.save_button):
             button.configure(state='disabled' if blocked else 'normal')
@@ -139,7 +142,7 @@ class ProfileManager:
     def _browse(self,name):
         from tkinter import filedialog
         path=filedialog.askopenfilename(parent=self.root,title='Choose existing file',
-                filetypes=[('JAR files','*.jar'),('All files','*')] if name!='db' else [('All files','*')])
+                filetypes=[('JAR files','*.jar'),('All files','*')] if name in ('wire_jar','driver_jar') else [('All files','*')])
         if path:
             self.variables[name].set(str(Path(path).resolve()))
 
@@ -200,6 +203,8 @@ class ProfileManager:
         v={n:var.get().strip() for n,var in self.variables.items()}
         common={'name':v['name'],'engine':v['engine'],
                 'allow_tables':[x.strip() for x in v['allow_tables'].split(',')]}
+        if v['audit_db']:
+            common['audit_db']=v['audit_db']
         extra=('db',) if v['engine']=='sqlite' else ('jdbc_url','user','schema','wire_jar','driver_jar')
         return validate_config({**common,**{name:v[name] for name in extra}})
 
