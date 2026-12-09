@@ -40,3 +40,6 @@ RFC-0021 limits graph construction to explicitly filtered visible tables and exi
 
 ## Studio SQL editor
 RFC-0022 adds bounded ephemeral editor tabs and local display helpers. Formatting, completion and input checks are not SQL validation or permission grants. All actual reads still use the configured read-only service. No extra DB queries for sort/filter, no persisted SQL/results or model calls. Refresh clears all tab results; disconnect drops the workspace. This is not secure memory erasure. Use trusted synthetic sources.
+
+## Studio local AI reads
+RFC-0023 limits model planning to explicitly selected schema metadata and the consented question, with local loopback transport. Comments and question content can be sensitive; local transport does not guarantee offline server behavior. Exact compiled read request must be separately reviewed and confirmed once. No source-row/model feedback, model execution tools, automatic retry or write methods. One explicit QUERY_FAILED correction only; other failures are not repairable. No saved AI settings or independent authenticated approval. Use synthetic data only.

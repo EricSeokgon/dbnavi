@@ -181,6 +181,44 @@ def verify(service,dialect):
         pump(root,app)
         assert len(app.objects.get_children())==2
         print('PASS actual Tk Studio explorer, metadata, parameterized result grid and read policy ('+dialect+')')
+        from unittest.mock import Mock,patch
+        panel=app.ai_panel
+        app.tabs.select(panel.frame)
+        model=Mock()
+        model.complete.return_value={'kind':'select','table':'orders','columns':['id','amount'],
+            'filters':[{'column':'customer_id','op':'=','value':1}],
+            'order_by':{'column':'id','direction':'asc'},'reason':'Synthetic candidate'}
+        panel.assistant.model_factory=Mock(return_value=model)
+        panel.model.set('fake-model')
+        panel.question.insert('1.0','List orders for customer 1')
+        panel.tables.selection_set(panel.names.index('orders'))
+        root.update()
+        assert panel.generate_button.instate(('disabled',))
+        panel.consent.set(True)
+        panel.generate_button.invoke()
+        pump(root,app)
+        assert panel.assistant.can_run,panel.status.get()
+        assert not panel.consent.get()
+        assert not panel.results.get_children()
+        assert 'SELECT id, amount FROM orders' in panel.review.get('1.0','end-1c')
+        with patch('tkinter.messagebox.askyesno',return_value=False):
+            panel.run_button.invoke()
+        assert panel.assistant.can_run and not panel.results.get_children()
+        with patch('tkinter.messagebox.askyesno',return_value=True):
+            panel.run_button.invoke()
+            pump(root,app)
+        assert panel.assistant.state=='executed',panel.status.get()
+        assert model.complete.call_count==1
+        assert len(panel.results.get_children())==2
+        first_row=panel.results.item(panel.results.get_children()[0],'values')
+        assert list(map(str,first_row))==['1',str(expected)],first_row
+        assert panel.run_button.instate(('disabled',))
+        app.refresh_button.invoke()
+        pump(root,app)
+        assert panel.assistant.state=='empty' and not panel.results.get_children()
+        assert panel.review.get('1.0','end-1c')==''
+        assert not panel.consent.get()
+        print('PASS actual Tk Studio consent, exact AI review, cancellation, read and refresh ('+dialect+')')
     finally:
         if root.winfo_exists():
             root.destroy()

@@ -157,3 +157,6 @@ See [RFC-0016](../docs/rfcs/0016-postgres-sandbox-apply.md). A separate local op
 
 ## Studio SQL editor
 [RFC-0022](../docs/rfcs/0022-studio-sql-editor.md) specifies local editor tabs, lexical display helpers, visible metadata suggestions and returned-result navigation. No new wire methods or SQL grammar expansion.
+
+## Studio AI query assistant
+[RFC-0023](../docs/rfcs/0023-studio-ai-query.md) describes the local host UI and the existing single-table structured planner with explicit consent and one-shot exact read review. No new wire operations or model execution authority.

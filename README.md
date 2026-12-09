@@ -2,9 +2,9 @@
 
 **One Interface. Any Database. Any AI.**
 
-[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.4-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.5-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.5.0-alpha.4`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.5.0-alpha.5`** · **Specification: `0.1.0-draft`**
 
 [Main version](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [Development version](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [Version policy](docs/VERSIONING.md)
 
@@ -174,3 +174,6 @@ Search visible tables by name/schema and build a metadata-only ERD for 1–12 fi
 
 ### v0.5.0-alpha.4: Studio SQL editor and result navigation
 Open up to five in-memory query tabs with independent editor settings and last results. Highlight common lexical tokens, normalize keyword capitalization, choose explicit visible metadata completion, validate input bounds and sort/filter returned display rows. SQL policy remains with the read engine; no saved SQL, exports, model or write controls. See [RFC-0022](docs/rfcs/0022-studio-sql-editor.md) and [Korean guide](docs/STUDIO_SQL.ko.md).
+
+### v0.5.0-alpha.5: Studio local AI query assistant
+Open the AI query tab on a configured read-only source, choose 1–4 visible tables and a local model, consent to each question/metadata transfer, then separately review and confirm the exact compiled read request. Single-table select/count, bounded results and one explicit QUERY_FAILED correction. No automatic execution, saved AI settings or result/model feedback. See [RFC-0023](docs/rfcs/0023-studio-ai-query.md) and [Korean guide](docs/STUDIO_AI.ko.md). Actual model quality remains deferred in #24.
