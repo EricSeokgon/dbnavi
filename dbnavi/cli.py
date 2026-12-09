@@ -66,7 +66,7 @@ def main(argv=None):
     diagnose.add_argument('error_code')
     analyze=sub.add_parser('analyze-plan',help='Analyze a saved non-executing explain response locally')
     analyze.add_argument('--response',type=Path,required=True)
-    for name in ('call','mcp-serve','ask','propose-change','review-change','apply-change','apply-status','reconcile-change'):
+    for name in ('call','mcp-serve','ask','studio','propose-change','review-change','apply-change','apply-status','reconcile-change'):
         p=sub.add_parser(name)
         p.add_argument('--audit-db',type=Path,help='Opt-in initialized separate local audit database')
         p.add_argument('--glossary',type=Path,help='Trusted local operator glossary JSON; requires --source-key')
@@ -175,8 +175,11 @@ def main(argv=None):
             # Never write audit records to the source database, including hard links.
             if args.engine=='sqlite' and args.db.exists() and args.audit_db.exists() and os.path.samefile(args.db,args.audit_db):
                 raise ValueError('Audit database must be separate from source database')
-            channel={'call':'cli','mcp-serve':'mcp','ask':'ai_cli','review-change':'cli','apply-change':'cli','apply-status':'cli','reconcile-change':'cli','propose-change':'cli'}[args.command]
+            channel={'call':'cli','mcp-serve':'mcp','ask':'ai_cli','review-change':'cli','apply-change':'cli','apply-status':'cli','reconcile-change':'cli','propose-change':'cli','studio':'cli'}[args.command]
             service=AuditedService(service,AuditStore(args.audit_db),channel)
+        if args.command=='studio':
+            from .studio import launch
+            return launch(service)
         if args.command=='propose-change':
             policy=(SandboxPolicy.load(args.write_policy,args.source_key) if args.engine=='sqlite'
                     else postgres_apply.PostgresSandboxPolicy.load(args.write_policy,args.source_key,jdbc_service))
@@ -265,6 +268,8 @@ def main(argv=None):
             code=exc.code if isinstance(exc,NaviError) else 'INVALID_ARGUMENT'
             message=exc.message if isinstance(exc,NaviError) else 'Invalid request or local configuration'
             print(json.dumps({'status':'error','error':{'code':code,'message':message}},ensure_ascii=True))
+        elif args.command=='studio':
+            print('Studio could not start. Check the read-source configuration, Tkinter and desktop display.',file=sys.stderr)
         elif args.command=='call':
             print(json.dumps({'version':VERSION,'request_id':None,'ok':False,'error':{'code':'INVALID_ARGUMENT','message':'Invalid request or local configuration'}}))
         else:
