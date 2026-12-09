@@ -142,7 +142,7 @@ class StudioChangeTests(unittest.TestCase):
         self.assertEqual(r['review']['stale_reason'],'OLD_VALUE_MISMATCH')
         self.assertEqual(r['apply']['review_state'],'STALE')
         self.assertFalse(r['review']['row_state_verified'])
-        with self.assertRaises(NaviError):self.c.request_approval()
+        self.assertEqual(self.c.request_approval()['apply']['review_state'],'STALE')
         self.assertEqual(self.amounts(),[(1,12000),(2,8000)])
 
     def test_drift_during_approval(self):
@@ -253,3 +253,11 @@ class StudioChangeTests(unittest.TestCase):
             self.assertEqual(launch.call_count,2)
         with patch.object(sys,'stderr',io.StringIO()),self.assertRaises(SystemExit):
             main(['studio','--db',str(self.source),'--allow-table','write_items','--enable-sandbox-write'])
+
+    def test_constraint_failure_preserves_business_row(self):
+        self.approved(new='-1')
+        r=self.c.apply(lambda _: 'APPLY')
+        self.assertEqual(r['apply']['apply_state'],'ROLLED_BACK')
+        self.assertEqual(r['apply']['outcome_code'],'CONSTRAINT_OR_QUERY_FAILED')
+        self.assertEqual(self.amounts(),[(1,12000),(2,8000)])
+        self.assertEqual(self.c.reconcile()['last_action']['evidence'],'ABSENT')

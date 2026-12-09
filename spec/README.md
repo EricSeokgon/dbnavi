@@ -160,3 +160,6 @@ See [RFC-0016](../docs/rfcs/0016-postgres-sandbox-apply.md). A separate local op
 
 ## Studio AI query assistant
 [RFC-0023](../docs/rfcs/0023-studio-ai-query.md) describes the local host UI and the existing single-table structured planner with explicit consent and one-shot exact read review. No new wire operations or model execution authority.
+
+## Studio synthetic change operator workspace
+[RFC-0024](../docs/rfcs/0024-studio-governed-change.md) describes the separate trusted-local amount-only synthetic workflow, private draft file and explicit modal decisions. No new Core Read or MCP operation.

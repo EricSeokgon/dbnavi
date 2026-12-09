@@ -2,9 +2,9 @@
 
 **하나의 인터페이스로 모든 데이터베이스와 AI를 연결합니다.**
 
-[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.5-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.6-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.5.0-alpha.5`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.5.0-alpha.6`** · **Specification: `0.1.0-draft`**
 
 현재 체크아웃의 소스 버전 (GitHub 정식 릴리스와 별도)
 
@@ -170,3 +170,6 @@ SQLite/PostgreSQL 로컬 연결 등록·수정·삭제·접속 테스트와 작�
 
 ### v0.5.0-alpha.5: Studio AI Query Assistant
 읽기 전용 연결의 AI query 탭에서 로컬 모델 및 1~4개 테이블을 선택하고 질문/메타데이터 전송에 동의한 후 제안을 검토합니다. 별도 실행 확인을 받은 단일 테이블 SELECT/COUNT만 수행하며 QUERY_FAILED의 명시적 1회 수정 제안을 지원합니다. 자동 실행, 결과 재전송, AI 설정 영구 저장은 하지 않습니다. [실행 가이드](docs/STUDIO_AI.ko.md) · [RFC-0023](docs/rfcs/0023-studio-ai-query.md). 실제 모델 평가는 #24에서 보류합니다.
+
+### v0.5.0-alpha.6: 합성 데이터 변경 운영자 GUI
+별도 studio-change 창에서 수동/동의 기반 AI 변경 후보, 원본 계획 파일 등록, 실제 이전 값 검증, 로컬 승인/거절, 명시적인 쓰기 옵션과 최종 APPLY, 커밋 증적 확인을 제공합니다. 기존 Studio는 읽기 전용입니다. 합성 DB amount 단일 행 UPDATE에 한정합니다. [실행 가이드](docs/STUDIO_CHANGE.ko.md) · [RFC-0024](docs/rfcs/0024-studio-governed-change.md).

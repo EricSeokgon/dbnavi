@@ -2,9 +2,9 @@
 
 **One Interface. Any Database. Any AI.**
 
-[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.5-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.6-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.5.0-alpha.5`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.5.0-alpha.6`** · **Specification: `0.1.0-draft`**
 
 [Main version](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [Development version](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [Version policy](docs/VERSIONING.md)
 
@@ -177,3 +177,6 @@ Open up to five in-memory query tabs with independent editor settings and last r
 
 ### v0.5.0-alpha.5: Studio local AI query assistant
 Open the AI query tab on a configured read-only source, choose 1–4 visible tables and a local model, consent to each question/metadata transfer, then separately review and confirm the exact compiled read request. Single-table select/count, bounded results and one explicit QUERY_FAILED correction. No automatic execution, saved AI settings or result/model feedback. See [RFC-0023](docs/rfcs/0023-studio-ai-query.md) and [Korean guide](docs/STUDIO_AI.ko.md). Actual model quality remains deferred in #24.
+
+### v0.5.0-alpha.6: dedicated synthetic change operator GUI
+The separate studio-change command uses the existing v2 SQLite/PostgreSQL synthetic write policies and review store. Manual or consented AI amount-only candidates, private exclusive draft, actual before-value preview, local approval/rejection, separate final APPLY (explicit opt-in) and receipt reconciliation. Ordinary Studio stays read-only. See [RFC-0024](docs/rfcs/0024-studio-governed-change.md) and [Korean guide](docs/STUDIO_CHANGE.ko.md). No independent authentication, production writes or real model validation.
