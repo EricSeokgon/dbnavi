@@ -2,9 +2,9 @@
 
 **One Interface. Any Database. Any AI.**
 
-[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.2-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.3-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.5.0-alpha.2`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.5.0-alpha.3`** · **Specification: `0.1.0-draft`**
 
 [Main version](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [Development version](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [Version policy](docs/VERSIONING.md)
 
@@ -168,3 +168,6 @@ python -m dbnavi init-studio-profiles --profile-db studio-profiles.sqlite
 python -m dbnavi studio --profile-db studio-profiles.sqlite
 ```
 Create, edit, delete and test local SQLite or loopback PostgreSQL profiles. Prompt for JDBC passwords per test/open; no saved passwords. Disconnect before switching to a fresh workspace. The direct-source CLI remains available. See [RFC-0020](docs/rfcs/0020-studio-connections.md) and [Korean guide](docs/STUDIO_CONNECTIONS.ko.md).
+
+### v0.5.0-alpha.3: filtered explorer and declared FK diagram
+Search visible tables by name/schema and build a metadata-only ERD for 1–12 filtered tables. Inspect ordered declared FK pairs, including composite and self references; implicit target columns remain unnamed. Select an edge or drill into table details. No inferred cardinality, row reads or writes. See [RFC-0021](docs/rfcs/0021-studio-erd.md) and [Korean guide](docs/STUDIO_ERD.ko.md).
