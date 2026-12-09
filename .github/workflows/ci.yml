@@ -27,6 +27,8 @@ jobs:
         run: xvfb-run -a /usr/bin/python3 -m scripts.verify_studio_change
       - name: Actual Tk Studio performance analyzer smoke test
         run: xvfb-run -a /usr/bin/python3 -m scripts.verify_studio_performance
+      - name: Actual Tk Studio local query history smoke test
+        run: xvfb-run -a /usr/bin/python3 -m scripts.verify_studio_history
   studio-windows:
     runs-on: windows-latest
     steps:

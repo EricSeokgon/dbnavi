@@ -2,9 +2,9 @@
 
 **하나의 인터페이스로 모든 데이터베이스와 AI를 연결합니다.**
 
-[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.7-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.8-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.5.0-alpha.7`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.5.0-alpha.8`** · **Specification: `0.1.0-draft`**
 
 현재 체크아웃의 소스 버전 (GitHub 정식 릴리스와 별도)
 
@@ -176,3 +176,7 @@ SQLite/PostgreSQL 로컬 연결 등록·수정·삭제·접속 테스트와 작�
 
 ### v0.5.0-alpha.7: Studio Performance Analyzer
 기존 구조화 Explain을 명시적으로 활성화하면 SQLite/PostgreSQL 실행 계획 트리, 선언 FK 템플릿, 진단 힌트 및 기준 계획 비교를 제공합니다. 별도 감사 DB 설정 시 조회/Explain 통계도 확인할 수 있습니다. 실제 SELECT 실행이나 자동 튜닝, 성능 우위 판정은 하지 않습니다. [실행 가이드](docs/STUDIO_PERFORMANCE.ko.md) · [RFC-0025](docs/rfcs/0025-studio-performance.md).
+
+## Studio 이력 및 증적 확인 (v0.5.0-alpha.8)
+
+History 탭에서 명시적으로 설정한 감사 파일의 최근 기록을 조회하고 작업·상태로 필터링합니다. 별도 합성 변경 창은 세션의 원천 바인딩·쓰기 정책에 맞는 이력을 표시합니다. 선택 기록의 증적 확인에는 정확한 원본 등록 초안이 필요하며 현재 작업 초안을 유지합니다. 저장된 이력과 실제 원천 증적은 구분해 표시합니다. [사용 가이드](docs/STUDIO_HISTORY.ko.md), [RFC-0026](docs/rfcs/0026-studio-history.md)를 참고하십시오.

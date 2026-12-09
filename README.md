@@ -2,9 +2,9 @@
 
 **One Interface. Any Database. Any AI.**
 
-[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.7-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.8-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.5.0-alpha.7`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.5.0-alpha.8`** · **Specification: `0.1.0-draft`**
 
 [Main version](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [Development version](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [Version policy](docs/VERSIONING.md)
 
@@ -183,3 +183,7 @@ The separate studio-change command uses the existing v2 SQLite/PostgreSQL synthe
 
 ### v0.5.0-alpha.7: Studio performance analyzer
 Enable existing structured non-executing explain via DBNAVI_RELATIONAL_READ=1 in direct mode or studio --profile-db PATH --enable-query-explain for managed sessions. Native plan hierarchy, declared FK templates, heuristic diagnostics, pinned in-memory comparison and optional file-scoped audit statistics. No raw SQL EXPLAIN, ANALYZE, tuning DDL or measured speedup. See [RFC-0025](docs/rfcs/0025-studio-performance.md) and [Korean guide](docs/STUDIO_PERFORMANCE.ko.md).
+
+## Studio history (v0.5.0-alpha.8)
+
+The History tab reads bounded metadata from the explicitly configured local audit file, with local operation/status filters. The separate synthetic change window lists records for its session source binding and write policy. Selected receipt verification requires the exact original registered draft, preserves the active workspace and reuses the existing readonly source-receipt check/local reconciliation. Stored history is not live source evidence. See [the Korean guide](docs/STUDIO_HISTORY.ko.md) and [RFC-0026](docs/rfcs/0026-studio-history.md).
