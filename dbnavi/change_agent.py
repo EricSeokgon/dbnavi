@@ -6,9 +6,8 @@ No data row reads, approval store writes or source mutations occur here.
 from __future__ import annotations
 from uuid import uuid4
 
-from .change_plan import ChangePlanService, fingerprint, ID, MAX_COLUMNS, _value
+from .change_plan import ChangePlanService, fingerprint, _value
 from .core import VERSION, NaviError
-from .llm import LocalChatModel
 from .sqlite_apply import SandboxPolicy
 from .postgres_apply import PostgresSandboxPolicy
 from .wire import decode, encode
