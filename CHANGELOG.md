@@ -2,6 +2,14 @@
 
 Source snapshots are recorded here; published releases are listed separately on [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases).
 
+## [0.4.0-alpha.5] — 2026-12-09 (development snapshot)
+
+- RFC-0016 separate PostgreSQL 16 synthetic writer role and dedicated fixed-schema JDBC worker.
+- Bind approved draft to source marker/OIDs and policies, require final confirmation and one-use reservation.
+- Lock table and row, recheck actual values, update one bigint amount, verify postconditions, commit/rollback.
+- Add live role, constraint, drift, receipt and replay checks. Preserve read-only Core/MCP. No production or general writes.
+- Real LLM evaluation stays deferred in #24.
+
 ## [0.4.0-alpha.4] — 2026-12-09 (development snapshot)
 
 - RFC-0015 explicit synthetic-only SQLite transactional apply with separate policy and bound v2 review registry.
