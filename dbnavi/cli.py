@@ -68,7 +68,7 @@ def main(argv=None):
     diagnose.add_argument('error_code')
     analyze=sub.add_parser('analyze-plan',help='Analyze a saved non-executing explain response locally')
     analyze.add_argument('--response',type=Path,required=True)
-    for name in ('call','mcp-serve','ask','studio','propose-change','review-change','apply-change','apply-status','reconcile-change'):
+    for name in ('call','mcp-serve','ask','studio','studio-change','propose-change','review-change','apply-change','apply-status','reconcile-change'):
         p=sub.add_parser(name)
         p.add_argument('--audit-db',type=Path,help='Opt-in initialized separate local audit database')
         p.add_argument('--glossary',type=Path,help='Trusted local operator glossary JSON; requires --source-key')
@@ -82,13 +82,13 @@ def main(argv=None):
             p.add_argument('--profile-db',type=Path,help='Open the local connection manager instead of a direct source')
         if name=='call':
             p.add_argument('--request',default='-',help='UTF-8 JSON request path or - for stdin')
-        if name in ('call','review-change','apply-change','apply-status','reconcile-change'):
+        if name in ('call','review-change','apply-change','apply-status','reconcile-change','studio-change'):
             p.add_argument('--change-policy',type=Path,required=name!='call',help='Trusted local planning policy; requires --source-key')
             p.add_argument('--change-state-db',type=Path,required=name!='call',help='Separate initialized local review database')
-            p.add_argument('--write-policy',type=Path,required=name in ('apply-change','apply-status','reconcile-change'),help='Separate synthetic SQLite or PostgreSQL write policy')
+            p.add_argument('--write-policy',type=Path,required=name in ('apply-change','apply-status','reconcile-change','studio-change'),help='Separate synthetic SQLite or PostgreSQL write policy')
         if name in ('review-change','apply-change','apply-status','reconcile-change'):
             p.add_argument('--draft',type=Path,required=True,help='Saved successful change.plan response (operator-private)')
-        if name=='apply-change':
+        if name in ('apply-change','studio-change'):
             p.add_argument('--enable-sandbox-write',action='store_true',help='Explicitly allow this synthetic sandbox mutation after terminal review')
         if name=='propose-change':
             p.add_argument('question',help='Explicit synthetic PK, old and new values only')
@@ -168,6 +168,8 @@ def main(argv=None):
                 raise NaviError('INVALID_ARGUMENT','Interactive terminal required for execution approval')
         if args.command=='propose-change' and (not args.allow_metadata_to_model or args.source_key is None):
             raise NaviError('INVALID_ARGUMENT','Proposal requires explicit model consent and a source key')
+        if args.command=='studio-change' and (args.source_key is None or (args.engine=='sqlite' and args.allow_table!=['write_items'])):
+            raise NaviError('SQL_DENIED','Studio change requires the explicit synthetic source key and write_items scope')
         jdbc_service=None
         if args.engine == 'sqlite':
             if not args.db or not args.allow_table or args.jdbc_jar or args.pgjdbc_jar:
@@ -190,7 +192,7 @@ def main(argv=None):
             # Never write audit records to the source database, including hard links.
             if args.engine=='sqlite' and args.db.exists() and args.audit_db.exists() and os.path.samefile(args.db,args.audit_db):
                 raise ValueError('Audit database must be separate from source database')
-            channel={'call':'cli','mcp-serve':'mcp','ask':'ai_cli','review-change':'cli','apply-change':'cli','apply-status':'cli','reconcile-change':'cli','propose-change':'cli','studio':'cli'}[args.command]
+            channel={'call':'cli','mcp-serve':'mcp','ask':'ai_cli','review-change':'cli','apply-change':'cli','apply-status':'cli','reconcile-change':'cli','propose-change':'cli','studio':'cli','studio-change':'cli'}[args.command]
             service=AuditedService(service,AuditStore(args.audit_db),channel)
         if args.command=='studio':
             from .studio import launch
@@ -204,7 +206,7 @@ def main(argv=None):
             print(encode(result).decode('ascii'))
             return 0
         write_policy=None
-        if args.command in ('call','review-change','apply-change','apply-status','reconcile-change'):
+        if args.command in ('call','review-change','apply-change','apply-status','reconcile-change','studio-change'):
             if args.write_policy is not None:
                 if args.source_key is None or args.change_state_db is None or args.change_policy is None:
                     raise ValueError('Write binding requires a configured synthetic source and both policies/state store')
@@ -223,6 +225,10 @@ def main(argv=None):
                             raise ValueError('Change review database must be separate')
                     binding=write_policy.bind(args.db) if write_policy is not None else None
                     service=ChangeReviewService(service,ChangeReviewStore(state_path),binding)
+        if args.command=='studio-change':
+            from .studio_change import StudioChange
+            from .studio_change_panel import launch
+            return launch(StudioChange(service,write_policy,args.db,enabled=args.enable_sandbox_write))
         if args.command in ('review-change','apply-change','apply-status','reconcile-change'):
             with args.draft.open('rb') as fh:
                 saved=decode(fh.read(MAX_INPUT+1))
@@ -283,7 +289,7 @@ def main(argv=None):
             code=exc.code if isinstance(exc,NaviError) else 'INVALID_ARGUMENT'
             message=exc.message if isinstance(exc,NaviError) else 'Invalid request or local configuration'
             print(json.dumps({'status':'error','error':{'code':code,'message':message}},ensure_ascii=True))
-        elif args.command=='studio':
+        elif args.command in ('studio','studio-change'):
             print('Studio could not start. Check the read-source configuration, Tkinter and desktop display.',file=sys.stderr)
         elif args.command=='call':
             print(json.dumps({'version':VERSION,'request_id':None,'ok':False,'error':{'code':'INVALID_ARGUMENT','message':'Invalid request or local configuration'}}))

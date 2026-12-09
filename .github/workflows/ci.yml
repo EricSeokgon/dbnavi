@@ -23,6 +23,8 @@ jobs:
         run: xvfb-run -a /usr/bin/python3 -m scripts.verify_studio
       - name: Actual Tk Studio connection manager smoke test
         run: xvfb-run -a /usr/bin/python3 -m scripts.verify_studio_connections
+      - name: Actual Tk synthetic change workspace smoke test
+        run: xvfb-run -a /usr/bin/python3 -m scripts.verify_studio_change
   studio-windows:
     runs-on: windows-latest
     steps:

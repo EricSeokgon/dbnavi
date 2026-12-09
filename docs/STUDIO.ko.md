@@ -81,3 +81,6 @@ Windows에서는 Tk 설치와 컨트롤러 검증을 수행합니다. Windows �
 
 ## AI Query Assistant (alpha.5)
 [AI Query 실행 가이드](STUDIO_AI.ko.md)를 참고하십시오. 선택 메타데이터와 명시 동의 기반 제안, 검토 후 1회 실행, 오류 진단/재제안 기능을 제공합니다. 실제 모델 품질은 별도 검증 과제입니다.
+
+## Governed Write 운영자 창 (alpha.6)
+일반 Studio는 읽기 전용으로 유지됩니다. 별도 합성 환경의 [변경 운영자 창 실행 가이드](STUDIO_CHANGE.ko.md)를 참고하십시오.

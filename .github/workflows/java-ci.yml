@@ -60,3 +60,9 @@ jobs:
           DBNAVI_WRITE_DB_USER: dbnavi_writer
           DBNAVI_WRITE_DB_PASSWORD: ci_disposable_writer_password
         run: python -m scripts.verify_pg_apply
+
+      - name: Actual Tk Studio synthetic change on SQLite and PostgreSQL
+        env:
+          DBNAVI_WRITE_DB_USER: dbnavi_writer
+          DBNAVI_WRITE_DB_PASSWORD: ci_disposable_writer_password
+        run: xvfb-run -a /usr/bin/python3 -m scripts.verify_studio_change --postgres
