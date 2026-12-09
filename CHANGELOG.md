@@ -2,6 +2,14 @@
 
 Source snapshots are recorded here; published releases are listed separately on [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases).
 
+## [0.5.0-alpha.4] — 2026-12-09 (development snapshot)
+
+- RFC-0022 five bounded in-memory query tabs with independent SQL/binds/limits/last results.
+- Add lexical highlighting, conservative keyword capitalization, explicit metadata completion and input bounds checks.
+- Add local returned-result search and Decimal-based numeric display sorting; no new database queries for grid navigation.
+- Keep existing read-only backend authoritative. Add ten controller tests and actual Tk SQLite/PostgreSQL editor smoke checks.
+- No persisted SQL/history UI, full SQL parser, export, AI/write control or native Windows visual certification. Real model evaluation #24 deferred.
+
 ## [0.5.0-alpha.3] — 2026-12-09 (development snapshot)
 
 - RFC-0021 local table/schema search and bounded declared FK diagram in Studio.

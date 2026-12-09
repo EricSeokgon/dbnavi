@@ -75,3 +75,6 @@ Windows에서는 Tk 설치와 컨트롤러 검증을 수행합니다. Windows �
 
 ## 테이블 검색 및 ERD (alpha.3)
 [ERD 실행 가이드](STUDIO_ERD.ko.md)를 참고하십시오. 표시 대상은 조회 정책상 보이는 테이블의 선언 FK이며 실제 행을 읽지 않습니다.
+
+## SQL Editor 및 결과 탐색 (alpha.4)
+[SQL Editor 실행 가이드](STUDIO_SQL.ko.md)를 참고하십시오. 최대 5개 로컬 편집 탭, 키워드 강조/정리, 명시적 메타데이터 자동완성, 반환 결과 검색/정렬을 제공합니다.

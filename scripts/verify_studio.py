@@ -147,16 +147,26 @@ def verify(service,dialect):
         app.sql.delete('1.0','end')
         app.sql.insert('1.0','select id from ord')
         app.sql.mark_set('insert','end-1c')
+        completion_deadline=time.monotonic()+3
+        scheduled=None
         def choose_completion():
+            nonlocal scheduled
+            scheduled=None
             for win in root.winfo_children():
                 if isinstance(win,tk.Toplevel) and win.title()=='Visible metadata completion':
                     for child in win.winfo_children():
                         if isinstance(child,ttk.Button):
                             child.invoke()
                             return
-            root.after(20,choose_completion)
-        root.after(20,choose_completion)
+                    if time.monotonic()>=completion_deadline:
+                        win.destroy()
+                        return
+            if time.monotonic()<completion_deadline:
+                scheduled=root.after(20,choose_completion)
+        scheduled=root.after(20,choose_completion)
         app.complete_button.invoke()
+        if scheduled is not None:
+            root.after_cancel(scheduled)
         assert app.sql.get('1.0','end-1c')==('select id from "orders"' if dialect=='sqlite' else 'select id from orders')
         print('PASS actual Tk Studio query tabs, formatting, completion and local result navigation ('+dialect+')')
         app.sql.delete('1.0','end')
