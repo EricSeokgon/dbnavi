@@ -1,0 +1,20 @@
+{
+  "profile": "governed-write-plan/0.1-draft",
+  "source_key": "47a0a450-5e83-4f93-961d-0754f72b7bad",
+  "revision": "pg-synthetic-plan-v1",
+  "ttl_seconds": 300,
+  "rules": [
+    {
+      "target_id": [
+        "47a0a450-5e83-4f93-961d-0754f72b7bad",
+        "dbnavi_test",
+        "dbnavi_write_demo",
+        "table",
+        "write_items"
+      ],
+      "update_columns": [
+        "amount"
+      ]
+    }
+  ]
+}

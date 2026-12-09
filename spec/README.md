@@ -136,3 +136,6 @@ Discover governed-change-review/0.1-draft with a configured local state store an
 
 ## Optional synthetic SQLite apply host contract (draft)
 See [RFC-0015](../docs/rfcs/0015-sqlite-sandbox-apply.md). Separate local operator CLI for one approved UPDATE in an explicitly initialized synthetic sandbox. Core Read and MCP remain read-only; JSON change.apply is not enabled. Apply status is a local receipt, not an authoritative commit oracle.
+
+## Optional synthetic PostgreSQL apply host contract (draft)
+See [RFC-0016](../docs/rfcs/0016-postgres-sandbox-apply.md). A separate local operator command uses a bound synthetic source and writer role; Core Read/MCP and JSON apply remain disabled.

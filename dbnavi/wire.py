@@ -106,7 +106,8 @@ class JdbcService:
         except (ValueError, TypeError, UnicodeError, RecursionError):
             return error(None, 'INVALID_ARGUMENT', 'Invalid or oversized JSON request')
         try:
-            process = subprocess.run(self.command, input=raw, capture_output=True, timeout=20, check=False)
+            process = subprocess.run(self.command, input=raw, capture_output=True, timeout=20, check=False,
+                                     env={k:v for k,v in os.environ.items() if not k.startswith('DBNAVI_WRITE_DB_')})
             if process.returncode != 0:
                 raise ValueError('Child failed')
             response = decode(process.stdout, MAX_OUTPUT+1)

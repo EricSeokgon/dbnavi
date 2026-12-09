@@ -2,9 +2,9 @@
 
 **One Interface. Any Database. Any AI.**
 
-[![Source version](https://img.shields.io/badge/source-v0.4.0--alpha.4-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.4.0--alpha.5-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.4.0-alpha.4`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.4.0-alpha.5`** · **Specification: `0.1.0-draft`**
 
 [Main version](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [Development version](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [Version policy](docs/VERSIONING.md)
 
@@ -144,3 +144,6 @@ This combined preview/review increment registers plan digests in a dedicated ope
 
 ### v0.4.0-alpha.4: synthetic SQLite transactional apply
 Explicitly initialize the synthetic write sandbox, register a plan with both policies and the version-2 local review store, preview and approve it, then use separate interactive apply-change with --enable-sandbox-write. The engine validates old values under BEGIN IMMEDIATE, commits one allowed UPDATE or rolls back, and consumes the plan before dispatch. No general database writes, remote apply or automatic retries. See [RFC-0015](docs/rfcs/0015-sqlite-sandbox-apply.md) and [PowerShell guide](docs/SQLITE_WRITE.ko.md).
+
+### v0.4.0-alpha.5: synthetic PostgreSQL transactional apply
+Separate local PostgreSQL 16 reader/writer roles, fixed sandbox schema, approved bound plan, final APPLY confirmation, table/row locking and exact before/after validation. Only one bigint amount UPDATE is supported; no generic write API or production use. See [RFC-0016](docs/rfcs/0016-postgres-sandbox-apply.md) and [PowerShell guide](docs/POSTGRES_WRITE.ko.md).
