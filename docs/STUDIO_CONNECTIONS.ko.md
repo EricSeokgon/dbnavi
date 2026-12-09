@@ -59,3 +59,6 @@ Java 21, DBNavi wire JAR, pgjdbc JAR가 필요합니다.
 직접 실행하는 기존 studio --db / --engine jdbc 방식은 그대로 유지합니다.
 관리형 --profile-db 모드에서는 직접 연결 옵션과 감사/메타데이터/글로서리
 옵션을 혼합하지 않습니다. 이 기능은 다음 단계에서 확장합니다.
+
+## 선택형 실행 계획 (alpha.7)
+`python -m dbnavi studio --profile-db studio-profiles.sqlite --enable-query-explain`로 관리형 세션에 구조화 Explain을 활성화할 수 있습니다. 저장 프로파일은 변경하지 않습니다. [실행 계획 가이드](STUDIO_PERFORMANCE.ko.md)를 참고하십시오.

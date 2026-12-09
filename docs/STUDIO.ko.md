@@ -84,3 +84,6 @@ Windows에서는 Tk 설치와 컨트롤러 검증을 수행합니다. Windows �
 
 ## Governed Write 운영자 창 (alpha.6)
 일반 Studio는 읽기 전용으로 유지됩니다. 별도 합성 환경의 [변경 운영자 창 실행 가이드](STUDIO_CHANGE.ko.md)를 참고하십시오.
+
+## Performance Analyzer (alpha.7)
+[실행 계획 및 성능 분석 가이드](STUDIO_PERFORMANCE.ko.md)를 참고하십시오. 실제 SELECT를 실행하지 않는 구조화 Explain, 계획 비교, 선택적 로컬 감사 통계를 제공합니다.

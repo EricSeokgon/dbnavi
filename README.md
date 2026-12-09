@@ -2,9 +2,9 @@
 
 **One Interface. Any Database. Any AI.**
 
-[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.6-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.7-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.5.0-alpha.6`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.5.0-alpha.7`** · **Specification: `0.1.0-draft`**
 
 [Main version](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [Development version](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [Version policy](docs/VERSIONING.md)
 
@@ -180,3 +180,6 @@ Open the AI query tab on a configured read-only source, choose 1–4 visible tab
 
 ### v0.5.0-alpha.6: dedicated synthetic change operator GUI
 The separate studio-change command uses the existing v2 SQLite/PostgreSQL synthetic write policies and review store. Manual or consented AI amount-only candidates, private exclusive draft, actual before-value preview, local approval/rejection, separate final APPLY (explicit opt-in) and receipt reconciliation. Ordinary Studio stays read-only. See [RFC-0024](docs/rfcs/0024-studio-governed-change.md) and [Korean guide](docs/STUDIO_CHANGE.ko.md). No independent authentication, production writes or real model validation.
+
+### v0.5.0-alpha.7: Studio performance analyzer
+Enable existing structured non-executing explain via DBNAVI_RELATIONAL_READ=1 in direct mode or studio --profile-db PATH --enable-query-explain for managed sessions. Native plan hierarchy, declared FK templates, heuristic diagnostics, pinned in-memory comparison and optional file-scoped audit statistics. No raw SQL EXPLAIN, ANALYZE, tuning DDL or measured speedup. See [RFC-0025](docs/rfcs/0025-studio-performance.md) and [Korean guide](docs/STUDIO_PERFORMANCE.ko.md).
