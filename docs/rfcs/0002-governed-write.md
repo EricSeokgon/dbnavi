@@ -29,3 +29,5 @@ Forged approval; altered plan; wrong actor/source; expired/revoked approval; rep
 The optional [RFC-0016](0016-postgres-sandbox-apply.md) adds the separate synthetic PostgreSQL 16 amount-only write reference. Production and general apply remain unsupported.
 
 [RFC-0017](0017-write-recovery.md) adds atomic synthetic source receipts and positive-evidence-only local reconciliation. It does not provide independent authenticated approval, general apply, restore-safe recovery or automatic compensation.
+
+[RFC-0018](0018-ai-change-agent.md) adds a separate metadata-only AI candidate command for the synthetic sandbox. Model output is never an approval or automatically registered/executed; independent authentication and production apply remain unimplemented.

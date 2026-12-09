@@ -142,3 +142,6 @@ See [RFC-0016](../docs/rfcs/0016-postgres-sandbox-apply.md). A separate local op
 
 ## Optional synthetic write recovery host contract (draft)
 [RFC-0017](../docs/rfcs/0017-write-recovery.md) adds atomic source receipts, positive-evidence-only local reconciliation and bounded local write history. No new Core Read/MCP operation or automatic retry.
+
+## Optional AI change candidate host contract (draft)
+[RFC-0018](../docs/rfcs/0018-ai-change-agent.md) adds an explicitly consented local model candidate command for the fixed synthetic sandbox. It returns a policy-validated unregistered change.plan request, not approval or actual row verification. Existing registration and review are separate.
