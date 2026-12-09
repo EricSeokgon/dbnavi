@@ -14,6 +14,7 @@ from .agent import QueryAgent, review_execute
 from .llm import LocalChatModel, DEFAULT_ENDPOINT
 from .audit import AuditStore, AuditedService, init_audit
 from .change_plan import ChangePolicy, ChangePlanService
+from .change_agent import ChangeAgent
 from .change_review import ChangeReviewService, ChangeReviewStore, init_change_store
 from .sqlite_apply import SandboxPolicy, init_write_demo, apply_change, apply_status, reconcile_change
 from . import postgres_apply
@@ -65,7 +66,7 @@ def main(argv=None):
     diagnose.add_argument('error_code')
     analyze=sub.add_parser('analyze-plan',help='Analyze a saved non-executing explain response locally')
     analyze.add_argument('--response',type=Path,required=True)
-    for name in ('call','mcp-serve','ask','review-change','apply-change','apply-status','reconcile-change'):
+    for name in ('call','mcp-serve','ask','propose-change','review-change','apply-change','apply-status','reconcile-change'):
         p=sub.add_parser(name)
         p.add_argument('--audit-db',type=Path,help='Opt-in initialized separate local audit database')
         p.add_argument('--glossary',type=Path,help='Trusted local operator glossary JSON; requires --source-key')
@@ -85,6 +86,13 @@ def main(argv=None):
             p.add_argument('--draft',type=Path,required=True,help='Saved successful change.plan response (operator-private)')
         if name=='apply-change':
             p.add_argument('--enable-sandbox-write',action='store_true',help='Explicitly allow this synthetic sandbox mutation after terminal review')
+        if name=='propose-change':
+            p.add_argument('question',help='Explicit synthetic PK, old and new values only')
+            p.add_argument('--change-policy',type=Path,required=True)
+            p.add_argument('--write-policy',type=Path,required=True)
+            p.add_argument('--llm-url',default=DEFAULT_ENDPOINT)
+            p.add_argument('--model',required=True)
+            p.add_argument('--allow-metadata-to-model',action='store_true',help='Authorize sending the question and minimal metadata to the local model')
         if name=='ask':
             p.add_argument('question')
             p.add_argument('--table',action='append',help='Limit metadata sent to the model (up to four)')
@@ -143,6 +151,8 @@ def main(argv=None):
                 raise NaviError('INVALID_ARGUMENT','Use --allow-metadata-to-model to authorize this transfer')
             if args.execute and not sys.stdin.isatty():
                 raise NaviError('INVALID_ARGUMENT','Interactive terminal required for execution approval')
+        if args.command=='propose-change' and (not args.allow_metadata_to_model or args.source_key is None):
+            raise NaviError('INVALID_ARGUMENT','Proposal requires explicit model consent and a source key')
         jdbc_service=None
         if args.engine == 'sqlite':
             if not args.db or not args.allow_table or args.jdbc_jar or args.pgjdbc_jar:
@@ -165,8 +175,16 @@ def main(argv=None):
             # Never write audit records to the source database, including hard links.
             if args.engine=='sqlite' and args.db.exists() and args.audit_db.exists() and os.path.samefile(args.db,args.audit_db):
                 raise ValueError('Audit database must be separate from source database')
-            channel={'call':'cli','mcp-serve':'mcp','ask':'ai_cli','review-change':'cli','apply-change':'cli','apply-status':'cli','reconcile-change':'cli'}[args.command]
+            channel={'call':'cli','mcp-serve':'mcp','ask':'ai_cli','review-change':'cli','apply-change':'cli','apply-status':'cli','reconcile-change':'cli','propose-change':'cli'}[args.command]
             service=AuditedService(service,AuditStore(args.audit_db),channel)
+        if args.command=='propose-change':
+            policy=(SandboxPolicy.load(args.write_policy,args.source_key) if args.engine=='sqlite'
+                    else postgres_apply.PostgresSandboxPolicy.load(args.write_policy,args.source_key,jdbc_service))
+            planner=ChangePlanService(service,ChangePolicy.load(args.change_policy,args.source_key))
+            agent=ChangeAgent(planner,policy,LocalChatModel(args.llm_url,args.model),args.db)
+            result=agent.propose(args.question,allow_metadata_to_model=args.allow_metadata_to_model)
+            print(encode(result).decode('ascii'))
+            return 0
         write_policy=None
         if args.command in ('call','review-change','apply-change','apply-status','reconcile-change'):
             if args.write_policy is not None:
@@ -243,7 +261,7 @@ def main(argv=None):
         return 0 if response['ok'] else 1
     except (ValueError, OSError, sqlite3.Error, NaviError, ImportError) as exc:
         # Do not echo file paths or connection details.
-        if args.command=='ask':
+        if args.command in ('ask','propose-change'):
             code=exc.code if isinstance(exc,NaviError) else 'INVALID_ARGUMENT'
             message=exc.message if isinstance(exc,NaviError) else 'Invalid request or local configuration'
             print(json.dumps({'status':'error','error':{'code':code,'message':message}},ensure_ascii=True))
