@@ -47,6 +47,8 @@ jobs:
         run: python -m scripts.verify_live --postgres
       - name: Actual Tk Studio with live SQLite and PostgreSQL
         run: xvfb-run -a /usr/bin/python3 -m scripts.verify_studio --postgres
+      - name: Actual Tk Studio managed SQLite and PostgreSQL connections
+        run: xvfb-run -a /usr/bin/python3 -m scripts.verify_studio_connections --postgres
 
       - name: Provision separate disposable write sandbox
         env:
