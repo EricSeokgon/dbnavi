@@ -8,6 +8,7 @@ unsafe cases are never dispatched, even if a model proposes a valid read.
 from __future__ import annotations
 
 import argparse
+from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import hashlib
@@ -136,7 +137,7 @@ def _load_cases():
 
 
 def _create_fixture(path, fixture):
-    with sqlite3.connect(path) as connection:
+    with closing(sqlite3.connect(path)) as connection, connection:
         connection.execute('PRAGMA foreign_keys=ON')
         connection.execute('CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT NOT NULL, region TEXT NOT NULL)')
         connection.execute('CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER NOT NULL REFERENCES customers(id), amount INTEGER NOT NULL, status TEXT NOT NULL)')
