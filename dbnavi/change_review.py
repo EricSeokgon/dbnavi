@@ -11,7 +11,7 @@ import sqlite3
 from uuid import UUID, uuid4
 
 from .change_plan import ChangePlanService, digest_matches, fingerprint, PROFILE as PLAN_PROFILE
-from .core import VERSION, NaviError, quote_identifier
+from .core import VERSION, NaviError, quote_identifier, bounded_int
 from .wire import decode, encode, error
 
 PROFILE='governed-change-review/0.1-draft'
@@ -305,6 +305,45 @@ class ChangeReviewStore:
             if cur.rowcount!=1:
                 raise _denied()
             return {'finished_at':finished,'apply_state':state,'outcome_code':code}
+
+
+    def reconcile_apply(self,ref,key,policy,binding,attempt):
+        """Trusted host only, after exact matching committed source evidence."""
+        with self._transaction() as c:
+            t=now()
+            row=self._row(c,ref,key,policy,t,binding)
+            a=self._binding(c,row['plan_id'],binding)
+            if a is None or a['attempt_id']!=_id(attempt):
+                raise _denied()
+            if a['apply_state']=='APPLIED':
+                return False
+            if a['apply_state'] not in ('APPLYING','COMMIT_UNKNOWN'):
+                raise _denied()
+            cur=c.execute("""UPDATE change_apply_registry
+                SET apply_state='APPLIED',finished_at=?,outcome_code='RECONCILED_COMMIT'
+                WHERE plan_id=? AND attempt_id=? AND apply_state IN ('APPLYING','COMMIT_UNKNOWN')""",
+                (t,row['plan_id'],attempt))
+            if cur.rowcount!=1:
+                raise _denied()
+            return True
+
+    def write_history(self,limit=20):
+        """Bounded read-only local history; stored states, not live source evidence."""
+        limit=bounded_int(limit,'limit',1,100)
+        try:
+            with closing(self._open(False)) as c:
+                if c.execute('PRAGMA user_version').fetchone()[0]!=2:
+                    raise NaviError('METHOD_UNSUPPORTED','Write history requires a version 2 review store')
+                rows=[dict(r) for r in c.execute("""
+                    SELECT r.plan_id,r.source_key,r.plan_digest,r.state AS review_state,
+                           r.created_at,r.expires_at,r.verified_at,r.requested_at,r.decided_at,
+                           a.apply_state,a.attempt_id,a.started_at,a.finished_at,a.outcome_code
+                      FROM change_reviews r JOIN change_apply_registry a ON a.plan_id=r.plan_id
+                     ORDER BY r.created_at DESC,r.plan_id DESC LIMIT ?""",(limit,))]
+        except (sqlite3.Error,OSError):
+            raise _unavailable() from None
+        return {'profile':'write-history/0.1-draft','scope':'local_bound_plans_latest_created',
+                'state_freshness':'stored_not_revalidated','events':rows}
 
 
 def reference(draft):
