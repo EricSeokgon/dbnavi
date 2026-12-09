@@ -1,0 +1,4 @@
+# Local evaluation alias: ollama create dbnavi-qwen38-eval:4k -f examples/ollama/qwen38-eval.Modelfile
+# Download the explicit base tag separately, then verify the live installed digest.
+FROM qwen3.8:27b-q4_K_M
+PARAMETER num_ctx 4096

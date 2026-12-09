@@ -29,6 +29,16 @@ python -m unittest discover -s tests -v
 
 MCP 연동은 선택 기능으로 `python -m pip install -e ".[mcp]"` 실행 후 `examples/mcp-config.example.json`을 실제 절대 경로에 맞게 수정합니다. 공식 SDK v2 대상의 연동 코드이며 PR #11에서 공식 MCP SDK 2.3.0 stdio 연동을 검증했습니다. 다른 데스크톱 호스트 연동은 별도 검증이 필요합니다. 상세 내용은 영어 README를 참조하십시오.
 
+### 실제 Ollama·Qwen 검증 준비 — Issue #24
+
+[Windows 로컬 모델 검증 가이드](docs/LOCAL_MODEL_VALIDATION.ko.md)는 설치된 모델의
+정확한 digest·양자화·추론 모드 지원·GPU 메모리 배치를 확인하고, 별도로 생성한 합성
+SQLite 데이터에 한국어·영어 질문을 실행합니다. 모델 다운로드/업데이트는 별도 단계입니다.
+정확도, 컴파일러 차단, 타임아웃, 응답 시간과 실제 토큰 사용량을 구분해 저장하며,
+기존 CLI/Studio의 기본 제한과 실행 승인 흐름을 유지합니다. 이 도구의 CI 통과는 실제
+모델 정확도 검증이 아닙니다. PostgreSQL 실모델 결과와 별도 정책 검증까지
+[#24](https://github.com/EricSeokgon/dbnavi/issues/24)를 열어 둡니다.
+
 ## 기획 및 명세
 
 - [프로젝트 헌장](docs/CHARTER.ko.md)
