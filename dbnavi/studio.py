@@ -11,6 +11,7 @@ import threading
 from . import display_version
 from .core import NaviError
 from .studio_client import StudioClient, display_text, public_error
+from .studio_erd import filter_objects, build_diagram, layout_diagram, MAX_TABLES
 
 
 def launch(service):
@@ -39,6 +40,13 @@ class StudioApp:
         self.selected = None
         self.table = None
         self.names = {}
+        self.visible_objects = ()
+        self.diagram = None
+        self.diagram_nodes = {}
+        self.diagram_edges = {}
+        self.search = tk.StringVar(master=root, value='')
+        self.erd_status = tk.StringVar(master=root, value='Filter visible tables and build a diagram (1–12 tables).')
+        self.relation_detail = tk.StringVar(master=root, value='Select a relationship to inspect its ordered column pairs.')
         self.completions = queue.Queue()
         self.pending_callback = None
         self.poll_id = None
@@ -87,19 +95,24 @@ class StudioApp:
         main.add(sidebar, weight=0)
         main.add(workspace, weight=1)
         sidebar.columnconfigure(0, weight=1)
-        sidebar.rowconfigure(3, weight=1)
+        sidebar.rowconfigure(4, weight=1)
         ttk.Label(sidebar, text='Source explorer', style='Title.TLabel').grid(row=0, column=0, sticky='w')
         ttk.Label(sidebar, textvariable=self.connection, wraplength=235).grid(row=1, column=0, sticky='ew', pady=(5, 8))
         self.refresh_button = ttk.Button(sidebar, text='Refresh source', command=self.refresh)
         self.refresh_button.grid(row=2, column=0, sticky='ew', pady=(0, 6))
-        self.objects = self._tree(sidebar, ('schema', 'name'), ('Schema', 'Table'), (75, 150), 3)
+        self.search_entry = ttk.Entry(sidebar, textvariable=self.search)
+        self.search_entry.grid(row=3, column=0, sticky='ew', pady=(0,6))
+        self.search.trace_add('write', self._filter_changed)
+        self.objects = self._tree(sidebar, ('schema', 'name'), ('Schema', 'Table'), (75, 150), 4)
         self.objects.bind('<<TreeviewSelect>>', self._selected)
         self.objects.bind('<Double-1>', lambda _: self.describe())
         self.objects.bind('<Return>', lambda _: self.describe())
         self.describe_button = ttk.Button(sidebar, text='Describe table', command=self.describe)
-        self.describe_button.grid(row=4, column=0, sticky='ew', pady=(8, 0))
+        self.describe_button.grid(row=5, column=0, sticky='ew', pady=(8, 0))
+        self.erd_button=ttk.Button(sidebar,text='Build ERD for filtered tables',command=self.build_erd)
+        self.erd_button.grid(row=6,column=0,sticky='ew',pady=(6,0))
         ttk.Label(sidebar, text='Only objects visible to the configured read service are listed.',
-                  wraplength=235).grid(row=5, column=0, sticky='ew', pady=(8, 0))
+                  wraplength=235).grid(row=7, column=0, sticky='ew', pady=(8, 0))
 
         workspace.columnconfigure(0, weight=1)
         workspace.rowconfigure(0, weight=1)
@@ -109,6 +122,9 @@ class StudioApp:
         self.query_tab = ttk.Frame(self.tabs, padding=12)
         self.tabs.add(self.details, text='Table details')
         self.tabs.add(self.query_tab, text='SQL workspace')
+        self.erd_tab=ttk.Frame(self.tabs,padding=12)
+        self.tabs.add(self.erd_tab,text='ERD')
+        self._build_erd()
         d = self.details
         d.columnconfigure(0, weight=1)
         d.rowconfigure(2, weight=3)
@@ -193,6 +209,8 @@ class StudioApp:
         connected = self.client.dialect is not None
         for widget, active in (
                 (self.refresh_button, not self.busy),
+                (self.search_entry, not self.busy),
+                (self.erd_button, not self.busy and connected and 1<=len(self.names)<=MAX_TABLES),
                 (self.describe_button, not self.busy and self.selected is not None and connected),
                 (self.template_button, not self.busy and self.table is not None and connected),
                 (self.run_button, not self.busy and connected),
@@ -235,6 +253,9 @@ class StudioApp:
                 callback(value)
             else:
                 self.status.set(value)
+                if self.erd_status.get()=='Collecting declared table metadata…':
+                    self._clear_erd()
+                    self.erd_status.set('No diagram: metadata collection failed. Refresh and narrow the scope.')
                 if self.result_status.get()=='Running read query…':
                     self.result_status.set('No result: read failed.')
                 if self.client.dialect is None:
@@ -258,9 +279,11 @@ class StudioApp:
     def refresh(self):
         if self.busy or self.closed:
             return
+        self.visible_objects=()
         self._clear(self.objects)
         self.names = {}
         self.selected = None
+        self._clear_erd()
         self._clear_details()
         self._clear_results()
         self.connection.set('Checking configured read source…')
@@ -269,12 +292,129 @@ class StudioApp:
     def _show_source(self, result):
         dialect, objects = result
         self.connection.set(dialect + ' · read only · ' + str(len(objects)) + ' visible tables')
-        for i, obj in enumerate(objects):
-            iid = 'o' + str(i)
-            self.names[iid] = obj.name
-            self.objects.insert('', 'end', iid=iid, values=(display_text(obj.schema or '—', 128),
-                                                           display_text(obj.name, 128)))
-        self.status.set('Source ready. Select a table or use the SQL workspace.')
+        self.visible_objects=objects
+        self._render_filtered()
+        self.status.set('Source ready. Search tables, describe a table or build an ERD.')
+
+    def _render_filtered(self):
+        self._clear(self.objects)
+        self.names={}
+        self.selected=None
+        self._clear_details()
+        self._clear_erd()
+        try:
+            objects=filter_objects(self.visible_objects,self.search.get())
+        except NaviError as exc:
+            self.status.set(public_error(exc))
+            return
+        for i,obj in enumerate(objects):
+            iid='o'+str(i)
+            self.names[iid]=obj.name
+            self.objects.insert('','end',iid=iid,values=(display_text(obj.schema or '—',128),display_text(obj.name,128)))
+        self.erd_status.set(str(len(objects))+' filtered tables. Build ERD for 1–12 tables.')
+
+    def _filter_changed(self,*_args):
+        if self.busy or self.closed:
+            return
+        self._render_filtered()
+        self._controls()
+
+    def _build_erd(self):
+        tk,ttk=self.tk,self.ttk
+        tab=self.erd_tab
+        tab.columnconfigure(0,weight=1)
+        tab.rowconfigure(1,weight=4)
+        tab.rowconfigure(3,weight=2)
+        ttk.Label(tab,textvariable=self.erd_status,wraplength=750).grid(row=0,column=0,sticky='ew',pady=(0,6))
+        frame=ttk.Frame(tab)
+        frame.grid(row=1,column=0,sticky='nsew')
+        frame.columnconfigure(0,weight=1)
+        frame.rowconfigure(0,weight=1)
+        self.canvas=tk.Canvas(frame,background='#f4f7fa',highlightthickness=0)
+        self.canvas.grid(row=0,column=0,sticky='nsew')
+        x=ttk.Scrollbar(frame,orient='horizontal',command=self.canvas.xview)
+        y=ttk.Scrollbar(frame,orient='vertical',command=self.canvas.yview)
+        x.grid(row=1,column=0,sticky='ew')
+        y.grid(row=0,column=1,sticky='ns')
+        self.canvas.configure(xscrollcommand=x.set,yscrollcommand=y.set)
+        ttk.Label(tab,text='Declared FK constraints — child → referenced table',style='Title.TLabel').grid(row=2,column=0,sticky='w',pady=(9,4))
+        self.relations=self._tree(tab,('child','parent','constraint','pairs'),('Child','Referenced','Constraint','Pairs'),(150,150,100,80),3)
+        self.relations.bind('<<TreeviewSelect>>',self._select_relation)
+        ttk.Label(tab,textvariable=self.relation_detail,wraplength=750,justify='left').grid(row=4,column=0,sticky='ew',pady=(6,0))
+        ttk.Label(tab,text='PK/FK metadata only. Double-click a table card to describe it. No inferred cardinality or row data.',wraplength=750).grid(row=5,column=0,sticky='ew',pady=(6,0))
+
+    def _clear_erd(self):
+        self.diagram=None
+        self.diagram_nodes={}
+        self.diagram_edges={}
+        self.canvas.delete('all')
+        self.canvas.configure(scrollregion=(0,0,0,0))
+        self._clear(self.relations)
+        self.relation_detail.set('Select a relationship to inspect its ordered column pairs.')
+        self.erd_status.set('Build a diagram from 1–12 filtered tables.')
+
+    def build_erd(self):
+        if self.busy or self.closed or self.client.dialect is None or not 1<=len(self.names)<=MAX_TABLES:
+            return
+        names=tuple(self.names.values())
+        self._clear_erd()
+        self.tabs.select(self.erd_tab)
+        self.erd_status.set('Collecting declared table metadata…')
+        self._submit('Building a metadata-only ERD…',lambda:build_diagram(self.client,names),self._show_erd)
+
+    def _show_erd(self,graph):
+        self.diagram=graph
+        nodes,edges,bounds=layout_diagram(graph)
+        self.canvas.configure(scrollregion=bounds)
+        self.canvas.xview_moveto(0)
+        self.canvas.yview_moveto(0)
+        for edge in edges:
+            self.diagram_edges[edge.index]=self.canvas.create_line(*edge.points,fill='#8194a8',width=1.5,arrow='last',arrowshape=(8,10,4))
+        for i,(node,table) in enumerate(zip(nodes,graph.tables)):
+            tag='node'+str(i)
+            self.diagram_nodes[tag]=table.object.name
+            x,y,w,h=node.x,node.y,node.width,node.height
+            self.canvas.create_rectangle(x,y,x+w,y+h,fill='white',outline='#b8c7d5',tags=(tag,))
+            self.canvas.create_rectangle(x,y,x+w,y+34,fill='#182b42',outline='#182b42',tags=(tag,))
+            self.canvas.create_text(x+10,y+17,anchor='w',text=display_text(node.name,38),fill='white',font=('TkDefaultFont',11,'bold'),tags=(tag,))
+            fk={a for _,_,a,_,_ in table.foreign_keys}
+            for j,col in enumerate(table.columns):
+                cy=y+43+22*j
+                marks=('PK '+str(col.pk_position) if col.pk_position else '')+(' FK' if col.name in fk else '')
+                self.canvas.create_text(x+10,cy,anchor='w',text=display_text(marks.strip() or '—',10),fill='#246c57',font=('TkDefaultFont',9,'bold'),tags=(tag,))
+                self.canvas.create_text(x+77,cy,anchor='w',text=display_text(col.name,23),fill='#172b42',tags=(tag,))
+                self.canvas.create_text(x+w-10,cy,anchor='e',text=display_text(col.native_type,15),fill='#52667e',tags=(tag,))
+            self.canvas.tag_bind(tag,'<Double-1>',lambda _e,n=table.object.name:self._diagram_describe(n))
+        for i,rel in enumerate(graph.relationships):
+            self.relations.insert('','end',iid='r'+str(i),values=(display_text(rel.source,128),display_text(rel.target,128),rel.constraint_id,len(rel.pairs)))
+        self.erd_status.set(f'{len(graph.tables)} tables · {len(graph.relationships)} declared FK constraints · {graph.omitted_constraints} visible constraints outside scope. Metadata snapshot not guaranteed.')
+        self.status.set('ERD loaded. No source data rows were read.')
+
+    def _select_relation(self,_event=None):
+        if self.busy or self.diagram is None:
+            return
+        for line in self.diagram_edges.values():
+            self.canvas.itemconfigure(line,fill='#8194a8',width=1.5)
+        sel=self.relations.selection()
+        if not sel:
+            self.relation_detail.set('Select a relationship to inspect its ordered column pairs.')
+            return
+        index=int(sel[0][1:])
+        r=self.diagram.relationships[index]
+        self.canvas.itemconfigure(self.diagram_edges[index],fill='#176e59',width=3)
+        self.canvas.tag_raise(self.diagram_edges[index])
+        pairs=[display_text(a,100)+' → '+(display_text(b,100) if b is not None else '(implicit; not named)') for a,b in r.pairs]
+        self.relation_detail.set('FK '+str(r.constraint_id)+': '+'; '.join(pairs))
+
+    def _diagram_describe(self,name):
+        if self.busy or self.closed or self.diagram is None:
+            return
+        iid=next((i for i,n in self.names.items() if n==name),None)
+        if iid is not None:
+            self.objects.selection_set(iid)
+            self.objects.see(iid)
+            self._selected()
+            self.describe()
 
     def _selected(self, _event=None):
         if self.busy or self.closed:
