@@ -2,6 +2,14 @@
 
 Source snapshots are recorded here; published releases are listed separately on [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases).
 
+## [0.5.0-alpha.5] — 2026-12-09 (development snapshot)
+
+- RFC-0023 local AI query tab with explicit selected metadata/question consent and existing select/count planner.
+- Freeze and display the exact compiled request; separately confirm a one-shot read and show bounded results.
+- Add fixed diagnostics and a single explicitly consented QUERY_FAILED correction with fresh context.
+- Add fake-model controller and live synthetic SQLite/PostgreSQL Tk tests; no actual model-quality claim.
+- No automatic execution, saved model settings, result feedback, new wire operation or write privilege. Model evaluation #24 stays deferred.
+
 ## [0.5.0-alpha.4] — 2026-12-09 (development snapshot)
 
 - RFC-0022 five bounded in-memory query tabs with independent SQL/binds/limits/last results.

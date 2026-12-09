@@ -146,6 +146,14 @@ class StudioClient:
             raise NaviError('METHOD_UNSUPPORTED', 'Studio is read-only')
         rid = str(uuid4())
         request = {'version': VERSION, 'request_id': rid, 'method': method, 'params': params}
+        return self._dispatch(request)
+
+    def _dispatch(self,request):
+        if (not isinstance(request,dict) or set(request)!={'version','request_id','method','params'}
+                or request['version']!=VERSION or request['method'] not in METHODS
+                or not isinstance(request['request_id'],str) or not isinstance(request['params'],dict)):
+            raise NaviError('INVALID_ARGUMENT','Invalid Studio read request')
+        rid=request['request_id']
         try:
             response = decode(encode(self.service.call(request)), 1048576)
         except (ValueError, TypeError, UnicodeError, RecursionError, AttributeError):
@@ -252,6 +260,21 @@ class StudioClient:
         return 'SELECT ' + ', '.join(q(c.name) for c in table.columns) + '\nFROM ' + q(table.object.name)
 
     def query(self, sql, parameters_json='[]', max_rows=100, timeout_ms=1500):
+        request={'version':VERSION,'request_id':str(uuid4()),'method':'query.read',
+                 'params':{'sql':sql,'parameters':parse_parameters(parameters_json),
+                           'max_rows':max_rows,'timeout_ms':timeout_ms}}
+        return self.query_request(request)
+
+    def query_request(self,request):
+        """Execute an exact reviewed query.read envelope through the normal service."""
+        if (not isinstance(request,dict) or request.get('method')!='query.read'
+                or not isinstance(request.get('params'),dict)
+                or set(request['params'])!={'sql','parameters','max_rows','timeout_ms'}):
+            raise NaviError('INVALID_ARGUMENT','Expected an exact read query request')
+        p=request['params']
+        sql,max_rows,timeout_ms=p['sql'],p['max_rows'],p['timeout_ms']
+        parameters_json=json.dumps(p['parameters'],ensure_ascii=True,allow_nan=False)
+        parse_parameters(parameters_json)
         if self.dialect is None:
             raise unavailable()
         max_rows = bounded_int(max_rows, 'max_rows', 1, MAX_ROWS)
@@ -263,8 +286,7 @@ class StudioClient:
                 raise NaviError('INVALID_ARGUMENT', 'SQL exceeds the byte limit')
         except UnicodeError:
             raise NaviError('INVALID_ARGUMENT', 'Invalid SQL encoding') from None
-        result = self._call('query.read', {'sql': sql, 'parameters': parse_parameters(parameters_json),
-                                          'max_rows': max_rows, 'timeout_ms': timeout_ms})
+        result=self._dispatch(request)
         cols, rows = result.get('columns'), result.get('rows')
         count, truncated, elapsed = result.get('row_count'), result.get('truncated'), result.get('elapsed_ms')
         if (result.get('dialect') != self.dialect or not isinstance(cols, list) or not cols

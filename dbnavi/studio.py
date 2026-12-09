@@ -137,6 +137,9 @@ class StudioApp:
         self.erd_tab=ttk.Frame(self.tabs,padding=12)
         self.tabs.add(self.erd_tab,text='ERD')
         self._build_erd()
+        from .studio_ai_panel import AIQueryPanel
+        self.ai_panel=AIQueryPanel(self,self.tabs)
+        self.tabs.add(self.ai_panel.frame,text='AI query')
         d = self.details
         d.columnconfigure(0, weight=1)
         d.rowconfigure(2, weight=3)
@@ -268,6 +271,7 @@ class StudioApp:
             self.query_tabs.tab(frame,state='disabled' if self.busy and state is not self.active_editor else 'normal')
         # Do not inspect or change controller state while its worker is running.
         self.objects.configure(selectmode='none' if self.busy else 'browse')
+        self.ai_panel.controls()
 
     def _submit(self, message, work, callback):
         if self.busy or self.closed:
@@ -337,6 +341,7 @@ class StudioApp:
         self._clear_details()
         self.editor_tabs.clear_results()
         self._clear_results()
+        self.ai_panel.reset(())
         self.connection.set('Checking configured read source…')
         self._submit('Discovering capabilities and visible tables…', self.client.refresh, self._show_source)
 
@@ -344,6 +349,7 @@ class StudioApp:
         dialect, objects = result
         self.connection.set(dialect + ' · read only · ' + str(len(objects)) + ' visible tables')
         self.visible_objects=objects
+        self.ai_panel.reset(objects)
         self._render_filtered()
         self.status.set('Source ready. Search tables, describe a table or build an ERD.')
 
@@ -757,6 +763,7 @@ class StudioApp:
         if self.poll_id is not None:
             self.root.after_cancel(self.poll_id)
         callback=self.on_close
+        self.ai_panel.dispose()
         self.root.destroy()
         self.editor_tabs.tabs.clear()
         self.editor_frames.clear()
