@@ -1,0 +1,233 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Conservative local write reconciliation",
+  "type": "object",
+  "properties": {
+    "profile": {
+      "const": "write-recovery/0.1-draft"
+    },
+    "evidence": {
+      "enum": [
+        "NOT_ATTEMPTED",
+        "MATCHED",
+        "ABSENT",
+        "MISMATCH",
+        "CONFLICT"
+      ]
+    },
+    "reconciled": {
+      "type": "boolean"
+    },
+    "status": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "profile": {
+              "const": "sqlite-local-apply/0.1-draft"
+            },
+            "plan_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "plan_digest": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "review_state": {
+              "enum": [
+                "DRAFT",
+                "PREVIEWED",
+                "APPROVAL_PENDING",
+                "APPROVED",
+                "REJECTED",
+                "EXPIRED",
+                "STALE"
+              ]
+            },
+            "apply_state": {
+              "enum": [
+                "READY",
+                "APPLYING",
+                "APPLIED",
+                "ROLLED_BACK",
+                "COMMIT_UNKNOWN",
+                "CANCELLED"
+              ]
+            },
+            "attempt_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "started_at": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            },
+            "finished_at": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            },
+            "outcome_code": {
+              "enum": [
+                null,
+                "COMMITTED",
+                "STALE_OR_DENIED",
+                "CONSTRAINT_OR_QUERY_FAILED",
+                "COMMIT_UNKNOWN",
+                "RECONCILED_COMMIT"
+              ]
+            },
+            "retry_permitted": {
+              "const": false
+            },
+            "sandbox_only": {
+              "const": true
+            },
+            "affected_rows": {
+              "enum": [
+                null,
+                0,
+                1
+              ]
+            }
+          },
+          "required": [
+            "profile",
+            "plan_id",
+            "plan_digest",
+            "review_state",
+            "apply_state",
+            "attempt_id",
+            "started_at",
+            "finished_at",
+            "outcome_code",
+            "retry_permitted",
+            "sandbox_only",
+            "affected_rows"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "profile": {
+              "const": "postgres-local-apply/0.1-draft"
+            },
+            "plan_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "plan_digest": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "review_state": {
+              "enum": [
+                "DRAFT",
+                "PREVIEWED",
+                "APPROVAL_PENDING",
+                "APPROVED",
+                "REJECTED",
+                "EXPIRED",
+                "STALE"
+              ]
+            },
+            "apply_state": {
+              "enum": [
+                "READY",
+                "APPLYING",
+                "APPLIED",
+                "ROLLED_BACK",
+                "COMMIT_UNKNOWN",
+                "CANCELLED"
+              ]
+            },
+            "attempt_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "started_at": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            },
+            "finished_at": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            },
+            "outcome_code": {
+              "enum": [
+                null,
+                "COMMITTED",
+                "STALE_OR_DENIED",
+                "CONSTRAINT_OR_QUERY_FAILED",
+                "COMMIT_UNKNOWN",
+                "RECONCILED_COMMIT"
+              ]
+            },
+            "retry_permitted": {
+              "const": false
+            },
+            "sandbox_only": {
+              "const": true
+            },
+            "affected_rows": {
+              "enum": [
+                null,
+                0,
+                1
+              ]
+            }
+          },
+          "required": [
+            "profile",
+            "plan_id",
+            "plan_digest",
+            "review_state",
+            "apply_state",
+            "attempt_id",
+            "started_at",
+            "finished_at",
+            "outcome_code",
+            "retry_permitted",
+            "sandbox_only",
+            "affected_rows"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "source_write_performed": {
+      "const": false
+    },
+    "retry_permitted": {
+      "const": false
+    }
+  },
+  "required": [
+    "profile",
+    "evidence",
+    "reconciled",
+    "status",
+    "source_write_performed",
+    "retry_permitted"
+  ],
+  "additionalProperties": false
+}

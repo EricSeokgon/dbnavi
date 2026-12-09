@@ -12,7 +12,7 @@ from dbnavi.change_plan import ChangePlanService,ChangePolicy
 from dbnavi.change_review import ChangeReviewService,ChangeReviewStore,init_change_store,reference
 from dbnavi.core import NaviError,Service,SQLiteAdapter,VERSION
 from dbnavi.metadata import ContextService
-from dbnavi.sqlite_apply import SandboxPolicy,init_write_demo,apply_change,apply_status
+from dbnavi.sqlite_apply import SandboxPolicy,init_write_demo,apply_change,apply_status,reconcile_change
 
 ROOT=Path(__file__).resolve().parents[1]
 KEY='47a0a450-5e83-4f93-961d-0754f72b7bad'
@@ -77,6 +77,10 @@ class ApplyTests(unittest.TestCase):
         jsonschema.validate(status,json.loads((EXT/'status.schema.json').read_text()))
         with self.assertRaises(NaviError):self.apply(d)
         self.assertNotIn(b'Demo A',self.state.read_bytes())
+        self.assertEqual(reconcile_change(self.review,d,self.policy,self.path)['evidence'],'MATCHED')
+        with closing(sqlite3.connect(self.path)) as c:
+            receipt=c.execute('SELECT plan_id,attempt_id,plan_digest FROM dbnavi_write_receipts').fetchone()
+        self.assertEqual(receipt,(d['plan']['plan_id'],r['attempt_id'],d['plan_digest']))
 
     def test_opt_in_cancel_and_no_unapproved_write(self):
         d=self.draft()
@@ -137,6 +141,12 @@ class ApplyTests(unittest.TestCase):
         self.assertEqual(r['apply_state'],'COMMIT_UNKNOWN')
         self.assertEqual(self.rows()[0][2],15000)
         self.assertEqual(self.status(d)['apply_state'],'APPLYING')
+        recovered=reconcile_change(self.review,d,self.policy,self.path)
+        self.assertTrue(recovered['reconciled'])
+        self.assertEqual(recovered['status']['apply_state'],'APPLIED')
+        self.assertEqual(recovered['status']['outcome_code'],'RECONCILED_COMMIT')
+        self.assertFalse(reconcile_change(self.review,d,self.policy,self.path)['reconciled'])
+        self.assertEqual(self.rows()[0][2],15000)
         with self.assertRaises(NaviError):self.apply(d)
 
     def test_reserved_attempt_cannot_be_reused(self):
@@ -207,3 +217,86 @@ class ApplyTests(unittest.TestCase):
                        io.StringIO(),enabled=True)
         self.assertEqual(r['apply_state'],'ROLLED_BACK')
         self.assertEqual(self.rows()[0][2],13500)
+
+
+    def test_missing_receipt_does_not_infer_commit_or_rollback(self):
+        d=self.approve()
+        self.store.reserve_apply(reference(d),KEY,self.review.policy,self.review.binding)
+        # An unrelated operator writes the same amount. It is not our receipt.
+        with closing(sqlite3.connect(self.path)) as c,c:
+            c.execute('UPDATE write_items SET amount=15000 WHERE id=1')
+        r=reconcile_change(self.review,d,self.policy,self.path)
+        self.assertEqual(r['evidence'],'ABSENT')
+        self.assertEqual(r['status']['apply_state'],'APPLYING')
+        self.assertFalse(r['reconciled'])
+        self.assertFalse(r['source_write_performed'])
+
+    def test_unique_receipt_conflict_rolls_back_business_update(self):
+        d=self.approve()
+        from uuid import uuid4
+        with closing(sqlite3.connect(self.path)) as c,c:
+            c.execute('INSERT INTO dbnavi_write_receipts VALUES(?,?,?,?,?)',
+                      (d['plan']['plan_id'],str(uuid4()),d['plan_digest'],*self.review.binding))
+        r=self.apply(d)
+        self.assertEqual(r['apply_state'],'ROLLED_BACK')
+        self.assertEqual(self.rows()[0][2],12000)
+        self.assertEqual(reconcile_change(self.review,d,self.policy,self.path)['evidence'],'MISMATCH')
+        with closing(sqlite3.connect(self.path)) as c:
+            self.assertEqual(c.execute('SELECT count(*) FROM dbnavi_write_receipts').fetchone()[0],1)
+
+    def test_rollback_has_no_receipt_and_history_has_no_values(self):
+        import jsonschema
+        p=copy.deepcopy(self.params);p['new_values']['amount']['value']='-1'
+        d=self.approve(p);r=self.apply(d)
+        self.assertEqual(r['apply_state'],'ROLLED_BACK')
+        with closing(sqlite3.connect(self.path)) as c:
+            self.assertEqual(c.execute('SELECT count(*) FROM dbnavi_write_receipts').fetchone()[0],0)
+        h=self.store.write_history()
+        self.assertEqual(h['events'][0]['apply_state'],'ROLLED_BACK')
+        self.assertEqual(h['events'][0]['plan_id'],d['plan']['plan_id'])
+        self.assertEqual(h['state_freshness'],'stored_not_revalidated')
+        jsonschema.validate(h,json.loads((ROOT/'spec/extensions/write-recovery/history.schema.json').read_text()))
+        for secret in ('Demo A','expected_old','new_values','amount'):
+            self.assertNotIn(secret,json.dumps(h))
+        with self.assertRaises(NaviError):self.store.write_history(101)
+
+    def test_recover_expired_unknown_commit(self):
+        from dbnavi.sqlite_apply import _run_locked as actual
+        d=self.approve()
+        def lose(*args):
+            self.assertEqual(actual(*args),('APPLIED','COMMITTED'))
+            return 'COMMIT_UNKNOWN','COMMIT_UNKNOWN'
+        with patch('dbnavi.sqlite_apply._run_locked',side_effect=lose):
+            self.assertEqual(self.apply(d)['apply_state'],'COMMIT_UNKNOWN')
+        with patch('dbnavi.change_review.now',return_value=d['plan']['expires_at']):
+            r=reconcile_change(self.review,d,self.policy,self.path)
+            self.assertEqual(r['status']['review_state'],'EXPIRED')
+            self.assertEqual(r['status']['apply_state'],'APPLIED')
+        self.assertEqual(self.rows()[0][2],15000)
+
+    def test_recovery_cli_and_old_fixture_rejection(self):
+        from dbnavi.cli import main
+        import sys
+        import jsonschema
+        d=self.approve()
+        with patch.object(self.store,'finish_apply',side_effect=NaviError('SOURCE_UNAVAILABLE','test')):
+            self.assertEqual(self.apply(d)['apply_state'],'COMMIT_UNKNOWN')
+        saved=self.root/'saved.json'
+        saved.write_text(json.dumps({'ok':True,'result':d}))
+        common=['--db',str(self.path),'--allow-table','write_items','--source-key',KEY,
+                '--change-policy',str(ROOT/'examples/change-policy.write-demo.example.json'),
+                '--write-policy',str(ROOT/'examples/write-sandbox-policy.example.json'),
+                '--change-state-db',str(self.state),'--draft',str(saved)]
+        out=io.StringIO()
+        with patch.object(sys,'stdout',out),patch.object(sys,'stderr',io.StringIO()),patch.object(sys,'stdin',io.StringIO()):
+            self.assertEqual(main(['reconcile-change',*common]),0)
+        result=json.loads(out.getvalue())
+        self.assertEqual(result['status']['apply_state'],'APPLIED')
+        jsonschema.validate(result,json.loads((ROOT/'spec/extensions/write-recovery/result.schema.json').read_text()))
+        out=io.StringIO()
+        with patch.object(sys,'stdout',out):
+            self.assertEqual(main(['write-history','--change-state-db',str(self.state)]),0)
+        self.assertEqual(json.loads(out.getvalue())['events'][0]['outcome_code'],'RECONCILED_COMMIT')
+        with closing(sqlite3.connect(self.path)) as c,c:
+            c.execute('PRAGMA user_version=1')
+        with self.assertRaises(NaviError):self.policy.bind(self.path)

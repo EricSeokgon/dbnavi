@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Local bound write history",
+  "type": "object",
+  "properties": {
+    "profile": {
+      "const": "write-history/0.1-draft"
+    },
+    "scope": {
+      "const": "local_bound_plans_latest_created"
+    },
+    "state_freshness": {
+      "const": "stored_not_revalidated"
+    },
+    "events": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_key": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "plan_digest": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "review_state": {
+            "enum": [
+              "DRAFT",
+              "PREVIEWED",
+              "APPROVAL_PENDING",
+              "APPROVED",
+              "REJECTED",
+              "EXPIRED",
+              "STALE"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "verified_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "requested_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "decided_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "apply_state": {
+            "enum": [
+              "READY",
+              "APPLYING",
+              "APPLIED",
+              "ROLLED_BACK",
+              "COMMIT_UNKNOWN"
+            ]
+          },
+          "attempt_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "started_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "outcome_code": {
+            "enum": [
+              null,
+              "COMMITTED",
+              "STALE_OR_DENIED",
+              "CONSTRAINT_OR_QUERY_FAILED",
+              "COMMIT_UNKNOWN",
+              "RECONCILED_COMMIT"
+            ]
+          }
+        },
+        "required": [
+          "plan_id",
+          "source_key",
+          "plan_digest",
+          "review_state",
+          "created_at",
+          "expires_at",
+          "verified_at",
+          "requested_at",
+          "decided_at",
+          "apply_state",
+          "attempt_id",
+          "started_at",
+          "finished_at",
+          "outcome_code"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "profile",
+    "scope",
+    "state_freshness",
+    "events"
+  ],
+  "additionalProperties": false
+}
