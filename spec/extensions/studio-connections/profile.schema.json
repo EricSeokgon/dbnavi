@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Studio non-secret connection profile (runtime absolute path and URL port checks required)",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "allow_tables": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z_][a-z0-9_]{0,62}$",
+            "not": {
+              "pattern": "^sqlite_"
+            }
+          }
+        },
+        "engine": {
+          "const": "sqlite"
+        },
+        "db": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        }
+      },
+      "required": [
+        "name",
+        "allow_tables",
+        "engine",
+        "db"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "allow_tables": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z_][a-z0-9_]{0,62}$",
+            "not": {
+              "pattern": "^sqlite_"
+            }
+          }
+        },
+        "engine": {
+          "const": "jdbc"
+        },
+        "jdbc_url": {
+          "type": "string",
+          "pattern": "^jdbc:postgresql://(localhost|127\\.0\\.0\\.1):[0-9]{1,5}/[a-zA-Z0-9_]{1,63}$"
+        },
+        "user": {
+          "type": "string",
+          "pattern": "^[a-zA-Z_][a-zA-Z0-9_]{0,62}$"
+        },
+        "schema": {
+          "type": "string",
+          "pattern": "^[a-z_][a-z0-9_]{0,62}$",
+          "not": {
+            "anyOf": [
+              {
+                "pattern": "^pg_"
+              },
+              {
+                "const": "information_schema"
+              }
+            ]
+          }
+        },
+        "wire_jar": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "driver_jar": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        }
+      },
+      "required": [
+        "name",
+        "allow_tables",
+        "engine",
+        "jdbc_url",
+        "user",
+        "schema",
+        "wire_jar",
+        "driver_jar"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}
