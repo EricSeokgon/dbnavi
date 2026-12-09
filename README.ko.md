@@ -2,9 +2,9 @@
 
 **하나의 인터페이스로 모든 데이터베이스와 AI를 연결합니다.**
 
-[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.2-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.3-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.5.0-alpha.2`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.5.0-alpha.3`** · **Specification: `0.1.0-draft`**
 
 현재 체크아웃의 소스 버전 (GitHub 정식 릴리스와 별도)
 
@@ -161,3 +161,6 @@ python -m dbnavi init-studio-profiles --profile-db studio-profiles.sqlite
 python -m dbnavi studio --profile-db studio-profiles.sqlite
 ```
 SQLite/PostgreSQL 로컬 연결 등록·수정·삭제·접속 테스트와 작업공간 전환을 지원합니다. 비밀번호는 접속 시 입력하고 저장하지 않습니다. 원격/운영 연결, OS 비밀번호 저장소 및 GUI 변경 기능은 미지원입니다. [실행 가이드](docs/STUDIO_CONNECTIONS.ko.md) · [RFC-0020](docs/rfcs/0020-studio-connections.md).
+
+### v0.5.0-alpha.3: Database Explorer 및 ERD
+테이블/스키마 검색 후 1~12개 보이는 테이블의 선언 FK 관계도를 구성합니다. PK 순서, 복합 FK, 자기 참조 및 암시적 참조 컬럼을 표시하고 관계 선택 및 테이블 상세 탐색을 지원합니다. 실제 행 조회나 관계 추론, 쓰기는 하지 않습니다. [실행 가이드](docs/STUDIO_ERD.ko.md) · [RFC-0021](docs/rfcs/0021-studio-erd.md).

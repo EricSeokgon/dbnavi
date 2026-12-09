@@ -2,6 +2,14 @@
 
 Source snapshots are recorded here; published releases are listed separately on [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases).
 
+## [0.5.0-alpha.3] — 2026-12-09 (development snapshot)
+
+- RFC-0021 local table/schema search and bounded declared FK diagram in Studio.
+- Add ordered composite/self/parallel FK grouping, explicit unnamed target columns, deterministic table cards, edge highlighting and table drill-down.
+- Refresh visible metadata before/after collecting; reject malformed/oversized graphs. No row access, inferred cardinality, write or model calls.
+- Add ten controller tests and actual Tk SQLite/PostgreSQL ERD smoke checks.
+- Native Windows visual QA and real-model evaluation #24 remain separate.
+
 ## [0.5.0-alpha.2] — 2026-12-09 (development snapshot)
 
 - RFC-0020 separate local connection profiles, revision-checked CRUD and a desktop connection manager.
