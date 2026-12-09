@@ -154,3 +154,6 @@ See [RFC-0016](../docs/rfcs/0016-postgres-sandbox-apply.md). A separate local op
 
 ## Studio declared relationship diagram
 [RFC-0021](../docs/rfcs/0021-studio-erd.md) describes the bounded metadata-only explorer filter, declared FK grouping and local ERD presentation. No new wire methods, model inference or cardinality guarantees.
+
+## Studio SQL editor
+[RFC-0022](../docs/rfcs/0022-studio-sql-editor.md) specifies local editor tabs, lexical display helpers, visible metadata suggestions and returned-result navigation. No new wire methods or SQL grammar expansion.

@@ -37,3 +37,6 @@ RFC-0020 adds explicitly initialized local profile storage with strict non-secre
 
 ## Studio metadata-only ERD
 RFC-0021 limits graph construction to explicitly filtered visible tables and existing read-only schema operations. No row access, inferred FK, new DB privileges, source mutation, AI or export. Metadata may be sensitive and independently read, not an atomic schema snapshot. Existing backend policy is authoritative; rebuild on authorization/schema changes. Use trusted synthetic sources.
+
+## Studio SQL editor
+RFC-0022 adds bounded ephemeral editor tabs and local display helpers. Formatting, completion and input checks are not SQL validation or permission grants. All actual reads still use the configured read-only service. No extra DB queries for sort/filter, no persisted SQL/results or model calls. Refresh clears all tab results; disconnect drops the workspace. This is not secure memory erasure. Use trusted synthetic sources.
