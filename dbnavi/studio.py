@@ -1,12 +1,13 @@
 """Runnable Tk desktop workspace for the read-only DBNavi contract.
 
-Tk is imported only when launching the optional desktop app. No network server
-or model, file export, credential persistence or source-write controls.
+Tk is imported only when launching the optional desktop app. Explicit local SQL
+files contain editor text only; source reads still require a separate action.
 """
 from __future__ import annotations
 
 import queue
 import threading
+from pathlib import Path
 
 from . import display_version
 from .core import NaviError
@@ -14,9 +15,10 @@ from .studio_client import StudioClient, display_text, public_error
 from .studio_erd import filter_objects, build_diagram, layout_diagram, MAX_TABLES
 from .studio_editor import (EditorTabs, MAX_TABS, lex, normalize_keywords, completion_options,
                             validate_input, visible_rows)
+from .studio_sql_files import SqlFileError, read_sql_file, save_sql_file
 
 
-def launch(service):
+def launch(service, *, protected_paths=()):
     try:
         import tkinter as tk
         from tkinter import ttk
@@ -26,7 +28,7 @@ def launch(service):
         root = tk.Tk()
     except tk.TclError:
         raise NaviError('SOURCE_UNAVAILABLE', 'Studio requires a desktop display') from None
-    StudioApp(root, StudioClient(service), tk, ttk)
+    StudioApp(root, StudioClient(service,protected_paths=protected_paths), tk, ttk)
     root.mainloop()
     return 0
 
@@ -63,6 +65,7 @@ class StudioApp:
         self.active_editor=self.editor_tabs.tabs[0]
         self.editor_frames={}
         self.loading_editor=False
+        self.sql_file_status=tk.StringVar(master=root,value='Unsaved query. Only SQL text is saved to a file.')
         self.result_search=tk.StringVar(master=root,value='')
         self.filtered_count=tk.StringVar(master=root,value='')
         root.title('DBNavi Studio — ' + (display_text(profile_name,80) + ' — ' if profile_name else '') + display_version())
@@ -181,6 +184,15 @@ class StudioApp:
         self.validate_button=ttk.Button(actions,text='Check inputs',command=self.check_inputs)
         for button in (self.new_query_button,self.close_query_button,self.format_button,self.complete_button,self.validate_button):
             button.pack(side='left',padx=(0,5))
+        files=ttk.Frame(tools)
+        files.grid(row=2,column=0,columnspan=3,sticky='ew',pady=(5,0))
+        self.open_sql_button=ttk.Button(files,text='Open SQL',command=self.open_sql_file)
+        self.save_sql_button=ttk.Button(files,text='Save SQL',command=self.save_sql_file)
+        self.save_sql_as_button=ttk.Button(files,text='Save SQL as',command=self.save_sql_file_as)
+        for button in (self.open_sql_button,self.save_sql_button,self.save_sql_as_button):
+            button.pack(side='left',padx=(0,5))
+        ttk.Label(tools,textvariable=self.sql_file_status,wraplength=700).grid(
+            row=3,column=0,columnspan=3,sticky='w',pady=(3,0))
         editor = ttk.Frame(q)
         editor.grid(row=1, column=0, sticky='nsew')
         editor.columnconfigure(0, weight=1)
@@ -197,6 +209,9 @@ class StudioApp:
             self.sql.tag_configure(tag,foreground=color)
         self.sql.bind('<<Modified>>',self._editor_modified)
         self.sql.bind('<Control-space>',self._complete_shortcut)
+        self.sql.bind('<Control-o>',self._open_sql_shortcut)
+        self.sql.bind('<Control-s>',self._save_sql_shortcut)
+        self.sql.bind('<Control-Shift-S>',self._save_sql_as_shortcut)
         bind = ttk.Frame(q)
         bind.grid(row=2, column=0, sticky='ew', pady=(8, 4))
         bind.columnconfigure(1, weight=1)
@@ -259,6 +274,9 @@ class StudioApp:
                 (self.refresh_button, not self.busy),
                 (self.new_query_button, not self.busy and len(self.editor_tabs.tabs)<MAX_TABS),
                 (self.close_query_button, not self.busy and len(self.editor_tabs.tabs)>1),
+                (self.open_sql_button, not self.busy and not self.closed),
+                (self.save_sql_button, not self.busy and not self.closed),
+                (self.save_sql_as_button, not self.busy and not self.closed),
                 (self.format_button, not self.busy),
                 (self.complete_button, not self.busy and connected),
                 (self.validate_button, not self.busy),
@@ -524,8 +542,19 @@ class StudioApp:
     def _add_editor_frame(self,state):
         frame=self.ttk.Frame(self.query_tabs,height=1)
         self.editor_frames[state]=frame
-        self.query_tabs.add(frame,text=state.name)
+        self.query_tabs.add(frame,text=state.title)
         return frame
+
+    def _refresh_file_labels(self):
+        for state,frame in self.editor_frames.items():
+            self.query_tabs.tab(frame,text=state.title)
+        state=self.active_editor
+        if state.file_snapshot is None:
+            label='Unsaved query. Only SQL text is saved to a file.'
+        else:
+            label=display_text(state.file_snapshot.path,512)
+            label+=(' — modified' if state.dirty else ' — saved SQL text')
+        self.sql_file_status.set(label)
 
     def _save_editor(self):
         state=self.active_editor
@@ -535,6 +564,7 @@ class StudioApp:
         state.timeout=self.timeout.get()
         state.result_status=self.result_status.get()
         state.search=self.result_search.get()
+        self._refresh_file_labels()
 
     def _load_editor(self,state):
         self.loading_editor=True
@@ -553,7 +583,128 @@ class StudioApp:
             self._highlight()
         finally:
             self.loading_editor=False
+        self._refresh_file_labels()
         self._controls()
+
+    def _store_sql_editor(self,state,*,save_as=False):
+        """Save a captured tab. Return False without changing its baseline on failure."""
+        from tkinter import filedialog, messagebox
+        snapshot=state.file_snapshot
+        try:
+            if save_as or snapshot is None:
+                options={'parent':self.root,'title':'Save SQL text',
+                         'defaultextension':'.sql','filetypes':(('SQL files','*.sql'),),
+                         'confirmoverwrite':False,
+                         'initialfile':snapshot.path.name if snapshot is not None else state.name.replace(' ','_')+'.sql'}
+                if snapshot is not None:
+                    options['initialdir']=str(snapshot.path.parent)
+                selected=filedialog.asksaveasfilename(**options)
+                if not selected:
+                    self.status.set('SQL save cancelled. Editor contents were kept.')
+                    return False
+                path=Path(selected)
+                # A missing current file is still a conflict, even through Save As.
+                expected=snapshot if snapshot is not None and path.resolve()==snapshot.path else None
+                if path.exists() or path.is_symlink():
+                    _,observed=read_sql_file(path,protected_paths=self.client.protected_paths)
+                    if not messagebox.askyesno('Replace SQL file?',
+                            'Replace the SQL text in '+display_text(observed.path,512)+'?',parent=self.root):
+                        self.status.set('SQL save cancelled. Editor contents were kept.')
+                        return False
+                    # Save As to the current file cannot bypass its stale-file check.
+                    if expected is None:
+                        expected=observed
+            else:
+                path=snapshot.path
+                expected=snapshot
+            written=save_sql_file(path,state.sql,expected_snapshot=expected,
+                                  protected_paths=self.client.protected_paths)
+        except SqlFileError as exc:
+            self.status.set(exc.message)
+            return False
+        except Exception:
+            self.status.set('SQL file could not be saved. Check the file and directory permissions.')
+            return False
+        state.file_snapshot=written
+        state.saved_sql=state.sql
+        self._refresh_file_labels()
+        self.status.set('SQL text saved. Bind values, results and connection settings were not saved.')
+        return True
+
+    def _confirm_unsaved_sql(self,state,action):
+        if not state.dirty:
+            return True
+        from tkinter import messagebox
+        label=display_text(state.file_snapshot.path if state.file_snapshot is not None else state.name,512)
+        choice=messagebox.askyesnocancel('Save SQL changes?',
+            'Save SQL changes in '+label+' before '+action+'?\n\n'
+            'Yes saves SQL text only. No discards these edits. Cancel keeps the tab open. '
+            'Bind values and query results are temporary.',parent=self.root)
+        if choice is None:
+            self.status.set('Cancelled. Query tabs and editor contents were kept.')
+            return False
+        return self._store_sql_editor(state) if choice else True
+
+    def open_sql_file(self):
+        if self.busy or self.closed:
+            return False
+        from tkinter import filedialog
+        self._save_editor()
+        try:
+            selected=filedialog.askopenfilename(parent=self.root,title='Open SQL text',
+                                                filetypes=(('SQL files','*.sql'),))
+            if not selected:
+                self.status.set('SQL open cancelled. Editor contents were kept.')
+                return False
+            # Reject an invalid selection before asking to discard any current edit.
+            read_sql_file(selected,protected_paths=self.client.protected_paths)
+            state=self.active_editor
+            if not self._confirm_unsaved_sql(state,'opening another SQL file'):
+                return False
+            # The preceding Save could target this same file. Never apply stale text.
+            sql,snapshot=read_sql_file(selected,protected_paths=self.client.protected_paths)
+        except SqlFileError as exc:
+            self.status.set(exc.message)
+            return False
+        except Exception:
+            self.status.set('SQL file could not be opened. Choose an existing readable UTF-8 .sql file.')
+            return False
+        state.sql=state.saved_sql=sql
+        state.file_snapshot=snapshot
+        state.parameters='[]'
+        state.rows='100'
+        state.timeout='1500'
+        state.clear_result()
+        state.result_status='SQL file opened. No query executed.'
+        self._load_editor(state)
+        self.tabs.select(self.query_tab)
+        self.sql.focus_set()
+        self.status.set('SQL file opened. Review the SQL and bind values before running a read.')
+        return True
+
+    def save_sql_file(self):
+        if self.busy or self.closed:
+            return False
+        self._save_editor()
+        return self._store_sql_editor(self.active_editor)
+
+    def save_sql_file_as(self):
+        if self.busy or self.closed:
+            return False
+        self._save_editor()
+        return self._store_sql_editor(self.active_editor,save_as=True)
+
+    def _open_sql_shortcut(self,_event=None):
+        self.open_sql_file()
+        return 'break'
+
+    def _save_sql_shortcut(self,_event=None):
+        self.save_sql_file()
+        return 'break'
+
+    def _save_sql_as_shortcut(self,_event=None):
+        self.save_sql_file_as()
+        return 'break'
 
     def _switch_editor(self,_event=None):
         if self.closed or self.loading_editor:
@@ -587,7 +738,10 @@ class StudioApp:
         from tkinter import messagebox
         self._save_editor()
         old=self.active_editor
-        if old.sql or old.parameters!='[]' or old.grid is not None:
+        was_dirty=old.dirty
+        if not self._confirm_unsaved_sql(old,'closing this query tab'):
+            return
+        if not was_dirty and (old.parameters!='[]' or old.grid is not None):
             if not messagebox.askyesno('Close query?', 'Discard this query tab and its local result?', parent=self.root):
                 return
         self.editor_tabs.remove(old)
@@ -616,6 +770,8 @@ class StudioApp:
             return
         if self.sql.edit_modified():
             self.sql.edit_modified(False)
+            self.active_editor.sql=self.sql.get('1.0','end-1c')
+            self._refresh_file_labels()
             self._highlight()
 
     def format_query(self):
@@ -768,9 +924,15 @@ class StudioApp:
         self.filtered_count.set(str(len(rows))+' / '+str(grid.row_count)+' returned')
 
     def close(self):
+        if self.closed:
+            return
         if self.busy:
             self.status.set('A bounded operation is still running. Close after it finishes.')
             return
+        self._save_editor()
+        for state in self.editor_tabs.tabs:
+            if not self._confirm_unsaved_sql(state,'closing or disconnecting this workspace'):
+                return
         self.closed = True
         if self.poll_id is not None:
             self.root.after_cancel(self.poll_id)

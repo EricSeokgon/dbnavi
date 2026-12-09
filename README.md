@@ -83,8 +83,10 @@ separate `studio-change` window require their own policy, review and apply steps
 
 User authentication, independent approver authentication, column masking, central
 tamper-resistant audit, general/production writes and production workload guarantees
-are not implemented. SQL tabs are in memory; SQL file persistence and result export
-are not provided. Tk and a display are required, and no standalone installer is
+are not implemented. Automatic tab/session restoration and result export are not
+provided. Explicit SQL-text files are the Unreleased increment described below;
+they do not separately serialize binds, limits, results or connection credentials. Tk and a display are
+required, and no standalone installer is
 included. OS isolation and least privilege remain necessary. See [SECURITY.md](SECURITY.md)
 and the [current status](docs/STUDIO_STATUS.ko.md). The name and distribution rights
 must be verified before publishing; Apache-2.0 is the proposed initial license and
@@ -229,7 +231,27 @@ back to an unaudited session. Connection checks do not create audit events.
 Search visible tables by name/schema and build a metadata-only ERD for 1–12 filtered tables. Inspect ordered declared FK pairs, including composite and self references; implicit target columns remain unnamed. Select an edge or drill into table details. No inferred cardinality, row reads or writes. See [RFC-0021](docs/rfcs/0021-studio-erd.md) and [Korean guide](docs/STUDIO_ERD.ko.md).
 
 ### v0.5.0-alpha.4: Studio SQL editor and result navigation
-Open up to five in-memory query tabs with independent editor settings and last results. Highlight common lexical tokens, normalize keyword capitalization, choose explicit visible metadata completion, validate input bounds and sort/filter returned display rows. SQL policy remains with the read engine; SQL file persistence and result export are not provided. AI uses a separate tab, and synthetic changes use a separate window. See [RFC-0022](docs/rfcs/0022-studio-sql-editor.md) and [Korean guide](docs/STUDIO_SQL.ko.md).
+Open up to five query tabs with independent editor settings and last results. Highlight common lexical tokens, normalize keyword capitalization, choose explicit visible metadata completion, validate input bounds and sort/filter returned display rows. SQL policy remains with the read engine. Tab/session state stays in memory; explicit SQL files are described below, and result export is not provided. AI uses a separate tab, and synthetic changes use a separate window. See [RFC-0022](docs/rfcs/0022-studio-sql-editor.md) and [Korean guide](docs/STUDIO_SQL.ko.md).
+
+#### Unreleased: explicit SQL files
+
+[RFC-0031](docs/rfcs/0031-studio-sql-files.md) adds **Open SQL**, **Save SQL** and
+**Save SQL as** for the current tab. Implementation and local regression are complete;
+remote CI/display validation is pending. See [Studio status](docs/STUDIO_STATUS.ko.md)
+for the evidence and remaining scope. Files use UTF-8
+with an optional input BOM, a case-insensitive `.sql` suffix and a 16 KiB limit.
+Only SQL text, including its literal values and comments, is stored; it is not
+automatically redacted. Open/save do not execute SQL or call a source/model/audit
+service, and remain available while disconnected unless the workspace is busy.
+
+Each tab tracks its file and unsaved text with `*`. Open and tab/window/disconnect
+actions use Save/Discard/Cancel when SQL is unsaved. A successful Open resets binds,
+query limits and prior results; it grants no execution permission. Save As requires
+confirmation before replacing an existing file, while external changes block an
+overwrite. Linked/nonregular files and configured source/audit/profile/glossary/JAR files
+are rejected. See the [SQL guide](docs/STUDIO_SQL.ko.md) for the format, atomic-save
+and trusted-local filesystem limits. This increment keeps the source and protocol
+versions unchanged and adds no automatic session restore or result export.
 
 ### v0.5.0-alpha.5: Studio local AI query assistant
 Open the AI query tab on a configured read-only source, choose 1–4 visible tables and a local model, consent to each question/metadata transfer, then separately review and confirm the exact compiled read request. Single-table select/count, bounded results and one explicit QUERY_FAILED correction. No automatic execution, saved AI settings or result/model feedback. See [RFC-0023](docs/rfcs/0023-studio-ai-query.md) and [Korean guide](docs/STUDIO_AI.ko.md). Broader real-model validation remains tracked in #24; reviewed local evidence is scoped in the [Studio status](docs/STUDIO_STATUS.ko.md).

@@ -9,6 +9,7 @@ from dbnavi.core import NaviError, SQLiteAdapter, Service
 from dbnavi.studio_client import StudioClient, QueryGrid, display_cell
 from dbnavi.studio_editor import (EditorTabs, MAX_TABS, lex, normalize_keywords,
                                   completion_options, validate_input, visible_rows)
+from dbnavi.studio_sql_files import read_sql_file
 
 
 class EditorTests(unittest.TestCase):
@@ -111,6 +112,29 @@ class EditorTests(unittest.TestCase):
         self.assertEqual(visible_rows(g,column=0),tuple((display_cell(values[i]),) for i in [3,5,4,2,1,0]))
         self.assertEqual(visible_rows(g,column=0,descending=True),tuple((display_cell(values[i]),) for i in [0,1,2,4,5,3]))
         self.assertEqual(g.rows[0],('null',))
+
+    def test_file_baseline_is_per_tab_and_survives_result_clear(self):
+        target=self.path.parent/'주문.sql'
+        target.write_bytes('SELECT id FROM orders'.encode('utf-8'))
+        sql,snapshot=read_sql_file(target)
+        tabs=EditorTabs();a=tabs.tabs[0]
+        self.assertFalse(a.dirty)
+        a.sql=a.saved_sql=sql;a.file_snapshot=snapshot
+        a.parameters='[1]';a.rows='2'
+        self.assertFalse(a.dirty)
+        self.assertEqual(a.title,'주문.sql')
+        a.sql+=' ORDER BY id'
+        self.assertTrue(a.dirty)
+        self.assertEqual(a.title,'주문.sql *')
+        b=tabs.add();b.sql='SELECT amount FROM orders'
+        self.assertTrue(b.dirty);self.assertIsNone(b.file_snapshot)
+        tabs.clear_results()
+        self.assertIs(a.file_snapshot,snapshot)
+        self.assertEqual(a.saved_sql,sql)
+        self.assertTrue(a.dirty)
+        a.sql=sql
+        self.assertFalse(a.dirty)
+        self.assertTrue(b.dirty)
 
     def test_result_filter_only_returned_display_cells(self):
         g=QueryGrid(('id','label'),(('2','"Demo B"'),('1','"Demo A"'),('3','"LONG … [clipped]"')),3,True,2)

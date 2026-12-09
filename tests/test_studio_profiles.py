@@ -95,6 +95,8 @@ class ProfileTests(unittest.TestCase):
         p=self.store.save(self.sqlite)
         q=self.store.save({**self.sqlite,'name':'Orders only','allow_tables':['orders']})
         a=probe_profile(self.store,p);b=probe_profile(self.store,q)
+        self.assertEqual({Path(path).resolve() for path in a.protected_paths},
+                         {self.path.resolve(),self.source.resolve()})
         self.assertEqual([o.name for o in a.objects],['customers','orders'])
         self.assertEqual([o.name for o in b.objects],['orders'])
         self.assertEqual(a.query('SELECT name FROM customers WHERE id=?','[1]').rows,(('"Demo A"',),))
@@ -131,6 +133,8 @@ class ProfileTests(unittest.TestCase):
             self.assertEqual(os.environ['DBNAVI_DB_PASSWORD'],'ambient-secret')
         self.assertEqual(a.objects[0].name,'orders')
         self.assertEqual(b.objects[0].name,'customers')
+        self.assertEqual({Path(path).resolve() for path in a.protected_paths},
+                         {self.path.resolve(),self.jar.resolve(),self.driver.resolve()})
         for env,method,command in seen:
             self.assertNotIn('DBNAVI_WRITE_DB_PASSWORD',env)
             self.assertNotIn('DBNAVI_CANONICAL_VALUES',env)

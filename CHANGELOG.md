@@ -20,13 +20,23 @@ Source snapshots are recorded here; published releases are listed separately on 
 - Add RFC-0029 local input readiness: require an actual AI-list table selection, valid fields and fresh consent before generation; show fixed field guidance without replacing completed read status.
 - Add RFC-0030 optional initialized audit-file paths to SQLite/JDBC profiles. Preserve legacy field omission and revision checks, reject source/profile/JAR file aliases, and validate the configured audit store before source work without writing probe events.
 - Reuse metadata-only local History/statistics with file-wide scope; do not save SQL, parameters, questions or result rows in the audit store.
-- Extend the optional PostgreSQL connection smoke coverage to managed audit, History/statistics and session isolation. This entry records added coverage, not a successful live PostgreSQL execution result.
+- Extend the optional PostgreSQL connection smoke coverage to managed audit, History/statistics and session isolation. The P0 baseline's actual execution evidence is linked below, separately from the new SQL-file increment.
 - Normalize the profile-audit test fixture's temporary root so Windows 8.3 paths compare against the application's resolved paths; retain strict path, alias and hardlink assertions.
 - Align the README and specification overview with implemented Tk, local AI and fixed synthetic change paths while retaining their restricted scope and existing wire contract.
 
-### Validation and release scope
+### Studio SQL files (RFC-0031, implemented; remote validation pending)
 
-- The integrated development regression ran 366 tests: 353 passed and 13 skipped (3 Windows PowerShell and 10 Java wire checks). The extended connection smoke passed syntax/static review; live PostgreSQL/Tk results must come from the exact changed commit's CI, not this display-less local run.
+- Specify explicit Open SQL / Save SQL / Save SQL as for the current tab, per-tab file/dirty state, and SQL-editor-only shortcuts. Persist SQL text as entered, including literals/comments, without separately serializing binds, limits, results, model proposals or connection credentials.
+- Accept bounded UTF-8 `.sql` files, including an optional input BOM; validate the candidate before unsaved-text decisions and recheck it before replacing the current tab. Successful Open resets binds, query limits and prior results.
+- Require Save/Discard/Cancel for unsaved SQL before replacing/closing tabs, disconnecting or closing the workspace. Preserve tabs on cancellation or save failure, including multi-tab close flows.
+- Specify explicit existing-target overwrite confirmation, external-change conflicts, protected source/audit/profile/glossary/JAR paths, link/nonregular-file rejection and same-directory atomic saves.
+- Keep file actions independent of DB connections and source/model/audit execution. Add filesystem/state and headless callback tests plus actual Tk SQLite/PostgreSQL smoke coverage.
+- Local regression: 401 tests, 388 passed and 13 existing platform/runtime skips; Studio selection 163 passed, including the separate 33/33 file/UI selection. Compile and whitespace checks passed. Actual Tk/live PostgreSQL were not run in this development environment; changed-commit remote CI validation remains pending.
+
+### Prior validation and release scope
+
+- Before RFC-0031, the integrated local regression ran 366 tests: 353 passed and 13 skipped (3 Windows PowerShell and 10 Java wire checks). These local counts do not validate the new SQL-file feature.
+- Merge P0 integration in [PR #81](https://github.com/EricSeokgon/dbnavi/pull/81). Exact main commit `b11d82ba94105f40c466d790228fb5b6f8803912` passed [Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/runs/48426799703) and [Java/PostgreSQL CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48426799025), including actual SQLite/PostgreSQL Tk and managed PostgreSQL audit. The Java job passed 363 of 366 tests with 3 Windows-only skips; the Windows Studio selection passed 128 tests. This evidence predates RFC-0031 and is not a release or installer.
 - Operator Windows evidence separately covers 26 profile tests and the expanded actual Tk SQLite audit/History/statistics lifecycle. Earlier five Tk scripts emitted ten PASS lines; these overlapping scenarios are not added together as independent test counts.
 - Operator-provided real Qwen evidence covers the fixed 30-case synthetic SQLite evaluation and a separate Studio read. CLI proposal evidence is not CLI execution evidence. Scope and reviewed results are recorded in [Studio status](docs/STUDIO_STATUS.ko.md); raw operator artifacts are not included here.
 - Keep source `0.5.0-alpha.8` and Core Read `0.1.0-draft`. No release or version increase is made by these changes; publication requires the exact-commit checks in [the version policy](docs/VERSIONING.md).

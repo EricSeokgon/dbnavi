@@ -140,6 +140,14 @@ class StudioTests(unittest.TestCase):
         with patch('dbnavi.studio.launch',return_value=0) as launch:
             self.assertEqual(main(args),0)
             service=launch.call_args.args[0]
+            self.assertEqual(launch.call_args.kwargs['protected_paths'],(self.db,))
             self.assertEqual(StudioClient(service).refresh()[1][0].name,'customers')
         with patch.object(sys,'stderr',io.StringIO()),self.assertRaises(SystemExit):
             main([*args,'--enable-sandbox-write'])
+
+    def test_local_file_protection_keeps_session_paths_without_dispatch(self):
+        self.service.reset_mock()
+        with patch('os.getcwd',return_value=str(self.db.parent)):
+            client=StudioClient(self.service,protected_paths=(self.db.name,))
+        self.assertEqual(client.protected_paths,(self.db.resolve(),))
+        self.service.call.assert_not_called()

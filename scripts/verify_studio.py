@@ -9,6 +9,7 @@ import tempfile
 import time
 import tkinter as tk
 from tkinter import ttk
+from unittest.mock import Mock,patch
 
 from dbnavi.cli import init_demo
 from dbnavi.core import SQLiteAdapter,Service
@@ -29,11 +30,124 @@ def pump(root,app,timeout=45):
     root.update()
 
 
+def verify_sql_files(root,app,directory,expected_amount):
+    """Exercise actual editor widgets using only disposable local SQL files."""
+    first=app.active_editor
+    original_parameters=app.parameters.get()
+    original_grid=first.grid
+    original_values=[app.results.item(i,'values') for i in app.results.get_children()]
+    saved=directory/'query-한글.sql'
+    copied=directory/'copied.sql'
+    replacement=directory/'replacement.sql'
+    invalid=directory/'invalid.sql'
+    copied.write_bytes(b'SELECT id FROM customers\n')
+    replacement.write_bytes(b'SELECT name FROM customers\n')
+    invalid.write_bytes(b'\xffinvalid UTF-8')
+    with patch.object(app.client.service,'call',side_effect=AssertionError(
+            'SQL file actions must not call the source')) as source_calls, \
+            patch('dbnavi.llm.LocalChatModel.complete',side_effect=AssertionError(
+                'SQL file actions must not call a model')) as model_calls:
+        app.sql.insert('1.0','-- 한글 SQL 파일 검사\n')
+        app.parameters.set('["bind-value-not-saved"]')
+        root.update()
+        sql=app.sql.get('1.0','end-1c')
+        assert first.dirty and '*' in first.title
+        assert app.query_tabs.tab(app.editor_frames[first],'text')==first.title
+        with patch('tkinter.filedialog.asksaveasfilename',return_value=str(saved)):
+            app.save_sql_button.invoke()
+        root.update()
+        assert saved.read_bytes()==sql.encode('utf-8')
+        assert first.file_snapshot.path==saved.resolve() and first.saved_sql==sql and not first.dirty
+        assert saved.name in app.sql_file_status.get()
+        assert app.query_tabs.tab(app.editor_frames[first],'text')==first.title
+        assert first.grid is original_grid
+        assert [app.results.item(i,'values') for i in app.results.get_children()]==original_values
+        assert 'bind-value-not-saved' not in saved.read_text(encoding='utf-8')
+        assert str(expected_amount) not in saved.read_text(encoding='utf-8')
+        snapshot=first.file_snapshot
+        copy_before=copied.read_bytes()
+        with patch('tkinter.filedialog.asksaveasfilename',return_value=str(copied)), \
+                patch('tkinter.messagebox.askyesno',return_value=False) as overwrite:
+            app.save_sql_as_button.invoke()
+            overwrite.assert_called_once()
+        assert first.file_snapshot==snapshot and copied.read_bytes()==copy_before
+        with patch('tkinter.filedialog.asksaveasfilename',return_value=str(copied)), \
+                patch('tkinter.messagebox.askyesno',return_value=True) as overwrite:
+            app.save_sql_as_button.invoke()
+            overwrite.assert_called_once()
+        root.update()
+        assert copied.read_bytes()==sql.encode('utf-8') and saved.read_bytes()==sql.encode('utf-8')
+        assert first.file_snapshot.path==copied.resolve() and not first.dirty
+        app.sql.insert('end-1c','\n-- 저장 후 수정')
+        root.update()
+        assert first.dirty and '*' in first.title
+        with patch('tkinter.filedialog.asksaveasfilename') as choose:
+            app.save_sql_button.invoke()
+            choose.assert_not_called()
+        root.update()
+        sql=app.sql.get('1.0','end-1c')
+        assert copied.read_bytes()==sql.encode('utf-8') and first.saved_sql==sql and not first.dirty
+        app.parameters.set(original_parameters)
+        assert not first.dirty  # Bind changes do not alter the SQL-file baseline.
+        app.new_query_button.invoke();root.update()
+        second=app.active_editor
+        assert second is not first and not second.dirty and second.file_snapshot is None
+        assert second.saved_sql==''
+        with patch('tkinter.filedialog.askopenfilename',return_value=str(copied)), \
+                patch('tkinter.messagebox.askyesnocancel') as unsaved:
+            app.open_sql_button.invoke()
+            unsaved.assert_not_called()
+        root.update()
+        assert second.file_snapshot.path==copied.resolve() and not second.dirty
+        assert app.sql.get('1.0','end-1c')==sql
+        assert app.parameters.get()=='[]' and app.max_rows.get()=='100' and app.timeout.get()=='1500'
+        assert not app.results.get_children() and second.grid is None
+        assert app.query_tabs.tab(app.editor_frames[second],'text')==second.title
+        app.sql.insert('end-1c','\n-- 취소할 편집')
+        app.parameters.set('["cancelled-open-bind"]')
+        app.max_rows.set('7');app.timeout.set('1700');root.update()
+        before=(app.sql.get('1.0','end-1c'),app.parameters.get(),app.max_rows.get(),app.timeout.get(),
+                second.file_snapshot,second.saved_sql,app.sql_file_status.get())
+        for operation in ('close_tab','open','close_window','invalid_open'):
+            with patch('tkinter.messagebox.askyesnocancel',return_value=None) as unsaved, \
+                    patch('tkinter.filedialog.askopenfilename',return_value=str(invalid if operation=='invalid_open' else replacement)):
+                if operation=='close_tab':app.close_query_button.invoke()
+                elif operation=='close_window':app.close()
+                else:app.open_sql_button.invoke()
+                if operation=='invalid_open':unsaved.assert_not_called()
+                else:unsaved.assert_called_once()
+            root.update()
+            assert not app.closed and app.active_editor is second and len(app.editor_tabs.tabs)==2
+            assert before==(app.sql.get('1.0','end-1c'),app.parameters.get(),app.max_rows.get(),app.timeout.get(),
+                            second.file_snapshot,second.saved_sql,app.sql_file_status.get())
+        with patch('tkinter.filedialog.askopenfilename',return_value=str(replacement)), \
+                patch('tkinter.messagebox.askyesnocancel',return_value=False):
+            app.open_sql_button.invoke()
+        root.update()
+        assert app.sql.get('1.0','end-1c')==replacement.read_bytes().decode('utf-8')
+        assert second.file_snapshot.path==replacement.resolve() and not second.dirty
+        assert app.parameters.get()=='[]' and app.max_rows.get()=='100' and app.timeout.get()=='1500'
+        assert not app.results.get_children() and second.grid is None and app.result_search.get()==''
+        # A clean, saved-SQL-only tab needs no discard dialog.
+        with patch('tkinter.messagebox.askyesnocancel') as unsaved,patch('tkinter.messagebox.askyesno') as discard:
+            app.close_query_button.invoke()
+            unsaved.assert_not_called();discard.assert_not_called()
+        root.update()
+        assert app.active_editor is first and len(app.editor_tabs.tabs)==1
+        assert first.file_snapshot.path==copied.resolve() and first.saved_sql==sql and not first.dirty
+        assert first.grid is original_grid and app.parameters.get()==original_parameters
+        assert [app.results.item(i,'values') for i in app.results.get_children()]==original_values
+        assert copied.name in app.sql_file_status.get()
+        source_calls.assert_not_called();model_calls.assert_not_called()
+
+
 def verify(service,dialect):
     root=tk.Tk()
     app=StudioApp(root,StudioClient(service),tk,ttk)
+    sql_directory=tempfile.TemporaryDirectory()
     try:
         pump(root,app)
+        assert not app.active_editor.dirty and app.active_editor.file_snapshot is None
         assert dialect in app.connection.get(),app.status.get()
         assert 'read only' in app.connection.get()
         assert len(app.objects.get_children())==2
@@ -96,8 +210,10 @@ def verify(service,dialect):
         expected=12000 if dialect=='sqlite' else 20000
         row=app.results.item(children[0],'values')
         assert list(map(str,row))==['1',str(expected)],row
+        verify_sql_files(root,app,Path(sql_directory.name),expected)
         first=app.active_editor
         first_sql=app.sql.get('1.0','end-1c')
+        first_file=first.file_snapshot
         app.new_query_button.invoke()
         root.update()
         second=app.active_editor
@@ -138,8 +254,10 @@ def verify(service,dialect):
         assert all(t.grid is None for t in app.editor_tabs.tabs)
         assert not app.results.get_children()
         assert app.sql.get('1.0','end-1c')=='SELECT id FROM orders ORDER BY id'
-        from unittest.mock import patch
-        with patch('tkinter.messagebox.askyesno',return_value=True):
+        assert first.file_snapshot==first_file and first.saved_sql==first_sql and not first.dirty
+        assert first_file.path.read_text(encoding='utf-8')==first_sql
+        with patch('tkinter.messagebox.askyesnocancel',return_value=False), \
+                patch('tkinter.messagebox.askyesno',return_value=True):
             app.close_query_button.invoke()
         root.update()
         assert len(app.editor_tabs.tabs)==1 and app.active_editor is first
@@ -169,7 +287,7 @@ def verify(service,dialect):
         if scheduled is not None:
             root.after_cancel(scheduled)
         assert app.sql.get('1.0','end-1c')==('select id from "orders"' if dialect=='sqlite' else 'select id from orders')
-        print('PASS actual Tk Studio query tabs, formatting, completion and local result navigation ('+dialect+')')
+        print('PASS actual Tk Studio SQL files, query tabs, formatting, completion and local result navigation ('+dialect+')')
         app.sql.delete('1.0','end')
         app.sql.insert('1.0','UPDATE orders SET amount=0')
         app.parameters.set('[]')
@@ -182,7 +300,6 @@ def verify(service,dialect):
         pump(root,app)
         assert len(app.objects.get_children())==2
         print('PASS actual Tk Studio explorer, metadata, parameterized result grid and read policy ('+dialect+')')
-        from unittest.mock import Mock,patch
         panel=app.ai_panel
         app.tabs.select(panel.frame)
         model=Mock()
@@ -267,6 +384,7 @@ def verify(service,dialect):
     finally:
         if root.winfo_exists():
             root.destroy()
+        sql_directory.cleanup()
 
 
 def main():
