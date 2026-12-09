@@ -40,3 +40,20 @@ jobs:
         run: |
           python -c "import tkinter; print(tkinter.TkVersion)"
           python -m unittest discover -s tests -p 'test_studio*.py' -v
+      - name: Windows local model tooling conformance (fake HTTP only)
+        run: |
+          python -m unittest discover -s tests -p 'test_llm.py' -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p 'test_ollama_preflight.py' -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p 'test_local_model_evaluation.py' -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p 'test_windows_ollama_wrapper.py' -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $parseTokens = $null
+          $parseErrors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'scripts/verify_local_ollama.ps1'), [ref]$parseTokens, [ref]$parseErrors) | Out-Null
+          if ($parseErrors.Count -gt 0) {
+            $parseErrors | ForEach-Object { Write-Error $_.Message }
+            exit 1
+          }

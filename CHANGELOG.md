@@ -2,6 +2,14 @@
 
 Source snapshots are recorded here; published releases are listed separately on [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases).
 
+## Unreleased — local model evaluation preparation
+
+- Add RFC-0027, bounded local Ollama preflight and a Windows hardware/runtime wrapper.
+- Add fixed bilingual synthetic SQLite evaluation with separate semantic/result correctness, clarification, containment, latency and token evidence.
+- Keep default model behavior unchanged while exposing explicit evaluation timeout/token/reasoning controls and sanitized per-call metrics.
+- Record runtime-declared thinking controls; distinguish OpenAI `none` from model-defined `off` instead of assuming accepted options were honored.
+- No actual Qwen accuracy result is claimed by this tooling change. PostgreSQL and independent policy validation remain open in #24.
+
 ## [0.5.0-alpha.8] — 2026-12-09 (development snapshot)
 
 - RFC-0026 explicit local query-history tab with bounded, validated metadata and local operation/status filters.

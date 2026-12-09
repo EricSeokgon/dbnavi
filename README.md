@@ -38,6 +38,18 @@ The demo database contains synthetic data only. The init command refuses to over
 
 Install the optional test dependency to validate JSON envelopes: `python -m pip install -e '.[test]'` (on Windows PowerShell use `python -m pip install -e ".[test]"`).
 
+## Actual local Ollama/Qwen evaluation preparation
+
+The [Windows evaluation guide](docs/LOCAL_MODEL_VALIDATION.ko.md) and
+[RFC-0027](docs/rfcs/0027-local-model-evaluation.md) describe runtime preflight and
+a reproducible Korean/English benchmark on an isolated synthetic SQLite fixture.
+Record the installed model digest, quantization, advertised thinking controls and
+observed GPU placement before assessing strict plans, expected results, latency
+and returned token counts. Model downloads and runtime updates are separate steps.
+Tooling CI is not real-model accuracy evidence. PostgreSQL real-model results and
+independent runtime-policy checks remain tracked in
+[open issue #24](https://github.com/EricSeokgon/dbnavi/issues/24).
+
 ## Optional MCP bridge
 
 In a virtual environment, install `python -m pip install -e ".[mcp]"`. The bridge uses the official Python MCP SDK v2 (`MCPServer`) and exposes four read-only tools via stdio. See `examples/mcp-config.example.json`; replace the executable and DB path with absolute local paths. Run the command `python -m dbnavi mcp-serve --db demo.sqlite --allow-table customers --allow-table orders` through a compatible host. No HTTP listener, no write tools, no model API key. The official Python MCP SDK 2.3.0 smoke tests passed in PR #11; third-party desktop host interoperability remains unverified.

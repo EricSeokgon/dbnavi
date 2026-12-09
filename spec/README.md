@@ -168,3 +168,9 @@ See [RFC-0016](../docs/rfcs/0016-postgres-sandbox-apply.md). A separate local op
 [RFC-0025](../docs/rfcs/0025-studio-performance.md) connects the existing query.explain and diagnostic contracts to the local Studio. No new wire methods, SQL grammar, runtime measurement or model execution.
 
 Studio local history and selected receipt verification are specified in [RFC-0026](../docs/rfcs/0026-studio-history.md). They reuse existing local stores and add no wire/MCP operation.
+
+## Local model evaluation tooling
+
+[RFC-0027](../docs/rfcs/0027-local-model-evaluation.md) describes runtime evidence,
+explicit evaluation controls and synthetic-fixture scoring. It adds no Core Read
+or MCP method and does not grant model execution authority over a user database.
