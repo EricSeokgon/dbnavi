@@ -2,9 +2,9 @@
 
 **하나의 인터페이스로 모든 데이터베이스와 AI를 연결합니다.**
 
-[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.1-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.2-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.5.0-alpha.1`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.5.0-alpha.2`** · **Specification: `0.1.0-draft`**
 
 현재 체크아웃의 소스 버전 (GitHub 정식 릴리스와 별도)
 
@@ -154,3 +154,10 @@ python -m dbnavi init-demo --db demo.sqlite
 python -m dbnavi studio --db demo.sqlite --allow-table customers --allow-table orders
 ```
 Tkinter 기반 실제 읽기 전용 GUI입니다. 테이블 탐색, 컬럼/FK 메타데이터, SQL 및 바인딩 파라미터 입력, 결과 Grid를 제공합니다. 기존 SQLite/JDBC 읽기 설정을 사용하며 GUI 쓰기, AI 연동, 연결 저장, 독립 설치 프로그램은 후속 개발입니다. [실행 가이드](docs/STUDIO.ko.md) · [RFC-0019](docs/rfcs/0019-studio-workspace.md).
+
+### v0.5.0-alpha.2: Studio 연결 관리자
+```powershell
+python -m dbnavi init-studio-profiles --profile-db studio-profiles.sqlite
+python -m dbnavi studio --profile-db studio-profiles.sqlite
+```
+SQLite/PostgreSQL 로컬 연결 등록·수정·삭제·접속 테스트와 작업공간 전환을 지원합니다. 비밀번호는 접속 시 입력하고 저장하지 않습니다. 원격/운영 연결, OS 비밀번호 저장소 및 GUI 변경 기능은 미지원입니다. [실행 가이드](docs/STUDIO_CONNECTIONS.ko.md) · [RFC-0020](docs/rfcs/0020-studio-connections.md).

@@ -2,6 +2,14 @@
 
 Source snapshots are recorded here; published releases are listed separately on [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases).
 
+## [0.5.0-alpha.2] — 2026-12-09 (development snapshot)
+
+- RFC-0020 separate local connection profiles, revision-checked CRUD and a desktop connection manager.
+- Add actual read connection test, masked per-session JDBC password prompt and isolated subprocess source configuration.
+- Disconnect to a fresh workspace with no inherited SQL, binds or result rows. Direct-source CLI retained.
+- Add storage/credential-isolation tests and display-backed SQLite/PostgreSQL manager checks.
+- No saved passwords, production/remote connections, GUI writes, or independent authenticated approval. Real model evaluation #24 remains deferred.
+
 ## [0.5.0-alpha.1] — 2026-12-09 (development snapshot)
 
 - RFC-0019 optional Tkinter desktop read-only workspace using the existing Core Read contract.

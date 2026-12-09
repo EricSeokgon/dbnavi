@@ -148,7 +148,7 @@ class ProfileTests(unittest.TestCase):
         q=self.store.save(self.pg)
         with self.assertRaises(NaviError):probe_profile(self.store,q)
         with self.assertRaises(NaviError):probe_profile(self.store,q,'')
-        with self.assertRaises(NaviError):
+        with self.assertRaises(ValueError):
             JdbcService(self.jar,self.driver,read_config={'DBNAVI_WRITE_DB_PASSWORD':'bad'})
 
     def test_cli_managed_launch_and_mixed_options(self):

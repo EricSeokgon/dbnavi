@@ -1,7 +1,7 @@
 """DBNavi experimental read-only reference implementation."""
 import re
 
-__version__ = '0.5.0a1'
+__version__ = '0.5.0a2'
 
 
 def display_version():
