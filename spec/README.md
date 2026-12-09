@@ -139,3 +139,6 @@ See [RFC-0015](../docs/rfcs/0015-sqlite-sandbox-apply.md). Separate local operat
 
 ## Optional synthetic PostgreSQL apply host contract (draft)
 See [RFC-0016](../docs/rfcs/0016-postgres-sandbox-apply.md). A separate local operator command uses a bound synthetic source and writer role; Core Read/MCP and JSON apply remain disabled.
+
+## Optional synthetic write recovery host contract (draft)
+[RFC-0017](../docs/rfcs/0017-write-recovery.md) adds atomic source receipts, positive-evidence-only local reconciliation and bounded local write history. No new Core Read/MCP operation or automatic retry.

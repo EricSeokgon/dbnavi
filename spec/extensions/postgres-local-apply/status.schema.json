@@ -62,7 +62,8 @@
         "COMMITTED",
         "STALE_OR_DENIED",
         "CONSTRAINT_OR_QUERY_FAILED",
-        "COMMIT_UNKNOWN"
+        "COMMIT_UNKNOWN",
+        "RECONCILED_COMMIT"
       ]
     },
     "retry_permitted": {

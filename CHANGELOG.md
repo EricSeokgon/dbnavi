@@ -2,6 +2,13 @@
 
 Source snapshots are recorded here; published releases are listed separately on [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases).
 
+## [0.4.0-alpha.6] — 2026-12-09 (development snapshot)
+
+- RFC-0017 unique privacy-minimized source receipts in the same synthetic UPDATE transaction.
+- Reconcile local unknown commits only on exact matching receipt; no source write or retry.
+- Add bounded local write-history and reconciliation CLI, native receipt privileges and rollback/recovery tests.
+- New disposable fixture version required. Compensation, independent authentication and restore-safe recovery remain future work; model evaluation #24 stays deferred.
+
 ## [0.4.0-alpha.5] — 2026-12-09 (development snapshot)
 
 - RFC-0016 separate PostgreSQL 16 synthetic writer role and dedicated fixed-schema JDBC worker.

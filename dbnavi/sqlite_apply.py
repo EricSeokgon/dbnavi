@@ -13,6 +13,8 @@ from .change_review import ChangeReviewService, reference, _detached, _actual, _
 from .core import NaviError, SQLiteAdapter, quote_identifier
 from .metadata import source_key
 from .wire import decode
+from .write_recovery import (RECEIPT_TABLE,RECEIPT_SELECT,receipt_args,expected_receipt,
+                             evidence_from_flags,reconcile)
 
 PROFILE='sqlite-local-apply/0.1-draft'
 APP_ID=0x44424E57
@@ -23,6 +25,13 @@ DDL="""CREATE TABLE write_items (
     amount INTEGER NOT NULL CHECK(amount >= 0)
 ) STRICT"""
 COLUMNS=('id','label','amount')
+RECEIPT_DDL="""CREATE TABLE dbnavi_write_receipts (
+    plan_id TEXT NOT NULL PRIMARY KEY,
+    attempt_id TEXT NOT NULL UNIQUE,
+    plan_digest TEXT NOT NULL,
+    source_binding TEXT NOT NULL,
+    write_policy_fingerprint TEXT NOT NULL
+) STRICT"""
 
 
 def denied():
@@ -39,8 +48,9 @@ def init_write_demo(path):
             c.execute('PRAGMA journal_mode=DELETE')
             c.execute('PRAGMA synchronous=FULL')
             c.execute(f'PRAGMA application_id={APP_ID}')
-            c.execute('PRAGMA user_version=1')
+            c.execute('PRAGMA user_version=2')
             c.execute(DDL)
+            c.execute(RECEIPT_DDL)
             c.executemany('INSERT INTO write_items VALUES(?,?,?)',[(1,'Demo A',12000),(2,'Demo B',8000)])
     except BaseException:
         path.unlink(missing_ok=True)
@@ -48,19 +58,24 @@ def init_write_demo(path):
 
 
 def _schema(c):
-    # This initial sandbox accepts exactly the generated strict table and its
-    # automatic unique index. No additional tables, views, triggers, FKs,
-    # generated columns, expression/partial indexes or custom schema features.
+    # Exact version-2 fixture, including the receipt table and unique indexes.
     if (c.execute('PRAGMA application_id').fetchone()[0]!=APP_ID or
-            c.execute('PRAGMA user_version').fetchone()[0]!=1):
+            c.execute('PRAGMA user_version').fetchone()[0]!=2):
         raise denied()
     rows=c.execute('SELECT type,name,tbl_name,sql FROM sqlite_schema ORDER BY type,name').fetchall()
-    if len(rows)!=2 or rows[0]!=('index','sqlite_autoindex_write_items_1',TABLE,None):
+    expected={
+        ('index','sqlite_autoindex_write_items_1',TABLE,None),
+        ('index','sqlite_autoindex_dbnavi_write_receipts_1',RECEIPT_TABLE,None),
+        ('index','sqlite_autoindex_dbnavi_write_receipts_2',RECEIPT_TABLE,None),
+        ('table',TABLE,TABLE,' '.join(DDL.split())),
+        ('table',RECEIPT_TABLE,RECEIPT_TABLE,' '.join(RECEIPT_DDL.split()))
+    }
+    actual={(kind,name,table,' '.join(sql.split()) if sql is not None else None)
+            for kind,name,table,sql in rows}
+    if actual!=expected or len(rows)!=len(expected):
         raise denied()
-    t=rows[1]
-    if t[:3]!=('table',TABLE,TABLE) or ' '.join(t[3].split())!=' '.join(DDL.split()):
-        raise denied()
-    if c.execute('PRAGMA main.foreign_key_list(write_items)').fetchall():
+    if any(c.execute('PRAGMA main.foreign_key_list('+name+')').fetchall()
+           for name in (TABLE,RECEIPT_TABLE)):
         raise denied()
 
 
@@ -71,7 +86,7 @@ def _identity(path):
     st=p.stat()
     if not st.st_ino:
         raise denied()
-    return fingerprint({'path':str(p),'device':str(st.st_dev),'inode':str(st.st_ino),'app_id':APP_ID})
+    return fingerprint({'path':str(p),'device':str(st.st_dev),'inode':str(st.st_ino),'app_id':APP_ID,'schema_version':2})
 
 
 class SandboxPolicy:
@@ -135,7 +150,7 @@ def apply_status(review,draft,policy,path):
     return _record_result(review,_detached(draft),policy,path)
 
 
-def _run_locked(path,identity,p,policy,allowed):
+def _run_locked(path,identity,p,policy,allowed,receipt):
     """Returns (durable outcome, fixed code); no raw database errors escape."""
     conn=None
     committing=False
@@ -183,6 +198,8 @@ def _run_locked(path,identity,p,policy,allowed):
                 return sqlite3.SQLITE_OK
             if action==sqlite3.SQLITE_UPDATE and a==TABLE and b in changes and database=='main' and origin is None:
                 return sqlite3.SQLITE_OK
+            if action==sqlite3.SQLITE_INSERT and a==RECEIPT_TABLE and database=='main' and origin is None:
+                return sqlite3.SQLITE_OK
             return sqlite3.SQLITE_DENY
         conn.set_authorizer(authorize)
         sql='UPDATE OR ABORT main.write_items SET '+','.join(q(n)+'=?' for n in changes)+' WHERE id=?'
@@ -194,6 +211,12 @@ def _run_locked(path,identity,p,policy,allowed):
         after=conn.execute(select,(key,)).fetchmany(2)
         want={**old,**{n:_runtime_value(x['new_value']) for n,x in changes.items()}}
         if len(after)!=1 or any(_actual(after[0][i])!=_actual(want[n]) for i,n in enumerate(COLUMNS)):
+            raise denied()
+        # A UNIQUE conflict on either ID rolls back the business UPDATE too.
+        cur=conn.execute("INSERT OR ABORT INTO main.dbnavi_write_receipts "
+                         "(plan_id,attempt_id,plan_digest,source_binding,write_policy_fingerprint) VALUES(?,?,?,?,?)",
+                         receipt_args(receipt))
+        if cur.rowcount!=1 or conn.total_changes!=2:
             raise denied()
         conn.set_authorizer(None)
         conn.set_progress_handler(None,0)
@@ -243,7 +266,8 @@ def apply_change(review,draft,policy,path,allowed,input_stream,output_stream,*,e
     reservation=review.store.reserve_apply(ref,review.key,review.policy,review.binding)
     attempt=reservation['attempt_id']
     # A crash after reserve leaves APPLYING. It is deliberately not retryable.
-    outcome,code=_run_locked(path,review.binding[0],p,policy,allowed)
+    receipt=expected_receipt(ref,attempt,review.binding)
+    outcome,code=_run_locked(path,review.binding[0],p,policy,allowed,receipt)
     try:
         receipt=review.store.finish_apply(ref,review.key,review.binding,attempt,outcome,code)
     except (NaviError,sqlite3.Error,OSError):
@@ -252,3 +276,25 @@ def apply_change(review,draft,policy,path,allowed,input_stream,output_stream,*,e
     # Report the exact timestamps written by the durable registry transaction.
     return {**status,**reservation,**receipt,
             'affected_rows':1 if outcome=='APPLIED' else 0 if outcome=='ROLLED_BACK' else None}
+
+
+def reconcile_change(review,draft,policy,path):
+    path=Path(path).resolve(strict=True)
+    def check(receipt):
+        identity=receipt['source_binding']
+        if _identity(path)!=identity:
+            raise denied()
+        try:
+            with closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True,timeout=1.5)) as c:
+                c.execute('PRAGMA trusted_schema=OFF')
+                c.execute('PRAGMA query_only=ON')
+                c.execute('BEGIN')
+                _schema(c)
+                flags=c.execute(RECEIPT_SELECT,receipt_args(receipt)+
+                                (receipt['plan_id'],receipt['attempt_id'])).fetchall()
+                if _identity(path)!=identity:
+                    raise denied()
+                return evidence_from_flags(flags)
+        except sqlite3.Error:
+            raise NaviError('SOURCE_UNAVAILABLE','SQLite source receipt could not be verified') from None
+    return reconcile(review,draft,lambda d:apply_status(review,d,policy,path),check)
