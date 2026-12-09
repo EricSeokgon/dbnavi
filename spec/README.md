@@ -133,3 +133,6 @@ preview, approval or apply are available. Core Read remains read-only; write_sup
 
 ## Optional governed change review (draft)
 Discover governed-change-review/0.1-draft with a configured local state store and planning policy. `change.preview`, `change.request_approval` and `change.status` provide bounded before-value verification and local lifecycle status. The operator decision is outside JSON/MCP. No apply or authenticated approval credential. See [RFC-0014](../docs/rfcs/0014-change-preview-review.md).
+
+## Optional synthetic SQLite apply host contract (draft)
+See [RFC-0015](../docs/rfcs/0015-sqlite-sandbox-apply.md). Separate local operator CLI for one approved UPDATE in an explicitly initialized synthetic sandbox. Core Read and MCP remain read-only; JSON change.apply is not enabled. Apply status is a local receipt, not an authoritative commit oracle.

@@ -1,0 +1,10 @@
+{
+  "profile": "sqlite-local-apply/0.1-draft",
+  "source_key": "47a0a450-5e83-4f93-961d-0754f72b7bad",
+  "revision": "sandbox-v1",
+  "sandbox_only": true,
+  "update_columns": [
+    "label",
+    "amount"
+  ]
+}

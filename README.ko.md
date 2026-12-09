@@ -2,9 +2,9 @@
 
 **하나의 인터페이스로 모든 데이터베이스와 AI를 연결합니다.**
 
-[![Source version](https://img.shields.io/badge/source-v0.4.0--alpha.3-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.4.0--alpha.4-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.4.0-alpha.3`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.4.0-alpha.4`** · **Specification: `0.1.0-draft`**
 
 현재 체크아웃의 소스 버전 (GitHub 정식 릴리스와 별도)
 
@@ -135,3 +135,6 @@ PK 전체, 요청자가 제공한 변경 전후 값, 제한된 메타데이터/�
 
 ### v0.4.0-alpha.3: 실제 이전 값 검증 및 승인 상태
 alpha.2 미리보기와 alpha.3 로컬 승인 상태 기능을 함께 구현합니다. 전용 상태 DB에서 계획 digest를 등록하고 실제 PK/이전 값을 읽기 전용으로 검증합니다. 승인 요청 후 별도 운영자 터미널에서 검토·승인·거절할 수 있습니다. 만료/불일치 상태를 구분하며 실제 UPDATE는 비활성화됩니다. 독립 인증과 트랜잭션 재검증은 후속 개발입니다. [실행 가이드](docs/CHANGE_REVIEW.ko.md) · [RFC-0014](docs/rfcs/0014-change-preview-review.md).
+
+### v0.4.0-alpha.4: 합성 SQLite 트랜잭션 변경 엔진
+전용 합성 DB에서 승인된 단일 행 UPDATE만 지원합니다. 별도 쓰기 정책과 v2 상태 DB, 실제 이전 값 재검증, 운영자 APPLY 입력, 트랜잭션 Commit/Rollback 및 재사용 차단을 적용합니다. 일반 DB와 MCP/JSON 쓰기는 비활성화됩니다. [실행 가이드](docs/SQLITE_WRITE.ko.md) · [RFC-0015](docs/rfcs/0015-sqlite-sandbox-apply.md).

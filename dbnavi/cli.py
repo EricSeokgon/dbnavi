@@ -15,6 +15,7 @@ from .llm import LocalChatModel, DEFAULT_ENDPOINT
 from .audit import AuditStore, AuditedService, init_audit
 from .change_plan import ChangePolicy, ChangePlanService
 from .change_review import ChangeReviewService, ChangeReviewStore, init_change_store
+from .sqlite_apply import SandboxPolicy, init_write_demo, apply_change, apply_status
 from .diagnostics import classify_error, analyze_explain, history_stats, repair_once
 from .wire import JdbcService, decode, encode, error, MAX_INPUT
 
@@ -44,6 +45,8 @@ def main(argv=None):
     sub=parser.add_subparsers(dest='command',required=True)
     demo=sub.add_parser('init-demo',help='Create a new synthetic demo SQLite file')
     demo.add_argument('--db',required=True,type=Path)
+    write_demo=sub.add_parser('init-write-demo',help='Create a new exclusive synthetic write sandbox')
+    write_demo.add_argument('--db',required=True,type=Path)
     init_log=sub.add_parser('init-audit',help='Create a new separate local audit database')
     init_log.add_argument('--audit-db',required=True,type=Path)
     init_change=sub.add_parser('init-change-store',help='Create a new separate operator review database')
@@ -58,7 +61,7 @@ def main(argv=None):
     diagnose.add_argument('error_code')
     analyze=sub.add_parser('analyze-plan',help='Analyze a saved non-executing explain response locally')
     analyze.add_argument('--response',type=Path,required=True)
-    for name in ('call','mcp-serve','ask','review-change'):
+    for name in ('call','mcp-serve','ask','review-change','apply-change','apply-status'):
         p=sub.add_parser(name)
         p.add_argument('--audit-db',type=Path,help='Opt-in initialized separate local audit database')
         p.add_argument('--glossary',type=Path,help='Trusted local operator glossary JSON; requires --source-key')
@@ -70,11 +73,14 @@ def main(argv=None):
         p.add_argument('--pgjdbc-jar',type=Path,help='Trusted local PostgreSQL JDBC driver JAR')
         if name=='call':
             p.add_argument('--request',default='-',help='UTF-8 JSON request path or - for stdin')
-        if name in ('call','review-change'):
-            p.add_argument('--change-policy',type=Path,required=name=='review-change',help='Trusted local planning policy; requires --source-key')
-            p.add_argument('--change-state-db',type=Path,required=name=='review-change',help='Separate initialized local review database')
-        if name=='review-change':
+        if name in ('call','review-change','apply-change','apply-status'):
+            p.add_argument('--change-policy',type=Path,required=name!='call',help='Trusted local planning policy; requires --source-key')
+            p.add_argument('--change-state-db',type=Path,required=name!='call',help='Separate initialized local review database')
+            p.add_argument('--write-policy',type=Path,required=name in ('apply-change','apply-status'),help='Separate synthetic SQLite write policy')
+        if name in ('review-change','apply-change','apply-status'):
             p.add_argument('--draft',type=Path,required=True,help='Saved successful change.plan response (operator-private)')
+        if name=='apply-change':
+            p.add_argument('--enable-sandbox-write',action='store_true',help='Explicitly allow this synthetic sandbox mutation after terminal review')
         if name=='ask':
             p.add_argument('question')
             p.add_argument('--table',action='append',help='Limit metadata sent to the model (up to four)')
@@ -87,6 +93,14 @@ def main(argv=None):
             p.add_argument('--repair-on-failure',action='store_true',help='Offer one explicit REPLAN and a second review after QUERY_FAILED; requires --execute')
     args=parser.parse_args(argv)
     try:
+        if args.command=='init-write-demo':
+            init_write_demo(args.db)
+            print('Created synthetic local write sandbox.',file=sys.stderr)
+            return 0
+        if args.command=='apply-change' and (not args.enable_sandbox_write or not sys.stdin.isatty()):
+            raise NaviError('SQL_DENIED','Explicit sandbox write opt-in and interactive terminal required')
+        if args.command in ('apply-change','apply-status') and args.engine!='sqlite':
+            raise NaviError('METHOD_UNSUPPORTED','Only the synthetic SQLite write sandbox is supported')
         if args.command=='init-change-store':
             init_change_store(args.change_state_db)
             print('Created separate local change review database.',file=sys.stderr)
@@ -145,9 +159,14 @@ def main(argv=None):
             # Never write audit records to the source database, including hard links.
             if args.engine=='sqlite' and args.db.exists() and args.audit_db.exists() and os.path.samefile(args.db,args.audit_db):
                 raise ValueError('Audit database must be separate from source database')
-            channel={'call':'cli','mcp-serve':'mcp','ask':'ai_cli','review-change':'cli'}[args.command]
+            channel={'call':'cli','mcp-serve':'mcp','ask':'ai_cli','review-change':'cli','apply-change':'cli','apply-status':'cli'}[args.command]
             service=AuditedService(service,AuditStore(args.audit_db),channel)
-        if args.command in ('call','review-change'):
+        write_policy=None
+        if args.command in ('call','review-change','apply-change','apply-status'):
+            if args.write_policy is not None:
+                if args.engine!='sqlite' or args.source_key is None or args.change_state_db is None or args.change_policy is None:
+                    raise ValueError('Write binding requires the synthetic SQLite source and both policies/state store')
+                write_policy=SandboxPolicy.load(args.write_policy,args.source_key)
             if args.change_state_db is not None and args.change_policy is None:
                 raise ValueError('Change review requires an operator planning policy')
             if args.change_policy is not None:
@@ -159,12 +178,22 @@ def main(argv=None):
                     for other in (args.db,args.audit_db):
                         if other is not None and other.exists() and state_path.exists() and os.path.samefile(other,state_path):
                             raise ValueError('Change review database must be separate')
-                    service=ChangeReviewService(service,ChangeReviewStore(state_path))
-        if args.command=='review-change':
+                    binding=write_policy.bind(args.db) if write_policy is not None else None
+                    service=ChangeReviewService(service,ChangeReviewStore(state_path),binding)
+        if args.command in ('review-change','apply-change','apply-status'):
             with args.draft.open('rb') as fh:
                 saved=decode(fh.read(MAX_INPUT+1))
             if not isinstance(saved,dict) or saved.get('ok') is not True:
                 raise ValueError('Expected successful change.plan response')
+            if args.command=='apply-status':
+                result=apply_status(service,saved['result'],write_policy,args.db)
+                print(encode(result).decode('ascii'))
+                return 0
+            if args.command=='apply-change':
+                result=apply_change(service,saved['result'],write_policy,args.db,frozenset(args.allow_table),
+                                    sys.stdin,sys.stderr,enabled=args.enable_sandbox_write)
+                print(encode(result).decode('ascii'))
+                return 0 if result['apply_state'] in ('APPLIED','CANCELLED') else 1
             result=service.review(saved['result'],sys.stdin,sys.stderr)
             print(encode(result).decode('ascii'))
             return 0 if result['state'] in ('APPROVED','REJECTED','APPROVAL_PENDING') else 1

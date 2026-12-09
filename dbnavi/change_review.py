@@ -43,6 +43,20 @@ CREATE TABLE change_reviews (
 """
 
 
+APPLY_DDL="""
+CREATE TABLE change_apply_registry (
+    plan_id TEXT PRIMARY KEY,
+    source_binding TEXT NOT NULL,
+    write_policy_fingerprint TEXT NOT NULL,
+    apply_state TEXT NOT NULL CHECK(apply_state IN ('READY','APPLYING','APPLIED','ROLLED_BACK','COMMIT_UNKNOWN')),
+    attempt_id TEXT,
+    started_at TEXT,
+    finished_at TEXT,
+    outcome_code TEXT
+)
+"""
+
+
 def now():
     return datetime.now(timezone.utc).isoformat(timespec='milliseconds').replace('+00:00','Z')
 
@@ -103,8 +117,9 @@ def init_change_store(path):
             c.execute('PRAGMA synchronous=FULL')
             c.execute('PRAGMA journal_mode=DELETE')
             c.execute(f'PRAGMA application_id={APP_ID}')
-            c.execute('PRAGMA user_version=1')
+            c.execute('PRAGMA user_version=2')
             c.execute(DDL)
+            c.execute(APPLY_DDL)
     except BaseException:
         path.unlink(missing_ok=True)
         raise
@@ -128,11 +143,17 @@ class ChangeReviewStore:
         try:
             c.row_factory=sqlite3.Row
             c.execute('PRAGMA trusted_schema=OFF')
-            if (c.execute('PRAGMA application_id').fetchone()[0]!=APP_ID or
-                    c.execute('PRAGMA user_version').fetchone()[0]!=1):
+            version=c.execute('PRAGMA user_version').fetchone()[0]
+            if (c.execute('PRAGMA application_id').fetchone()[0]!=APP_ID or version not in (1,2)):
                 raise _unavailable()
             schema=c.execute("SELECT sql FROM sqlite_schema WHERE type='table' AND name='change_reviews'").fetchone()
             if schema is None or ' '.join(schema[0].split())!=' '.join(DDL.strip().split()):
+                raise _unavailable()
+            if version==2:
+                apply_schema=c.execute("SELECT sql FROM sqlite_schema WHERE type='table' AND name='change_apply_registry'").fetchone()
+                if apply_schema is None or ' '.join(apply_schema[0].split())!=' '.join(APPLY_DDL.strip().split()):
+                    raise _unavailable()
+            elif c.execute("SELECT 1 FROM sqlite_schema WHERE name='change_apply_registry'").fetchone():
                 raise _unavailable()
             if c.execute("SELECT 1 FROM sqlite_schema WHERE type IN ('trigger','view') LIMIT 1").fetchone():
                 raise _unavailable()
@@ -157,7 +178,7 @@ class ChangeReviewStore:
         except (sqlite3.Error,OSError):
             raise _unavailable() from None
 
-    def register(self,draft,key):
+    def register(self,draft,key,binding=None):
         p=draft['plan']
         if not digest_matches(draft) or p['source_key']!=key or p['state']!='DRAFT':
             raise _invalid()
@@ -171,14 +192,35 @@ class ChangeReviewStore:
             c.execute("""INSERT INTO change_reviews(plan_id,source_key,plan_digest,policy_fingerprint,
                          metadata_fingerprint,created_at,expires_at,state,updated_at)
                          VALUES(?,?,?,?,?,?,?,'DRAFT',?)""",(*fields,t))
+            if binding is not None:
+                if c.execute('PRAGMA user_version').fetchone()[0]!=2:
+                    raise NaviError('METHOD_UNSUPPORTED','Initialize a new version 2 review store for sandbox writes')
+                source,write_policy=map(_hex,binding)
+                c.execute("INSERT INTO change_apply_registry(plan_id,source_binding,write_policy_fingerprint,apply_state) VALUES(?,?,?,'READY')",
+                          (fields[0],source,write_policy))
 
-    def _row(self,c,ref,key,policy,t):
+    def _binding(self,c,plan_id,binding):
+        if c.execute('PRAGMA user_version').fetchone()[0]==1:
+            if binding is not None:
+                raise _denied()
+            return None
+        row=c.execute("SELECT * FROM change_apply_registry WHERE plan_id=?",(plan_id,)).fetchone()
+        if row is None:
+            if binding is not None:
+                raise _denied()
+            return None
+        if binding is None or tuple(binding)!=(row['source_binding'],row['write_policy_fingerprint']):
+            raise _denied()
+        return dict(row)
+
+    def _row(self,c,ref,key,policy,t,binding=None):
         _fields(ref,('plan_id','plan_digest'))
         row=c.execute("SELECT * FROM change_reviews WHERE plan_id=? AND source_key=? AND plan_digest=?",
                       (_id(ref['plan_id']),_id(key),_hex(ref['plan_digest']))).fetchone()
         if row is None:
             raise NaviError('OBJECT_NOT_FOUND','Change review not found or not allowed')
         r=dict(row)
+        self._binding(c,r['plan_id'],binding)
         if r['state'] in ACTIVE:
             expired=r['expires_at']<=t
             changed=r['policy_fingerprint']!=policy
@@ -190,11 +232,11 @@ class ChangeReviewStore:
                 r.update(state=state,stale_reason=reason,updated_at=t)
         return r
 
-    def status(self,ref,key,policy):
+    def status(self,ref,key,policy,binding=None):
         with self._transaction() as c:
-            return self._row(c,ref,key,policy,now())
+            return self._row(c,ref,key,policy,now(),binding)
 
-    def transition(self,ref,key,policy,expected,new,*,reason=None):
+    def transition(self,ref,key,policy,expected,new,*,reason=None,binding=None):
         allowed={('DRAFT','PREVIEWED'),('PREVIEWED','APPROVAL_PENDING'),
                  ('APPROVAL_PENDING','APPROVED'),('APPROVAL_PENDING','REJECTED'),
                  ('DRAFT','STALE'),('APPROVAL_PENDING','STALE')}
@@ -202,7 +244,7 @@ class ChangeReviewStore:
             raise _denied()
         with self._transaction() as c:
             t=now()
-            r=self._row(c,ref,key,policy,t)
+            r=self._row(c,ref,key,policy,t,binding)
             if r['state'] in ('EXPIRED','STALE'):
                 return r
             if r['state']!=expected:
@@ -223,6 +265,46 @@ class ChangeReviewStore:
                 raise _denied()
             r.update(updates)
             return r
+
+
+    def apply_record(self,ref,key,policy,binding):
+        with self._transaction() as c:
+            row=self._row(c,ref,key,policy,now(),binding)
+            a=self._binding(c,row['plan_id'],binding)
+            if a is None:
+                raise _denied()
+            return row,a
+
+    def reserve_apply(self,ref,key,policy,binding):
+        # Commit consumption before any source write. Never recycle an attempt.
+        with self._transaction() as c:
+            t=now()
+            row=self._row(c,ref,key,policy,t,binding)
+            a=self._binding(c,row['plan_id'],binding)
+            if row['state']!='APPROVED' or a is None or a['apply_state']!='READY':
+                raise _denied()
+            attempt=str(uuid4())
+            cur=c.execute("UPDATE change_apply_registry SET apply_state='APPLYING',attempt_id=?,started_at=? WHERE plan_id=? AND apply_state='READY'",
+                          (attempt,t,row['plan_id']))
+            if cur.rowcount!=1:
+                raise _denied()
+            return {'attempt_id':attempt,'started_at':t}
+
+    def finish_apply(self,ref,key,binding,attempt,state,code):
+        if state not in ('APPLIED','ROLLED_BACK','COMMIT_UNKNOWN') or code not in (
+                'COMMITTED','STALE_OR_DENIED','CONSTRAINT_OR_QUERY_FAILED','COMMIT_UNKNOWN'):
+            raise _invalid()
+        with self._transaction() as c:
+            row=c.execute("SELECT plan_id FROM change_reviews WHERE plan_id=? AND source_key=? AND plan_digest=?",
+                          (_id(ref['plan_id']),_id(key),_hex(ref['plan_digest']))).fetchone()
+            if row is None or self._binding(c,row['plan_id'],binding) is None:
+                raise _denied()
+            finished=now()
+            cur=c.execute("UPDATE change_apply_registry SET apply_state=?,finished_at=?,outcome_code=? WHERE plan_id=? AND attempt_id=? AND apply_state='APPLYING'",
+                          (state,finished,code,row['plan_id'],_id(attempt)))
+            if cur.rowcount!=1:
+                raise _denied()
+            return {'finished_at':finished,'apply_state':state,'outcome_code':code}
 
 
 def reference(draft):
@@ -282,13 +364,14 @@ class ChangeReviewService:
 
     Never exposes an approval credential or a source-write operation.
     """
-    def __init__(self,planner,store):
+    def __init__(self,planner,store,binding=None):
         if not isinstance(planner,ChangePlanService):
             raise ValueError('Change review requires a configured planning policy')
         self.planner=planner
         self.store=store
         self.key=planner.policy.key
         self.policy=planner.policy.policy_fingerprint
+        self.binding=binding
 
     def _status(self,row,preview=None):
         return {'profile':PROFILE,'plan_id':row['plan_id'],'plan_digest':row['plan_digest'],
@@ -302,10 +385,10 @@ class ChangeReviewService:
                 'snapshot_consistency':'not_guaranteed'}
 
     def _ref_status(self,ref):
-        return self.store.status(ref,self.key,self.policy)
+        return self.store.status(ref,self.key,self.policy,self.binding)
 
     def _move(self,ref,expected,new,reason=None):
-        return self.store.transition(ref,self.key,self.policy,expected,new,reason=reason)
+        return self.store.transition(ref,self.key,self.policy,expected,new,reason=reason,binding=self.binding)
 
     def _fresh(self,p):
         r=self.planner.call({'version':VERSION,'request_id':str(uuid4()),'method':'change.plan',
@@ -395,7 +478,7 @@ class ChangeReviewService:
                 if r['ok']:
                     # Only the digest/identity/state is saved; the full plan
                     # result retains persisted=false, as in the plan-only profile.
-                    self.store.register(r['result'],self.key)
+                    self.store.register(r['result'],self.key,self.binding)
                 return r
             if method not in METHODS:
                 r=self.planner.call(request)
