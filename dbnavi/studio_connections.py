@@ -13,7 +13,7 @@ from .studio_profiles import validate_config,probe_profile
 FIELDS=('name','engine','allow_tables','db','jdbc_url','user','schema','wire_jar','driver_jar')
 
 
-def launch_manager(store):
+def launch_manager(store,*,enable_explain=False):
     try:
         import tkinter as tk
         from tkinter import ttk
@@ -25,14 +25,15 @@ def launch_manager(store):
         if type(exc).__name__=='TclError':
             raise NaviError('SOURCE_UNAVAILABLE','Studio requires a desktop display') from None
         raise
-    ProfileManager(root,store,tk,ttk)
+    ProfileManager(root,store,tk,ttk,enable_explain=enable_explain)
     root.mainloop()
     return 0
 
 
 class ProfileManager:
-    def __init__(self,root,store,tk,ttk):
+    def __init__(self,root,store,tk,ttk,*,enable_explain=False):
         self.root,self.store,self.tk,self.ttk=root,store,tk,ttk
+        self.enable_explain=enable_explain is True
         self.selected=None
         self.records={}
         self.workspace=None
@@ -254,7 +255,7 @@ class ProfileManager:
             # Worker owns only the captured saved settings. No Tk calls.
             def worker():
                 try:
-                    client=probe_profile(self.store,p,password)
+                    client=probe_profile(self.store,p,password,enable_explain=self.enable_explain)
                     if open_workspace:
                         self.completions.put((True,client,p.config['name']))
                     else:
