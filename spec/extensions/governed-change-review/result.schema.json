@@ -1,0 +1,338 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Local governed change review status and optional verified preview",
+  "type": "object",
+  "properties": {
+    "profile": {
+      "const": "governed-change-review/0.1-draft"
+    },
+    "plan_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "not": {
+        "const": "00000000-0000-0000-0000-000000000000"
+      }
+    },
+    "plan_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "state": {
+      "enum": [
+        "DRAFT",
+        "PREVIEWED",
+        "APPROVAL_PENDING",
+        "APPROVED",
+        "REJECTED",
+        "EXPIRED",
+        "STALE"
+      ]
+    },
+    "approval_status": {
+      "enum": [
+        "NOT_REQUESTED",
+        "PENDING",
+        "APPROVED",
+        "REJECTED",
+        "EXPIRED",
+        "STALE"
+      ]
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_verified_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "approval_requested_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "decision_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "stale_reason": {
+      "enum": [
+        null,
+        "POLICY_CHANGED",
+        "METADATA_CHANGED",
+        "OBJECT_UNAVAILABLE",
+        "ROW_NOT_FOUND",
+        "ROW_AMBIGUOUS",
+        "OLD_VALUE_MISMATCH",
+        "KEY_MISMATCH",
+        "UNSUPPORTED_ACTUAL_VALUE"
+      ]
+    },
+    "preview": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "matched_row_count": {
+              "const": 1
+            },
+            "keys": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "column": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "const": "int64"
+                          },
+                          "value": {
+                            "type": "string",
+                            "pattern": "^(?:0|-?[1-9][0-9]{0,18})$"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "const": "text"
+                          },
+                          "value": {
+                            "type": "string",
+                            "maxLength": 1024
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "const": "null"
+                          },
+                          "value": {
+                            "type": "null"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "column",
+                  "value"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "changes": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "column": {
+                    "type": "string"
+                  },
+                  "before": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "const": "int64"
+                          },
+                          "value": {
+                            "type": "string",
+                            "pattern": "^(?:0|-?[1-9][0-9]{0,18})$"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "const": "text"
+                          },
+                          "value": {
+                            "type": "string",
+                            "maxLength": 1024
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "const": "null"
+                          },
+                          "value": {
+                            "type": "null"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "after": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "const": "int64"
+                          },
+                          "value": {
+                            "type": "string",
+                            "pattern": "^(?:0|-?[1-9][0-9]{0,18})$"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "const": "text"
+                          },
+                          "value": {
+                            "type": "string",
+                            "maxLength": 1024
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "const": "null"
+                          },
+                          "value": {
+                            "type": "null"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "column",
+                  "before",
+                  "after"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "matched_row_count",
+            "keys",
+            "changes"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "row_state_verified": {
+      "type": "boolean"
+    },
+    "execution_performed": {
+      "const": false
+    },
+    "write_supported": {
+      "const": false
+    },
+    "approval_is_local_review_only": {
+      "const": true
+    },
+    "side_effects_verified": {
+      "const": false
+    },
+    "snapshot_consistency": {
+      "const": "not_guaranteed"
+    }
+  },
+  "required": [
+    "profile",
+    "plan_id",
+    "plan_digest",
+    "state",
+    "approval_status",
+    "expires_at",
+    "last_verified_at",
+    "approval_requested_at",
+    "decision_at",
+    "stale_reason",
+    "preview",
+    "row_state_verified",
+    "execution_performed",
+    "write_supported",
+    "approval_is_local_review_only",
+    "side_effects_verified",
+    "snapshot_consistency"
+  ],
+  "additionalProperties": false
+}
