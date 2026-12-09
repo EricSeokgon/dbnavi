@@ -2,6 +2,14 @@
 
 Source snapshots are recorded here; published releases are listed separately on [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases).
 
+## [0.4.0-alpha.7] — 2026-12-09 (development snapshot)
+
+- RFC-0018 opt-in synthetic AI change candidate command using the existing local model transport.
+- Limit metadata to the fixed PK and intersection of planning/write policies; validate typed request and recheck binding.
+- Return unregistered change.plan candidate; no row access, state registration, approval or source write.
+- Add fake-model and real synthetic database end-to-end tests with separate review/apply.
+- Independent authenticated approval, compensation, production use and real model evaluation #24 remain future work.
+
 ## [0.4.0-alpha.6] — 2026-12-09 (development snapshot)
 
 - RFC-0017 unique privacy-minimized source receipts in the same synthetic UPDATE transaction.

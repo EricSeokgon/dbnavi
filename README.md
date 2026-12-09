@@ -2,9 +2,9 @@
 
 **One Interface. Any Database. Any AI.**
 
-[![Source version](https://img.shields.io/badge/source-v0.4.0--alpha.6-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.4.0--alpha.7-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.4.0-alpha.6`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.4.0-alpha.7`** · **Specification: `0.1.0-draft`**
 
 [Main version](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [Development version](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [Version policy](docs/VERSIONING.md)
 
@@ -150,3 +150,6 @@ Separate local PostgreSQL 16 reader/writer roles, fixed sandbox schema, approved
 
 ### v0.4.0-alpha.6: atomic synthetic transaction evidence and recovery
 New v2 disposable SQLite/PostgreSQL fixtures commit a unique receipt with the UPDATE. Use reconcile-change for positive evidence only, and write-history for local history. Missing receipts remain unresolved; never retry ambiguous writes. No automatic migration, compensation or independent audit. See [RFC-0017](docs/rfcs/0017-write-recovery.md) and [guide](docs/WRITE_RECOVERY.ko.md).
+
+### v0.4.0-alpha.7: AI-assisted synthetic change candidates
+Use propose-change with both sandbox policies, explicit metadata consent and a separately running loopback model. The output is a validated but unregistered change.plan request. No row access during planning, approval or execution. Review and register the request separately, then follow the existing preview/review/apply workflow. See [RFC-0018](docs/rfcs/0018-ai-change-agent.md) and [PowerShell guide](docs/AI_WRITE.ko.md). Actual model accuracy remains deferred in #24.

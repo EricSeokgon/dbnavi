@@ -143,5 +143,32 @@ class PgApplyTests(unittest.TestCase):
         self.assertEqual(self.amounts(),[[1,12000],[2,8000]])
         self.assertEqual(reconcile_change(self.review,d,self.policy)['evidence'],'MISMATCH')
 
+    def test_ai_candidate_separate_review_and_apply(self):
+        from unittest.mock import Mock
+        from dbnavi.change_agent import ChangeAgent
+        import jsonschema
+        model=Mock()
+        model.complete.return_value={'kind':'update','keys':self.params['keys'],
+            'expected_old':self.params['expected_old'],'new_values':self.params['new_values']}
+        agent=ChangeAgent(self.review.planner,self.policy,model)
+        with patch.dict(os.environ,{'DBNAVI_WRITE_DB_PASSWORD':'unusable'}):
+            result=agent.propose('id 1 amount 12000 to 15000',allow_metadata_to_model=True)
+        jsonschema.validate(result,json.loads((ROOT/'spec/extensions/ai-change-agent/result.schema.json').read_text()))
+        self.assertFalse(result['registered'])
+        self.assertEqual(self.review.store.write_history()['events'],[])
+        self.assertEqual(self.amounts(),[[1,12000],[2,8000]])
+        payload=model.complete.call_args.args[1]
+        self.assertEqual([c['name'] for c in payload['context']['update_columns']],['amount'])
+        self.assertNotIn(KEY,json.dumps(payload))
+        d=self.review.call(result['request'])['result']
+        self.assertEqual(self.call('change.preview',{'draft':d})['state'],'PREVIEWED')
+        self.assertEqual(self.call('change.request_approval',reference(d))['state'],'APPROVAL_PENDING')
+        with self.assertRaises(NaviError):self.apply(d)
+        self.assertEqual(self.review.review(d,Terminal('APPROVE\n'),io.StringIO())['state'],'APPROVED')
+        self.assertEqual(self.amounts(),[[1,12000],[2,8000]])
+        self.assertEqual(self.apply(d)['apply_state'],'APPLIED')
+        self.assertEqual(self.amounts(),[[1,15000],[2,8000]])
+        self.assertEqual(reconcile_change(self.review,d,self.policy)['evidence'],'MATCHED')
+
 if __name__=='__main__':
     unittest.main(verbosity=2)
