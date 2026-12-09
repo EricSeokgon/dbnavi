@@ -30,7 +30,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - run: sudo apt-get update && sudo apt-get install -y libpostgresql-jdbc-java postgresql-client
+      - run: sudo apt-get update && sudo apt-get install -y libpostgresql-jdbc-java postgresql-client xvfb xauth python3-tk
       - name: Provision disposable test database
         env:
           PGPASSWORD: ci_disposable_admin_password
@@ -45,6 +45,8 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Live JDBC and official SDK MCP smoke tests
         run: python -m scripts.verify_live --postgres
+      - name: Actual Tk Studio with live SQLite and PostgreSQL
+        run: xvfb-run -a /usr/bin/python3 -m scripts.verify_studio --postgres
 
       - name: Provision separate disposable write sandbox
         env:
