@@ -34,6 +34,8 @@ class ChangeWindow:
         self.closed=False
         self.poll_id=None
         self.events=queue.Queue()
+        self.pending_callback=None
+        self.pending_error=None
         self.vars={name:tk.StringVar(master=root,value=value) for name,value in (
             ('id','1'),('old','12000'),('new','15000'),
             ('question',''),('endpoint',DEFAULT_ENDPOINT),('model',''))}
@@ -67,6 +69,16 @@ class ChangeWindow:
         right=ttk.Frame(main,padding=6)
         main.add(left,weight=0)
         main.add(right,weight=1)
+        right.columnconfigure(0,weight=1)
+        right.rowconfigure(0,weight=1)
+        self.tabs=ttk.Notebook(right)
+        self.tabs.grid(row=0,column=0,sticky='nsew')
+        self.change_tab=ttk.Frame(self.tabs,padding=6)
+        self.tabs.add(self.change_tab,text='Current change')
+        from .studio_history_panel import ChangeHistoryPanel
+        self.history=ChangeHistoryPanel(self,self.tabs)
+        self.tabs.add(self.history.frame,text='History and evidence')
+        right=self.change_tab
         left.columnconfigure(0,weight=1)
         ttk.Label(left,text='Single-row amount change',font=('TkDefaultFont',12,'bold')).grid(row=0,column=0,sticky='w')
         ttk.Label(left,text='write_items · id primary key · explicit signed int64 values',wraplength=290).grid(row=1,column=0,sticky='ew',pady=(4,10))
@@ -171,6 +183,7 @@ class ChangeWindow:
             (self.apply_button,c.enabled and review=='APPROVED' and applied=='READY'),
             (self.reconcile_button,not empty and status.get('attempt_id') is not None)):
             button.configure(state='normal' if active and enabled else 'disabled')
+        self.history.controls()
 
     def render(self):
         c=self.controller
@@ -205,11 +218,16 @@ class ChangeWindow:
             self.preview_message.set('No verified previous values.')
         self.controls()
 
-    def submit(self,work):
+    def submit(self,work,*,callback=None,error_callback=None,history_action=False,
+               message='Working on the configured synthetic source…'):
         if self.busy or self.closed:
             return
+        if not history_action:
+            self.history.reset()
+        self.pending_callback=callback
+        self.pending_error=error_callback
         self.busy=True
-        self.message.set('Working on the configured synthetic source…')
+        self.message.set(message)
         self.controls()
         def worker():
             try:
@@ -238,12 +256,25 @@ class ChangeWindow:
             self.poll_id=self.root.after(40,self.poll)
             return
         self.busy=False
+        callback,self.pending_callback=self.pending_callback,None
+        error_callback,self.pending_error=self.pending_error,None
         self.render()
-        if item[1]:
-            self.message.set('Operation finished. Inspect the exact plan and latest state; no automatic follow-up.')
-        else:
-            self.message.set(item[2]+' — refresh a saved plan before any further action.')
-        self.controls()
+        try:
+            if item[1]:
+                if callback is not None:
+                    callback(item[2])
+                    self.message.set('History operation finished. Inspect its stored metadata or evidence result.')
+                else:
+                    self.message.set('Operation finished. Inspect the exact plan and latest state; no automatic follow-up.')
+            else:
+                if error_callback is not None:
+                    error_callback(item[2])
+                self.message.set(item[2]+' — refresh before any further action.')
+        except Exception as exc:
+            self.history.reset()
+            self.message.set(public_error(exc))
+        finally:
+            self.controls()
 
     def dialog(self,title,body,options):
         """Modal read-only exact JSON. Only an explicit button returns a decision."""
@@ -326,6 +357,7 @@ class ChangeWindow:
         if not messagebox.askyesno('Clear workspace?','Discard the local display? Saved drafts and registry states remain unchanged.',parent=self.root):
             return
         self.controller.clear()
+        self.history.reset()
         self.consent.set(False)
         self.render()
         self.message.set('Workspace cleared. No source change.')
@@ -336,5 +368,6 @@ class ChangeWindow:
             return
         self.closed=True
         if self.poll_id is not None:self.root.after_cancel(self.poll_id)
+        self.history.dispose()
         self.controller.clear()
         self.root.destroy()

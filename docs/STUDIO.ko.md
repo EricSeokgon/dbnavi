@@ -87,3 +87,7 @@ Windows에서는 Tk 설치와 컨트롤러 검증을 수행합니다. Windows �
 
 ## Performance Analyzer (alpha.7)
 [실행 계획 및 성능 분석 가이드](STUDIO_PERFORMANCE.ko.md)를 참고하십시오. 실제 SELECT를 실행하지 않는 구조화 Explain, 계획 비교, 선택적 로컬 감사 통계를 제공합니다.
+
+## 조회 이력
+
+직접 연결에 초기화된 `--audit-db`를 지정한 경우 History 탭에서 최근 최대 100개 메타데이터 기록을 읽을 수 있습니다. 파일 범위 및 변경 증적 확인 절차는 [이력 가이드](STUDIO_HISTORY.ko.md)를 참고하십시오.

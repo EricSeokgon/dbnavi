@@ -51,6 +51,8 @@ jobs:
         run: xvfb-run -a /usr/bin/python3 -m scripts.verify_studio_connections --postgres
       - name: Actual Tk Studio non-executing SQLite and PostgreSQL plans
         run: xvfb-run -a /usr/bin/python3 -m scripts.verify_studio_performance --postgres
+      - name: Actual Tk Studio local query history with SQLite and PostgreSQL
+        run: xvfb-run -a /usr/bin/python3 -m scripts.verify_studio_history --postgres
 
       - name: Provision separate disposable write sandbox
         env:

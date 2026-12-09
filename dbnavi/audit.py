@@ -146,6 +146,8 @@ class AuditStore:
         limit=bounded_int(limit,'limit',1,MAX_HISTORY)
         try:
             with closing(self._open(False)) as c:
+                # LIMIT bounds rows, not bytes in a malicious local TEXT cell.
+                c.setlimit(sqlite3.SQLITE_LIMIT_LENGTH,4096)
                 rows=[dict(r) for r in c.execute("""SELECT seq,event_id,operation,transport,review,
                     started_at,finished_at,status,elapsed_ms,output_count,truncated,error_code
                     FROM query_history ORDER BY seq DESC LIMIT ?""",(limit,))]
@@ -153,6 +155,8 @@ class AuditStore:
             raise _unavailable() from None
         for row in rows:
             if row['truncated'] is not None:
+                if type(row['truncated']) is not int or row['truncated'] not in (0,1):
+                    raise _unavailable()
                 row['truncated']=bool(row['truncated'])
         return {'profile':PROFILE,'events':rows}
 

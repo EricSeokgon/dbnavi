@@ -49,3 +49,7 @@ RFC-0024 adds a separate local operator command for the fixed v2 synthetic amoun
 
 ## Studio performance analyzer
 RFC-0025 adds only explicitly enabled structured non-executing query.explain. Native plan output can include identifiers and filter literals; keep it local and use synthetic data. No raw SQL explain, ANALYZE, tuning DDL, model transfer or new execution authority. Local baseline comparison is heuristic; audit statistics are file-scoped and host-elapsed, not measured SELECT runtime or source-specific evidence. Managed opt-in remains session-only and excludes inherited writer credentials.
+
+## Studio local history boundary (v0.5.0-alpha.8)
+
+Query history reads only the configured audit file; its scope can include other sources and transports. Change history uses the already validated session binding and policy, filters before LIMIT, and does not revalidate live source state. Strict row metadata/size validation precedes rendering. Selecting a row cannot replace the active draft or authorize apply. Explicit selected receipt verification requires the original registered draft and matching plan ID/digest in an isolated controller; existing source/policy checks and conservative local reconciliation remain authoritative. History is not tamper-evident, and IDs/digests remain sensitive. No source writes, replay, approval renewal, new remote method or model transfer is introduced by history actions.

@@ -257,3 +257,30 @@ class StudioChange:
                 else postgres_apply.reconcile_change(self.review,d,self.policy))
         self.report={'draft':d,'review':None,'apply':result['status'],'last_action':result}
         return _copy(self.report)
+
+    def history(self,limit=100):
+        """Read stored session-bound history only; never inspect the live source."""
+        from .studio_history import validate_change_history
+        return validate_change_history(self.review.store.bound_write_history(
+            self.review.key,self.review.binding,limit),limit)
+
+    def recover_history(self,selected_event,original_draft_path):
+        """Explicit original-draft receipt check, isolated from the active workspace.
+
+        The existing reconciliation can update only the local registry; it never
+        retries a source write. A selected row supplies identity, not authority.
+        """
+        from .studio_history import validate_change_event,validate_recovery
+        selected=validate_change_event(selected_event)
+        if selected['source_key']!=self.review.key:raise denied()
+        other=StudioChange(self.review,self.policy,self.path,enabled=False)
+        path=Path(original_draft_path).resolve(strict=True)
+        draft=other._read_file(path)
+        if reference(draft)!={'plan_id':selected['plan_id'],'plan_digest':selected['plan_digest']}:
+            raise denied()
+        # _saved() rereads and compares exact bytes before reconciliation. Do
+        # not load or replace the active plan, even if the file check fails.
+        other.draft=encode(draft,MAX_DRAFT)
+        other.saved_path=path
+        result=other.reconcile()['last_action']
+        return validate_recovery(result,selected,self.sqlite)

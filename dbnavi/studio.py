@@ -143,6 +143,9 @@ class StudioApp:
         from .studio_performance_panel import PerformancePanel
         self.performance=PerformancePanel(self,self.tabs)
         self.tabs.add(self.performance.frame,text='Performance')
+        from .studio_history_panel import HistoryPanel
+        self.history=HistoryPanel(self,self.tabs)
+        self.tabs.add(self.history.frame,text='History')
         d = self.details
         d.columnconfigure(0, weight=1)
         d.rowconfigure(2, weight=3)
@@ -276,6 +279,7 @@ class StudioApp:
         self.objects.configure(selectmode='none' if self.busy else 'browse')
         self.ai_panel.controls()
         self.performance.controls()
+        self.history.controls()
 
     def _submit(self, message, work, callback):
         if self.busy or self.closed:
@@ -347,6 +351,7 @@ class StudioApp:
         self._clear_results()
         self.ai_panel.reset(())
         self.performance.reset()
+        self.history.reset()
         self.connection.set('Checking configured read source…')
         self._submit('Discovering capabilities and visible tables…', self.client.refresh, self._show_source)
 
@@ -356,6 +361,7 @@ class StudioApp:
         self.visible_objects=objects
         self.ai_panel.reset(objects)
         self.performance.reset()
+        self.history.reset()
         self._render_filtered()
         self.status.set('Source ready. Search tables, describe a table or build an ERD.')
 
@@ -771,6 +777,7 @@ class StudioApp:
         callback=self.on_close
         self.ai_panel.dispose()
         self.performance.dispose()
+        self.history.dispose()
         self.root.destroy()
         self.editor_tabs.tabs.clear()
         self.editor_frames.clear()

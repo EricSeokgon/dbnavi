@@ -2,6 +2,7 @@
 from __future__ import annotations
 import argparse
 from contextlib import closing
+import copy
 import json
 import os
 from pathlib import Path
@@ -12,8 +13,9 @@ import time
 import tkinter as tk
 from tkinter import ttk
 from unittest.mock import Mock,patch
+from uuid import uuid4
 
-from dbnavi.change_plan import ChangePlanService,ChangePolicy
+from dbnavi.change_plan import ChangePlanService,ChangePolicy,fingerprint
 from dbnavi.change_review import ChangeReviewService,ChangeReviewStore,init_change_store
 from dbnavi.core import Service,SQLiteAdapter
 from dbnavi.metadata import ContextService
@@ -106,10 +108,75 @@ def exercise(root,controller,saved,amounts):
         click(app.load_button)
     assert controller.report['apply']['apply_state']=='APPLIED'
     assert app.apply_button.instate(('disabled',))
+
+    # Browse stored local history without changing the active apply workspace.
+    panel=app.history
+    app.tabs.select(panel.frame)
+    active=(controller.draft,controller.saved_path,copy.deepcopy(controller.report),controller.candidate_text)
+    registry_before=controller.review.store.path.read_bytes()
+    source_before=controller.path.read_bytes() if controller.sqlite else None
+    with patch.object(controller.policy,'bind',side_effect=AssertionError('History must be local')) as binding_probe, \
+            patch.object(controller.review.planner.backend,'call',side_effect=AssertionError('History must not query source')) as calls:
+        click(panel.refresh_button)
+        report=panel.snapshot
+        assert report is not None,panel.status.get()
+        assert report['scope']=='configured_session_source_binding_and_write_policy_latest_created'
+        assert report['state_freshness']=='stored_not_revalidated'
+        assert len(report['events'])==1,report
+        event=report['events'][0]
+        assert event['apply_state']=='APPLIED'
+        assert event['plan_id']==json.loads(saved.read_text())['result']['plan']['plan_id']
+        panel.events.selection_set(panel.events.get_children()[0]);root.update()
+        detail=json.loads(panel.detail.get('1.0','end-1c'))
+        assert detail==event
+        assert not {'plan','keys','changes','sql','parameters'} & detail.keys()
+        binding_probe.assert_not_called();calls.assert_not_called()
+    assert controller.review.store.path.read_bytes()==registry_before
+    if controller.sqlite:assert controller.path.read_bytes()==source_before
+    assert (controller.draft,controller.saved_path,controller.report,controller.candidate_text)==active
+
+    # A different, internally consistent draft must fail before receipt lookup.
+    wrong=copy.deepcopy(json.loads(saved.read_text()))
+    wrong['result']['plan']['plan_id']=str(uuid4())
+    wrong['result']['plan_digest']=fingerprint(wrong['result']['plan'])
+    wrong_path=saved.with_name('unrelated-'+saved.name)
+    wrong_path.write_text(json.dumps(wrong),encoding='utf-8')
+    recovery_method=('dbnavi.sqlite_apply.reconcile_change' if controller.sqlite else
+                     'dbnavi.postgres_apply.reconcile_change')
+    with patch('tkinter.filedialog.askopenfilename',return_value=str(wrong_path)), \
+            patch('tkinter.messagebox.askyesno',return_value=True), \
+            patch(recovery_method,side_effect=AssertionError('Wrong draft reached receipt lookup')) as receipt_lookup:
+        click(panel.verify_button)
+        receipt_lookup.assert_not_called()
+    assert panel.receipt is None and panel.snapshot is None
+    assert not panel.events.get_children()
+    assert not panel.detail.get('1.0','end-1c')
+    assert (controller.draft,controller.saved_path,controller.report,controller.candidate_text)==active
+
+    click(panel.refresh_button)
+    panel.events.selection_set(panel.events.get_children()[0]);root.update()
+    with patch('tkinter.filedialog.askopenfilename',return_value=str(saved)), \
+            patch('tkinter.messagebox.askyesno',return_value=True), \
+            patch.object(StudioChange,'apply',side_effect=AssertionError('History must never reapply')) as replay:
+        click(panel.verify_button)
+        replay.assert_not_called()
+    assert panel.receipt['evidence']=='MATCHED',panel.status.get()
+    assert panel.receipt['status']['apply_state']=='APPLIED'
+    assert panel.receipt['source_write_performed'] is False
+    assert panel.receipt['retry_permitted'] is False
+    assert 'draft' not in panel.receipt
+    assert panel.snapshot is None and not panel.events.get_children()
+    assert (controller.draft,controller.saved_path,controller.report,controller.candidate_text)==active
+    assert amounts()==[(1,15000),(2,8000)]
+    if controller.sqlite:assert controller.path.read_bytes()==source_before
+    assert app.apply_button.instate(('disabled',))
     assert model.complete.call_count==1
     print('PASS actual Tk Studio synthetic change candidate, preview, local decision, commit, receipt and reload ('+
           ('sqlite' if controller.sqlite else 'postgresql')+')')
+    print('PASS actual Tk Studio bound change history, exact original-draft receipt and isolated non-retry recovery ('+
+          ('sqlite' if controller.sqlite else 'postgresql')+')')
     app.close()
+    assert panel.snapshot is None and panel.receipt is None
 
 
 def run_sqlite(path):
