@@ -68,3 +68,6 @@ See [request](../../spec/extensions/governed-write-plan/request.schema.json),
 [result](../../spec/extensions/governed-write-plan/result.schema.json),
 [policy](../../spec/extensions/governed-write-plan/policy.schema.json).
 Related #37 and parent #7. Real model validation remains deferred #24.
+
+## Later extension
+RFC-0014 adds a separately enabled digest registry, preview and local decision lifecycle. The plan-only profile remains unchanged and still does not implement mutation or authenticated approval.

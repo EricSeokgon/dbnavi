@@ -14,6 +14,7 @@ from .agent import QueryAgent, review_execute
 from .llm import LocalChatModel, DEFAULT_ENDPOINT
 from .audit import AuditStore, AuditedService, init_audit
 from .change_plan import ChangePolicy, ChangePlanService
+from .change_review import ChangeReviewService, ChangeReviewStore, init_change_store
 from .diagnostics import classify_error, analyze_explain, history_stats, repair_once
 from .wire import JdbcService, decode, encode, error, MAX_INPUT
 
@@ -45,6 +46,8 @@ def main(argv=None):
     demo.add_argument('--db',required=True,type=Path)
     init_log=sub.add_parser('init-audit',help='Create a new separate local audit database')
     init_log.add_argument('--audit-db',required=True,type=Path)
+    init_change=sub.add_parser('init-change-store',help='Create a new separate operator review database')
+    init_change.add_argument('--change-state-db',required=True,type=Path)
     history=sub.add_parser('history',help='Read bounded local query history; no source/model connection')
     history.add_argument('--audit-db',required=True,type=Path)
     history.add_argument('--limit',type=int,default=20)
@@ -55,7 +58,7 @@ def main(argv=None):
     diagnose.add_argument('error_code')
     analyze=sub.add_parser('analyze-plan',help='Analyze a saved non-executing explain response locally')
     analyze.add_argument('--response',type=Path,required=True)
-    for name in ('call','mcp-serve','ask'):
+    for name in ('call','mcp-serve','ask','review-change'):
         p=sub.add_parser(name)
         p.add_argument('--audit-db',type=Path,help='Opt-in initialized separate local audit database')
         p.add_argument('--glossary',type=Path,help='Trusted local operator glossary JSON; requires --source-key')
@@ -67,7 +70,11 @@ def main(argv=None):
         p.add_argument('--pgjdbc-jar',type=Path,help='Trusted local PostgreSQL JDBC driver JAR')
         if name=='call':
             p.add_argument('--request',default='-',help='UTF-8 JSON request path or - for stdin')
-            p.add_argument('--change-policy',type=Path,help='Opt-in detached change planning only; requires --source-key')
+        if name in ('call','review-change'):
+            p.add_argument('--change-policy',type=Path,required=name=='review-change',help='Trusted local planning policy; requires --source-key')
+            p.add_argument('--change-state-db',type=Path,required=name=='review-change',help='Separate initialized local review database')
+        if name=='review-change':
+            p.add_argument('--draft',type=Path,required=True,help='Saved successful change.plan response (operator-private)')
         if name=='ask':
             p.add_argument('question')
             p.add_argument('--table',action='append',help='Limit metadata sent to the model (up to four)')
@@ -80,6 +87,12 @@ def main(argv=None):
             p.add_argument('--repair-on-failure',action='store_true',help='Offer one explicit REPLAN and a second review after QUERY_FAILED; requires --execute')
     args=parser.parse_args(argv)
     try:
+        if args.command=='init-change-store':
+            init_change_store(args.change_state_db)
+            print('Created separate local change review database.',file=sys.stderr)
+            return 0
+        if args.command=='review-change' and not sys.stdin.isatty():
+            raise NaviError('INVALID_ARGUMENT','Interactive operator terminal required')
         if args.command=='diagnose':
             print(encode(classify_error(args.error_code)).decode('ascii'))
             return 0
@@ -128,16 +141,33 @@ def main(argv=None):
             if args.source_key is None:
                 raise ValueError('Glossary requires a configured source key')
             service=GlossaryService(service,Glossary.load(args.glossary,args.source_key))
-        if args.command=='call' and args.change_policy is not None:
-            if args.source_key is None:
-                raise ValueError('Change planning requires a configured source key')
-            service=ChangePlanService(service,ChangePolicy.load(args.change_policy,args.source_key))
         if args.audit_db is not None:
             # Never write audit records to the source database, including hard links.
             if args.engine=='sqlite' and args.db.exists() and args.audit_db.exists() and os.path.samefile(args.db,args.audit_db):
                 raise ValueError('Audit database must be separate from source database')
-            channel={'call':'cli','mcp-serve':'mcp','ask':'ai_cli'}[args.command]
+            channel={'call':'cli','mcp-serve':'mcp','ask':'ai_cli','review-change':'cli'}[args.command]
             service=AuditedService(service,AuditStore(args.audit_db),channel)
+        if args.command in ('call','review-change'):
+            if args.change_state_db is not None and args.change_policy is None:
+                raise ValueError('Change review requires an operator planning policy')
+            if args.change_policy is not None:
+                if args.source_key is None:
+                    raise ValueError('Change planning requires a configured source key')
+                service=ChangePlanService(service,ChangePolicy.load(args.change_policy,args.source_key))
+                if args.change_state_db is not None:
+                    state_path=args.change_state_db
+                    for other in (args.db,args.audit_db):
+                        if other is not None and other.exists() and state_path.exists() and os.path.samefile(other,state_path):
+                            raise ValueError('Change review database must be separate')
+                    service=ChangeReviewService(service,ChangeReviewStore(state_path))
+        if args.command=='review-change':
+            with args.draft.open('rb') as fh:
+                saved=decode(fh.read(MAX_INPUT+1))
+            if not isinstance(saved,dict) or saved.get('ok') is not True:
+                raise ValueError('Expected successful change.plan response')
+            result=service.review(saved['result'],sys.stdin,sys.stderr)
+            print(encode(result).decode('ascii'))
+            return 0 if result['state'] in ('APPROVED','REJECTED','APPROVAL_PENDING') else 1
         if args.command=='ask':
             model=LocalChatModel(args.llm_url,args.model)
             agent=QueryAgent(service,model)

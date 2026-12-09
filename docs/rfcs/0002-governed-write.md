@@ -1,5 +1,5 @@
 # RFC-0002: Governed changes
-Status: Draft / partial planning-only reference. See [RFC-0013](0013-governed-write-plan.md) for the detached metadata-only change.plan subset. The persistent plan store, preview, authenticated approval, apply, status and all mutations remain NOT IMPLEMENTED.
+Status: Draft / partial read-only reference. [RFC-0013](0013-governed-write-plan.md) defines detached planning; [RFC-0014](0014-change-preview-review.md) adds registered digests, verified row preview and local review states. Independent authenticated approval, execution tokens, apply, authoritative commit status and all mutations remain NOT IMPLEMENTED.
 
 ## Contract proposal
 The agent may propose a typed change but may not authorize itself. The operator's policy and database grants remain authoritative. Arbitrary write SQL is not part of the first Write profile. Begin with primary-key scoped updates with explicit old-value preconditions, bounded row counts and no DDL. Future insert/delete and migration profiles require separate capabilities.

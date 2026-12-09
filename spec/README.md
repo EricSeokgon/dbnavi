@@ -130,3 +130,6 @@ Discover governed-write-plan/0.1-draft and change.plan only when an operator pol
 See [RFC-0013](../docs/rfcs/0013-governed-write-plan.md). This phase returns a detached typed
 update draft, not a stored or approved executable plan. No data rows are read and no mutations,
 preview, approval or apply are available. Core Read remains read-only; write_supported=false.
+
+## Optional governed change review (draft)
+Discover governed-change-review/0.1-draft with a configured local state store and planning policy. `change.preview`, `change.request_approval` and `change.status` provide bounded before-value verification and local lifecycle status. The operator decision is outside JSON/MCP. No apply or authenticated approval credential. See [RFC-0014](../docs/rfcs/0014-change-preview-review.md).

@@ -2,9 +2,9 @@
 
 **One Interface. Any Database. Any AI.**
 
-[![Source version](https://img.shields.io/badge/source-v0.4.0--alpha.1-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.4.0--alpha.3-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.4.0-alpha.1`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.4.0-alpha.3`** · **Specification: `0.1.0-draft`**
 
 [Main version](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [Development version](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [Version policy](docs/VERSIONING.md)
 
@@ -138,3 +138,6 @@ Generate a detached, policy-scoped typed UPDATE draft against synthetic metadata
 python -m dbnavi call --db demo.sqlite --allow-table customers --source-key 47a0a450-5e83-4f93-961d-0754f72b7bad --change-policy examples/change-policy.sqlite.example.json --request spec/extensions/governed-write-plan/sqlite.example.json
 ```
 The draft includes complete PKs, caller-asserted old/new values, limited metadata and policy fingerprints, digest and expiry. No row state is verified; the draft is not persisted or approved. No actual writes, preview or apply. See [RFC-0013](docs/rfcs/0013-governed-write-plan.md).
+
+### v0.4.0-alpha.3: verified before-values and local approval status
+This combined preview/review increment registers plan digests in a dedicated operator-owned SQLite state file. Verify the actual PK row and expected old values using the read-only backend, then request local review and explicitly approve or reject in a terminal. No apply or write credential. Approval is not independent authenticated authorization; verification is not an atomic transaction snapshot. See [RFC-0014](docs/rfcs/0014-change-preview-review.md) and [PowerShell guide](docs/CHANGE_REVIEW.ko.md).
