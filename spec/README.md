@@ -163,3 +163,6 @@ See [RFC-0016](../docs/rfcs/0016-postgres-sandbox-apply.md). A separate local op
 
 ## Studio synthetic change operator workspace
 [RFC-0024](../docs/rfcs/0024-studio-governed-change.md) describes the separate trusted-local amount-only synthetic workflow, private draft file and explicit modal decisions. No new Core Read or MCP operation.
+
+## Studio performance analyzer
+[RFC-0025](../docs/rfcs/0025-studio-performance.md) connects the existing query.explain and diagnostic contracts to the local Studio. No new wire methods, SQL grammar, runtime measurement or model execution.
