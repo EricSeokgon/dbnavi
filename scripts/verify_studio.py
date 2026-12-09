@@ -37,6 +37,38 @@ def verify(service,dialect):
         assert 'read only' in app.connection.get()
         assert len(app.objects.get_children())==2
         assert 'private_notes' not in app.names.values()
+        # Actual ERD widgets, filter scope and relationship details.
+        app.erd_button.invoke()
+        pump(root,app)
+        assert app.diagram is not None,app.status.get()
+        assert app.tabs.select()==str(app.erd_tab)
+        assert len(app.diagram.tables)==2
+        assert len(app.diagram.relationships)==1
+        assert len(app.diagram_nodes)==2 and len(app.diagram_edges)==1
+        assert app.diagram.relationships[0].pairs==(('customer_id','id'),)
+        app.relations.selection_set('r0')
+        root.update()
+        assert len(app.relation_pairs.get_children())==1
+        pair=app.relation_pairs.item(app.relation_pairs.get_children()[0],'values')
+        assert list(map(str,pair))==['1','customer_id','id'],pair
+        app._diagram_describe('customers')
+        pump(root,app)
+        assert app.table.object.name=='customers'
+        app.search.set('ORD')
+        root.update()
+        assert list(app.names.values())==['orders']
+        assert app.diagram is None and not app.canvas.find_all()
+        app.erd_button.invoke()
+        pump(root,app)
+        assert app.diagram is not None and len(app.diagram.tables)==1
+        assert len(app.diagram.relationships)==0 and app.diagram.omitted_constraints==1
+        app.search.set('not-a-table')
+        root.update()
+        assert not app.names and app.erd_button['state']=='disabled'
+        app.search.set('')
+        root.update()
+        assert len(app.names)==2 and app.diagram is None
+        print('PASS actual Tk Studio filtered explorer, declared ERD and table drill-down ('+dialect+')')
         oid=next(i for i,name in app.names.items() if name=='orders')
         app.objects.selection_set(oid)
         root.update()

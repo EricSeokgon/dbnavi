@@ -100,8 +100,12 @@ class StudioApp:
         ttk.Label(sidebar, textvariable=self.connection, wraplength=235).grid(row=1, column=0, sticky='ew', pady=(5, 8))
         self.refresh_button = ttk.Button(sidebar, text='Refresh source', command=self.refresh)
         self.refresh_button.grid(row=2, column=0, sticky='ew', pady=(0, 6))
-        self.search_entry = ttk.Entry(sidebar, textvariable=self.search)
-        self.search_entry.grid(row=3, column=0, sticky='ew', pady=(0,6))
+        search_frame=ttk.Frame(sidebar)
+        search_frame.grid(row=3,column=0,sticky='ew',pady=(0,6))
+        search_frame.columnconfigure(0,weight=1)
+        ttk.Label(search_frame,text='Search table / schema').grid(row=0,column=0,sticky='w')
+        self.search_entry = ttk.Entry(search_frame, textvariable=self.search)
+        self.search_entry.grid(row=1,column=0,sticky='ew',pady=(2,0))
         self.search.trace_add('write', self._filter_changed)
         self.objects = self._tree(sidebar, ('schema', 'name'), ('Schema', 'Table'), (75, 150), 4)
         self.objects.bind('<<TreeviewSelect>>', self._selected)
@@ -325,6 +329,7 @@ class StudioApp:
         tab.columnconfigure(0,weight=1)
         tab.rowconfigure(1,weight=4)
         tab.rowconfigure(3,weight=2)
+        tab.rowconfigure(5,weight=1)
         ttk.Label(tab,textvariable=self.erd_status,wraplength=750).grid(row=0,column=0,sticky='ew',pady=(0,6))
         frame=ttk.Frame(tab)
         frame.grid(row=1,column=0,sticky='nsew')
@@ -339,9 +344,12 @@ class StudioApp:
         self.canvas.configure(xscrollcommand=x.set,yscrollcommand=y.set)
         ttk.Label(tab,text='Declared FK constraints — child → referenced table',style='Title.TLabel').grid(row=2,column=0,sticky='w',pady=(9,4))
         self.relations=self._tree(tab,('child','parent','constraint','pairs'),('Child','Referenced','Constraint','Pairs'),(150,150,100,80),3)
+        self.relations.configure(height=3)
         self.relations.bind('<<TreeviewSelect>>',self._select_relation)
         ttk.Label(tab,textvariable=self.relation_detail,wraplength=750,justify='left').grid(row=4,column=0,sticky='ew',pady=(6,0))
-        ttk.Label(tab,text='PK/FK metadata only. Double-click a table card to describe it. No inferred cardinality or row data.',wraplength=750).grid(row=5,column=0,sticky='ew',pady=(6,0))
+        self.relation_pairs=self._tree(tab,('position','child','target'),('Position','Child column','Referenced column'),(75,240,240),5)
+        self.relation_pairs.configure(height=3)
+        ttk.Label(tab,text='PK/FK metadata only. Double-click a table card to describe it. No inferred cardinality or row data.',wraplength=750).grid(row=6,column=0,sticky='ew',pady=(6,0))
 
     def _clear_erd(self):
         self.diagram=None
@@ -350,6 +358,7 @@ class StudioApp:
         self.canvas.delete('all')
         self.canvas.configure(scrollregion=(0,0,0,0))
         self._clear(self.relations)
+        self._clear(self.relation_pairs)
         self.relation_detail.set('Select a relationship to inspect its ordered column pairs.')
         self.erd_status.set('Build a diagram from 1–12 filtered tables.')
 
@@ -395,6 +404,7 @@ class StudioApp:
             return
         for line in self.diagram_edges.values():
             self.canvas.itemconfigure(line,fill='#8194a8',width=1.5)
+        self._clear(self.relation_pairs)
         sel=self.relations.selection()
         if not sel:
             self.relation_detail.set('Select a relationship to inspect its ordered column pairs.')
@@ -403,8 +413,9 @@ class StudioApp:
         r=self.diagram.relationships[index]
         self.canvas.itemconfigure(self.diagram_edges[index],fill='#176e59',width=3)
         self.canvas.tag_raise(self.diagram_edges[index])
-        pairs=[display_text(a,100)+' → '+(display_text(b,100) if b is not None else '(implicit; not named)') for a,b in r.pairs]
-        self.relation_detail.set('FK '+str(r.constraint_id)+': '+'; '.join(pairs))
+        for pos,(a,b) in enumerate(r.pairs,1):
+            self.relation_pairs.insert('','end',values=(pos,display_text(a),display_text(b) if b is not None else '(implicit; not named)'))
+        self.relation_detail.set('FK '+str(r.constraint_id)+' · '+str(len(r.pairs))+' ordered column pairs'+(' · implicit target columns' if r.implicit_target else ''))
 
     def _diagram_describe(self,name):
         if self.busy or self.closed or self.diagram is None:
