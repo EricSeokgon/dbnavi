@@ -10,7 +10,20 @@
 
 [기본 브랜치 버전](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [개발 브랜치 버전](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [변경 이력](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [버전 정책](docs/VERSIONING.md)
 
-AI 시대의 범용 데이터베이스 인터페이스를 지향하는 오픈소스 프로젝트 초기 버전입니다. 공식 표준은 아니며, 현재 SQLite 읽기 전용 참조 구현, 공개 명세 초안, Java 21/JDBC PostgreSQL 어댑터 실험 구현을 제공합니다.
+AI 시대의 범용 데이터베이스 인터페이스를 지향하는 오픈소스 프로젝트 초기 버전입니다. 공식 표준은 아니며, 제한된 SQLite·Java 21/JDBC PostgreSQL 조회, Python/Tk Studio, 선택형 로컬 모델 계획 생성과 별도의 고정 합성 변경 절차를 제공합니다.
+
+## 현재 소스의 구현 범위
+
+- Core Read `0.1.0-draft`: 기능 확인, 테이블 목록·메타데이터, 제한된 파라미터 조회와 JSON 계약 검증.
+- SQLite 참조 어댑터, Java/JDBC JSON 실행 인터페이스, 공통 CLI와 선택형 MCP SDK v2 stdio 연동.
+- 선택형 메타데이터·업무 용어 사전·범용 결과 값, 구조화 관계형 조회, 비실행 Explain, 로컬 감사와 진단.
+- Tk Studio의 로컬 연결 프로필, 탐색·선언 FK ERD, SQL 탭, 검토 후 AI 조회, 성능 화면과 로컬 History.
+- 별도 정책·로컬 검토·최종 적용을 요구하는 합성 SQLite/PostgreSQL 단일 행 변경과 커밋 증적 확인. 일반 Studio와 Core Read/MCP는 읽기 전용입니다.
+
+[Studio 개발 현황](docs/STUDIO_STATUS.ko.md)은 기준 소스의 원격 CI, 이후 로컬
+회귀, 운영자가 제공한 Windows·실제 모델 근거를 구분합니다. 최근 보완은
+[Unreleased 변경 이력](CHANGELOG.md)에 기록하며, 코드 검증·원격 반영·릴리스
+완료는 각각 확인합니다. 배포 기준은 [버전 정책](docs/VERSIONING.md)을 따릅니다.
 
 ## Windows에서 실행하기
 
@@ -29,15 +42,17 @@ python -m unittest discover -s tests -v
 
 MCP 연동은 선택 기능으로 `python -m pip install -e ".[mcp]"` 실행 후 `examples/mcp-config.example.json`을 실제 절대 경로에 맞게 수정합니다. 공식 SDK v2 대상의 연동 코드이며 PR #11에서 공식 MCP SDK 2.3.0 stdio 연동을 검증했습니다. 다른 데스크톱 호스트 연동은 별도 검증이 필요합니다. 상세 내용은 영어 README를 참조하십시오.
 
-### 실제 Ollama·Qwen 검증 준비 — Issue #24
+### 실제 Ollama·Qwen 검증 — Issue #24
 
 [Windows 로컬 모델 검증 가이드](docs/LOCAL_MODEL_VALIDATION.ko.md)는 설치된 모델의
 정확한 digest·양자화·추론 모드 지원·GPU 메모리 배치를 확인하고, 별도로 생성한 합성
 SQLite 데이터에 한국어·영어 질문을 실행합니다. 모델 다운로드/업데이트는 별도 단계입니다.
 정확도, 컴파일러 차단, 타임아웃, 응답 시간과 실제 토큰 사용량을 구분해 저장하며,
-기존 CLI/Studio의 기본 제한과 실행 승인 흐름을 유지합니다. 이 도구의 CI 통과는 실제
-모델 정확도 검증이 아닙니다. PostgreSQL 실모델 결과와 별도 정책 검증까지
-[#24](https://github.com/EricSeokgon/dbnavi/issues/24)를 열어 둡니다.
+기존 CLI/Studio의 기본 제한과 실행 승인 흐름을 유지합니다. 고정 합성 SQLite
+평가와 별도 Studio 조회에 대한 운영자 제공 근거는
+[Studio 개발 현황](docs/STUDIO_STATUS.ko.md)에 정리했습니다. 도구의 CI 통과와
+실제 모델 정확도는 구분하며, 더 넓은 업무 질의·PostgreSQL 실모델 결과·별도
+정책 검증은 [#24](https://github.com/EricSeokgon/dbnavi/issues/24)에서 관리합니다.
 
 ## 기획 및 명세
 
@@ -49,7 +64,22 @@ SQLite 데이터에 한국어·영어 질문을 실행합니다. 모델 다운�
 
 ## 현 단계의 한계
 
-SQLite 실제 실행 및 Java 로컬 계약/SQL 정책 검증을 완료했습니다. PostgreSQL 16 및 공식 MCP SDK stdio 통합 테스트는 PR #11에서 통과했습니다. 실제 데스크톱 호스트 연동, GUI, 내장 LLM, 쓰기 기능, 사용자 인증 및 정책/감사 고도화는 미완료입니다. 운영/개인정보 데이터에 사용하지 마십시오. GitHub에 소스코드를 공개했으며 패키지 릴리스는 아직 진행하지 않았습니다. 프로젝트명과 라이선스는 잠정안입니다.
+운영자가 관리하는 합성 데이터 또는 사전 비식별화한 원천을 대상으로 합니다.
+PostgreSQL 설정과 관리형 프로필은 로컬 데모 연결 정책으로 제한합니다.
+AI 기능에는 별도로 실행 중인 loopback 모델이 필요하며, 질문·선택 메타데이터
+전송 동의와 조회 실행 검토를 각각 요구합니다. 모델과 JDBC 드라이버는 포함하지
+않습니다. 합성 변경은 별도 정책·검토·적용 절차를 거치는 제한된 기능입니다.
+
+사용자 인증, 독립 승인자 인증, 컬럼 마스킹, 중앙 위변조 방지 감사,
+일반·운영 DB 쓰기와 운영 부하 보장은 구현하지 않았습니다. SQL 탭은 메모리
+전용이며 SQL 파일 저장과 결과 내보내기는 제공하지 않습니다. Studio 실행에는
+Tk와 화면 환경이 필요하고 독립 설치 프로그램은 포함하지 않습니다. OS 격리와
+최소 권한이 필요합니다. 검증 범위는 [현재 현황](docs/STUDIO_STATUS.ko.md),
+보안 제약은 [SECURITY.md](SECURITY.md)를 참고하십시오. 프로젝트명과 배포 권리는
+공개 전에 확인해야 하며 Apache-2.0은 초기 라이선스 제안입니다.
+
+아래 버전별 절은 각 기능의 도입 증분을 설명합니다. 버전 표기는 게시된
+릴리스 목록과 구분합니다.
 
 ## M1 개발 산출물
 
@@ -70,7 +100,7 @@ SQLite 실제 실행 및 Java 로컬 계약/SQL 정책 검증을 완료했습니
 ```powershell
 python -m dbnavi call --db demo.sqlite --allow-table customers --allow-table orders --source-key 47a0a450-5e83-4f93-961d-0754f72b7bad --request spec/extensions/metadata-context/request.example.json
 ```
-객체 ID, 원본 타입, 타입 힌트, PK 및 허용된 SQLite 및 PostgreSQL FK 관계를 제공합니다. 데이터 값 조회나 민감정보 추론을 수행하지 않습니다. 스키마 간 FK, 정확한 decimal/시간 값 인코딩 및 업무 용어 사전은 후속 개발 대상입니다.
+객체 ID, 원본 타입, 타입 힌트, PK 및 허용된 SQLite 및 PostgreSQL FK 관계를 제공합니다. 데이터 값 조회나 민감정보 추론을 수행하지 않습니다. 스키마 간 FK는 이 프로파일 범위 밖이며, 별도 범용 값·업무 용어 사전 확장은 아래에서 설명합니다.
 - [RFC-0004 범용 타입 및 객체 ID](docs/rfcs/0004-canonical-types.md)
 - [RFC-0005 메타데이터 컨텍스트](docs/rfcs/0005-semantic-metadata.md)
 
@@ -100,8 +130,16 @@ python -m dbnavi ask "고객번호 1의 주문금액 목록을 조회해줘" --d
 ```
 기본 주소는 http://127.0.0.1:11434/v1/chat/completions 입니다. --llm-url은 리터럴 loopback만 허용합니다.
 모델 서버의 외부 전송 및 로그 정책은 운영자가 별도로 검증해야 합니다. --execute를 지정한 경우에도
-터미널에서 SQL 및 파라미터를 검토하고 EXECUTE를 직접 입력해야 실행합니다. 단일 테이블 조회/COUNT(*)만
-지원하며 JOIN, SUM, 자동 SQL 수정, 결과 설명 및 쓰기는 미지원입니다. [RFC-0008](docs/rfcs/0008-query-agent.md).
+터미널에서 SQL 및 파라미터를 검토하고 EXECUTE를 직접 입력해야 실행합니다. 기본 Core Read 경로는
+단일 테이블 조회/COUNT(*)이며 선택형 관계형 조회와 명시적인 1회 수정 검토는 아래에서 설명합니다.
+자동 실행과 결과 설명은 제공하지 않습니다. [RFC-0008](docs/rfcs/0008-query-agent.md).
+
+[RFC-0028](docs/rfcs/0028-query-model-controls.md)에 따라 `ask`에
+`--llm-timeout 180 --reasoning-effort none`처럼 검증한 모델 설정을 지정할 수 있습니다.
+모델 timeout은 초 단위 정수 1~600이며 기본값은 20입니다. `--timeout-ms`는
+별도의 DB 조회 제한입니다. reasoning 옵션을 생략하면 서버 기본값을 유지하고,
+`none`은 해당 문자열을 전송하는 명시적 요청입니다. 선택한 서버·모델의 지원 여부를
+확인해야 하며, 설정은 명시적으로 요청한 수정 제안에도 유지합니다.
 
 ### v0.3.0-alpha.6: FK 기반 조인과 집계 조회
 선택 기능을 활성화하고 합성 SQLite 데이터로 실행합니다.
@@ -109,7 +147,7 @@ python -m dbnavi ask "고객번호 1의 주문금액 목록을 조회해줘" --d
 $env:DBNAVI_RELATIONAL_READ = "1"
 python -m dbnavi call --db demo.sqlite --allow-table orders --allow-table customers --request spec/extensions/relational-read/sqlite.example.json
 ```
-동일 스키마의 선언된 FK로 한 번의 INNER JOIN, 그룹별 COUNT/SUM/AVG/MIN/MAX를 지원합니다. PostgreSQL은 실제 카탈로그 FK ID를 사용합니다. AI 계획은 검토 후 실행하며 실제 모델 정확도 검증은 [#24](https://github.com/EricSeokgon/dbnavi/issues/24)로 보류합니다. [RFC-0009](docs/rfcs/0009-relational-read.md).
+동일 스키마의 선언된 FK로 한 번의 INNER JOIN, 그룹별 COUNT/SUM/AVG/MIN/MAX를 지원합니다. PostgreSQL은 실제 카탈로그 FK ID를 사용합니다. AI 계획은 검토 후 실행합니다. PostgreSQL을 포함한 더 넓은 실제 모델 품질은 [#24](https://github.com/EricSeokgon/dbnavi/issues/24)에서 관리하며, 확인한 로컬 SQLite 근거는 [Studio 개발 현황](docs/STUDIO_STATUS.ko.md)에서 범위를 구분합니다. [RFC-0009](docs/rfcs/0009-relational-read.md).
 
 ### v0.3.0-alpha.7: 실행 없는 쿼리 실행 계획 조회
 합성 SQLite DB 기준으로 관계형 조회 프로파일을 활성화합니다.
@@ -117,7 +155,7 @@ python -m dbnavi call --db demo.sqlite --allow-table orders --allow-table custom
 $env:DBNAVI_RELATIONAL_READ = "1"
 python -m dbnavi call --db demo.sqlite --allow-table orders --allow-table customers --request spec/extensions/query-explain/sqlite.example.json
 ```
-기존 FK 및 접근 권한을 재검증하며 실제 SELECT는 실행하지 않습니다. EXPLAIN ANALYZE 및 자동 튜닝은 지원하지 않습니다. [RFC-0010](docs/rfcs/0010-query-explain.md). 실제 모델 검증은 #24에서 보류합니다.
+기존 FK 및 접근 권한을 재검증하며 실제 SELECT는 실행하지 않습니다. EXPLAIN ANALYZE 및 자동 튜닝은 지원하지 않습니다. [RFC-0010](docs/rfcs/0010-query-explain.md). Explain 검증과 실제 모델 품질은 구분합니다. [평가 범위](docs/STUDIO_STATUS.ko.md)를 참고하십시오.
 
 ### v0.3.0-alpha.8: 로컬 조회 이력 및 감사 로그
 원천 DB와 분리된 전용 감사 DB를 생성하고 Python 호스트에서 선택적으로 활성화합니다.
@@ -134,7 +172,7 @@ python -m dbnavi diagnose QUERY_FAILED
 python -m dbnavi analyze-plan --response explain-response.json
 python -m dbnavi stats --audit-db history.sqlite --limit 100
 ```
-실행 계획 응답 파일을 분석하여 Scan/Index/Sort/Join/집계 힌트를 제공하고, 최근 최대 100건의 감사 이력을 통계화합니다. 실제 실행시간이나 인덱스 DDL을 생성하지 않습니다. 기존 ask --execute에 --repair-on-failure를 추가하면 QUERY_FAILED에서 REPLAN을 직접 입력한 경우에만 한 번 새 계획을 생성하고 별도 EXECUTE 확인을 요구합니다. 권한 거부·타임아웃·감사 실패는 재생성 대상에서 제외합니다. [RFC-0012](docs/rfcs/0012-query-diagnostics.md). 실제 모델 검증은 #24에서 보류합니다.
+실행 계획 응답 파일을 분석하여 Scan/Index/Sort/Join/집계 힌트를 제공하고, 최근 최대 100건의 감사 이력을 통계화합니다. 실제 실행시간이나 인덱스 DDL을 생성하지 않습니다. 기존 ask --execute에 --repair-on-failure를 추가하면 QUERY_FAILED에서 REPLAN을 직접 입력한 경우에만 한 번 새 계획을 생성하고 별도 EXECUTE 확인을 요구합니다. 권한 거부·타임아웃·감사 실패는 재생성 대상에서 제외합니다. [RFC-0012](docs/rfcs/0012-query-diagnostics.md). 더 넓은 실제 모델 수정 품질은 #24의 별도 검증 범위입니다.
 
 ### v0.4.0-alpha.1: Governed Write 변경 계획(실행 없음)
 합성 데이터용 운영자 정책과 source UUID로 변경 계획만 생성합니다.
@@ -163,23 +201,41 @@ propose-change 명령은 양쪽 합성 정책과 명시적인 모델 전송 동�
 python -m dbnavi init-demo --db demo.sqlite
 python -m dbnavi studio --db demo.sqlite --allow-table customers --allow-table orders
 ```
-Tkinter 기반 실제 읽기 전용 GUI입니다. 테이블 탐색, 컬럼/FK 메타데이터, SQL 및 바인딩 파라미터 입력, 결과 Grid를 제공합니다. 기존 SQLite/JDBC 읽기 설정을 사용하며 GUI 쓰기, AI 연동, 연결 저장, 독립 설치 프로그램은 후속 개발입니다. [실행 가이드](docs/STUDIO.ko.md) · [RFC-0019](docs/rfcs/0019-studio-workspace.md).
+Tkinter 기반 실제 읽기 전용 GUI입니다. 테이블 탐색, 컬럼/FK 메타데이터, SQL 및 바인딩 파라미터 입력, 결과 Grid를 제공합니다. 기존 SQLite/JDBC 읽기 설정을 사용합니다. 이후 추가한 연결 프로필, AI 조회와 별도 합성 변경 창은 아래에서 설명하며, 비밀번호 저장과 독립 설치 프로그램은 제공하지 않습니다. [실행 가이드](docs/STUDIO.ko.md) · [RFC-0019](docs/rfcs/0019-studio-workspace.md).
 
 ### v0.5.0-alpha.2: Studio 연결 관리자
 ```powershell
 python -m dbnavi init-studio-profiles --profile-db studio-profiles.sqlite
 python -m dbnavi studio --profile-db studio-profiles.sqlite
 ```
-SQLite/PostgreSQL 로컬 연결 등록·수정·삭제·접속 테스트와 작업공간 전환을 지원합니다. 비밀번호는 접속 시 입력하고 저장하지 않습니다. 원격/운영 연결, OS 비밀번호 저장소 및 GUI 변경 기능은 미지원입니다. [실행 가이드](docs/STUDIO_CONNECTIONS.ko.md) · [RFC-0020](docs/rfcs/0020-studio-connections.md).
+SQLite/PostgreSQL 로컬 연결 등록·수정·삭제·접속 테스트와 작업공간 전환을 지원합니다. 비밀번호는 접속 시 입력하고 저장하지 않습니다. 원격/운영 연결과 OS 비밀번호 저장소는 미지원이며, 일반 Studio는 읽기 전용입니다. [실행 가이드](docs/STUDIO_CONNECTIONS.ko.md) · [RFC-0020](docs/rfcs/0020-studio-connections.md).
+
+[RFC-0030](docs/rfcs/0030-studio-profile-audit.md)의 선택 항목 **Audit DB**에
+초기화한 별도 감사 파일을 지정할 수 있습니다.
+`python -m dbnavi init-audit --audit-db studio-audit.sqlite`로 새 파일을 준비하고 프로필에 저장하면 History와
+로컬 감사 통계가 기존 메타데이터 전용 계약을 사용합니다. 범위는 해당 감사 파일
+전체이며 현재 프로필·원천 전용으로 필터링하지 않습니다. 항목을 생략한 기존
+프로필은 그대로 동작합니다. 지정한 파일을 사용할 수 없으면 연결을 중단하고,
+연결 검사 자체는 감사 이벤트를 생성하지 않습니다.
 
 ### v0.5.0-alpha.3: Database Explorer 및 ERD
 테이블/스키마 검색 후 1~12개 보이는 테이블의 선언 FK 관계도를 구성합니다. PK 순서, 복합 FK, 자기 참조 및 암시적 참조 컬럼을 표시하고 관계 선택 및 테이블 상세 탐색을 지원합니다. 실제 행 조회나 관계 추론, 쓰기는 하지 않습니다. [실행 가이드](docs/STUDIO_ERD.ko.md) · [RFC-0021](docs/rfcs/0021-studio-erd.md).
 
 ### v0.5.0-alpha.4: SQL Editor 및 결과 Grid
-최대 5개 메모리 편집 탭, 키워드 강조/대문자화, 보이는 메타데이터의 명시적 자동완성, 입력 제한 검사 및 반환 결과 정렬/검색을 제공합니다. 기존 읽기 전용 정책을 유지합니다. SQL 완전 구문 분석, 이력 저장, 내보내기, AI/쓰기는 후속입니다. [실행 가이드](docs/STUDIO_SQL.ko.md) · [RFC-0022](docs/rfcs/0022-studio-sql-editor.md).
+최대 5개 메모리 편집 탭, 키워드 강조/대문자화, 보이는 메타데이터의 명시적 자동완성, 입력 제한 검사 및 반환 결과 정렬/검색을 제공합니다. 기존 읽기 전용 정책을 유지합니다. SQL 완전 구문 분석·파일 저장·결과 내보내기는 제공하지 않습니다. History는 SQL 원문을 저장하지 않으며, AI 조회는 별도 탭, 합성 변경은 별도 창을 사용합니다. [실행 가이드](docs/STUDIO_SQL.ko.md) · [RFC-0022](docs/rfcs/0022-studio-sql-editor.md).
 
 ### v0.5.0-alpha.5: Studio AI Query Assistant
-읽기 전용 연결의 AI query 탭에서 로컬 모델 및 1~4개 테이블을 선택하고 질문/메타데이터 전송에 동의한 후 제안을 검토합니다. 별도 실행 확인을 받은 단일 테이블 SELECT/COUNT만 수행하며 QUERY_FAILED의 명시적 1회 수정 제안을 지원합니다. 자동 실행, 결과 재전송, AI 설정 영구 저장은 하지 않습니다. [실행 가이드](docs/STUDIO_AI.ko.md) · [RFC-0023](docs/rfcs/0023-studio-ai-query.md). 실제 모델 평가는 #24에서 보류합니다.
+읽기 전용 연결의 AI query 탭에서 로컬 모델 및 1~4개 테이블을 선택하고 질문/메타데이터 전송에 동의한 후 제안을 검토합니다. 별도 실행 확인을 받은 단일 테이블 SELECT/COUNT만 수행하며 QUERY_FAILED의 명시적 1회 수정 제안을 지원합니다. 자동 실행, 결과 재전송, AI 설정 영구 저장은 하지 않습니다. [실행 가이드](docs/STUDIO_AI.ko.md) · [RFC-0023](docs/rfcs/0023-studio-ai-query.md). 확인한 실제 모델 읽기 근거는 [Studio 개발 현황](docs/STUDIO_STATUS.ko.md)에 정리하며, 더 넓은 평가는 #24에서 관리합니다.
+
+**Model timeout (s)**와 **Reasoning effort**의 기본값은 20초와 **Server default**입니다.
+검증에 사용한 명시적 설정은 180초와 `none`이며, **DB timeout (ms)**와 구분합니다.
+모델 설정을 바꾸면 제안과 동의를 초기화하고 수정 제안에는 검토한 설정을 유지합니다.
+[RFC-0028](docs/rfcs/0028-query-model-controls.md)을 참고하십시오.
+
+[RFC-0029](docs/rfcs/0029-studio-ai-readiness.md)에 따라 Generate 주변에 입력
+준비 상태를 안내합니다. AI 목록에서 테이블을 실제로 선택해야 하며 Source explorer
+선택과는 별개입니다. 누락·잘못된 입력이 있으면 작업 시작 전에 안내하고 버튼을
+비활성화합니다. 메타데이터 전송 동의와 정확한 실행 검토는 계속 필요합니다.
 
 ### v0.5.0-alpha.6: 합성 데이터 변경 운영자 GUI
 별도 studio-change 창에서 수동/동의 기반 AI 변경 후보, 원본 계획 파일 등록, 실제 이전 값 검증, 로컬 승인/거절, 명시적인 쓰기 옵션과 최종 APPLY, 커밋 증적 확인을 제공합니다. 기존 Studio는 읽기 전용입니다. 합성 DB amount 단일 행 UPDATE에 한정합니다. [실행 가이드](docs/STUDIO_CHANGE.ko.md) · [RFC-0024](docs/rfcs/0024-studio-governed-change.md).

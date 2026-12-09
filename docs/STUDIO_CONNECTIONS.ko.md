@@ -13,6 +13,16 @@ python -m dbnavi init-studio-profiles --profile-db studio-profiles.sqlite
 기존 파일은 덮어쓰지 않습니다. 이미 생성되어 있다면 초기화 대신 기존
 파일을 사용하십시오. 프로파일 파일은 원천 DB와 별도로 보관합니다.
 
+조회 이력과 로컬 통계도 사용할 경우, 별도 감사 파일을 한 번 초기화합니다.
+감사 기능을 사용하지 않으면 이 명령은 필요하지 않습니다.
+
+```powershell
+python -m dbnavi init-audit --audit-db studio-audit.sqlite
+```
+
+이 명령도 기존 파일을 덮어쓰지 않습니다. 프로파일 저장이나 연결 시에는
+감사 파일을 자동으로 생성·초기화하지 않습니다.
+
 ## 2. 연결 관리자 실행
 
 ```powershell
@@ -27,11 +37,13 @@ New 버튼으로 새 설정을 입력한 후 Save profile을 누릅니다.
 | Engine | sqlite |
 | Allowed tables | customers,orders |
 | SQLite file | Browse 버튼으로 demo.sqlite 선택 |
+| Audit DB (optional) | 선택 사항. Browse로 초기화한 studio-audit.sqlite 선택 |
 
-Test connection은 실제 읽기 인터페이스와 허용된 테이블 목록을 확인합니다.
+Test connection은 읽기 인터페이스와 허용된 테이블의 메타데이터를 확인하며,
+원천 데이터 행을 조회하지 않습니다.
 Open workspace로 조회 창을 열고 SQL을 실행할 수 있습니다.
 Disconnect / Profiles를 누르면 기존 조회 창을 닫고 연결 관리자로 돌아갑니다.
-새 연결에는 이전 SQL, 바인딩 값, 결과 Grid가 남지 않습니다.
+새 연결에는 이전 SQL, 바인딩 값, 결과 Grid, 로드한 이력이 남지 않습니다.
 수정은 저장 후 적용되며 Delete는 프로파일만 삭제합니다.
 
 ## 3. PostgreSQL 연결
@@ -49,6 +61,7 @@ Java 21, DBNavi wire JAR, pgjdbc JAR가 필요합니다.
 | Schema | dbnavi_demo |
 | DBNavi wire JAR | Browse로 java-core/build/dbnavi-wire.jar 선택 |
 | PostgreSQL driver JAR | 설치한 PostgreSQL JDBC 드라이버 선택 |
+| Audit DB (optional) | 선택 사항. Browse로 초기화한 로컬 감사 파일 선택 |
 
 각 Test connection / Open workspace에서 읽기 계정의 비밀번호를 별도로
 입력합니다. 비밀번호는 저장되지 않으며 해당 조회 세션 메모리에만 유지합니다.
@@ -57,8 +70,62 @@ Java 21, DBNavi wire JAR, pgjdbc JAR가 필요합니다.
 프로파일 파일을 Git에 커밋하지 마십시오.
 
 직접 실행하는 기존 studio --db / --engine jdbc 방식은 그대로 유지합니다.
-관리형 --profile-db 모드에서는 직접 연결 옵션과 감사/메타데이터/글로서리
-옵션을 혼합하지 않습니다. 이 기능은 다음 단계에서 확장합니다.
+관리형 `--profile-db` 모드에서 감사 파일은 저장 프로파일로 지정합니다.
+`--profile-db`와 직접 연결 옵션인 `--audit-db`를 함께 전달하면 계속
+거부됩니다. 메타데이터·글로서리의 관리형 프로파일 설정은 별도 범위입니다.
+
+## 4. 선택형 감사 파일 설정
+
+이 절은 [RFC-0030](rfcs/0030-studio-profile-audit.md)의 로컬 증분입니다.
+구현과 환경별 검증 상태는 [Studio 개발 현황](STUDIO_STATUS.ko.md)을 참고하십시오.
+
+1. 위 `init-audit` 명령으로 별도 감사 파일을 준비합니다. 이미 초기화한
+   파일이 있으면 그대로 사용합니다.
+2. 새 프로파일을 만들거나 기존 프로파일을 불러옵니다. SQLite와 JDBC 모두
+   **Audit DB (optional)**의 Browse로 기존 감사 파일을 선택할 수 있습니다.
+   저장하는 경로는 절대 경로여야 합니다.
+3. **Save profile**을 누릅니다. 변경한 설정은 저장한 뒤 Test connection이나
+   Open workspace에 적용합니다. 연결 검사 중이거나 작업공간이 열려 있으면
+   설정 편집과 Browse를 사용할 수 없습니다.
+4. **Test connection**으로 확인한 뒤 **Open workspace**를 누릅니다. 두 작업은
+   원천 메타데이터를 조회하기 전에 감사 파일의 형식과 사용 가능 여부를 확인합니다.
+   파일이 없거나 올바른 감사 파일이 아니면 연결을 중단하며, 감사 없는 세션으로
+   대신 연결하지 않습니다. 연결 검사 자체는 감사 이벤트를 남기지 않습니다.
+5. 작업공간에서 조회한 뒤 **History**를 새로고침하거나 Performance의
+   **Local audit statistics**를 확인합니다. 자세한 범위는
+   [이력 가이드](STUDIO_HISTORY.ko.md)와 [성능 가이드](STUDIO_PERFORMANCE.ko.md)에 있습니다.
+
+감사 파일은 프로파일 저장소 및 SQLite 원천 DB와 다른 파일이어야 합니다.
+JDBC에서는 DBNavi wire JAR 및 드라이버 JAR와도 분리합니다. 같은 경로뿐 아니라
+탐지되는 동일 파일 별칭·하드링크도 Save와 Test/Open에서 거부합니다.
+Save는 경로와 설정을 저장하며 감사 파일을 초기화·마이그레이션하거나 시험 쓰기를
+하지 않습니다. 연결 검사 성공만으로 이후 감사 이벤트 쓰기까지 보장하지는 않습니다.
+
+이력과 통계는 **선택한 감사 파일 전체 범위**입니다. 여러 프로파일이나 CLI 호출이
+같은 파일을 쓰면 다른 세션의 기록도 표시될 수 있으며, 현재 프로파일 전용 이력이
+아닙니다. 프로파일별 분리를 원하면 각각 별도 감사 파일을 초기화해 선택합니다.
+
+입력란을 비우고 Save하면 `audit_db` 키를 생략하며 기존의 감사 없는 모드로
+돌아갑니다. 프로파일 삭제나 감사 설정 제거는 감사 파일과 기존 이벤트를 삭제하지
+않습니다. 프로파일에는 감사 파일의 경로만 저장하며 감사 내용, SQL, 결과 행이나
+비밀번호를 저장하지 않습니다.
+
+기존 프로파일은 변경 없이 읽습니다. 새 `audit_db` 필드에는 빈 값이나 `null` 대신
+유효한 절대 경로를 저장하고, 사용하지 않으면 필드 자체를 생략합니다. 이 필드를
+모르는 구버전의 엄격한 리더는 해당 프로파일을 거부하며 감사 설정을 조용히 무시하지
+않습니다.
 
 ## 선택형 실행 계획 (alpha.7)
-`python -m dbnavi studio --profile-db studio-profiles.sqlite --enable-query-explain`로 관리형 세션에 구조화 Explain을 활성화할 수 있습니다. 저장 프로파일은 변경하지 않습니다. [실행 계획 가이드](STUDIO_PERFORMANCE.ko.md)를 참고하십시오.
+
+`python -m dbnavi studio --profile-db studio-profiles.sqlite --enable-query-explain`로
+관리형 세션에 구조화 Explain을 활성화할 수 있습니다. 감사 파일 선택과 별개의
+세션 옵션이며 저장 프로파일은 변경하지 않습니다. 감사 파일을 선택하는 것만으로
+Explain이 활성화되지는 않습니다. [실행 계획 가이드](STUDIO_PERFORMANCE.ko.md)를 참고하십시오.
+
+## 통합 검증
+
+`python -m scripts.verify_studio_connections`는 임시 SQLite 원천과 감사 파일로
+관리형 연결을 확인합니다. 준비된 폐기용 PostgreSQL 환경에서는 `--postgres`를
+추가해 실제 JDBC의 감사 연결·History·통계·비감사 전환과 잘못된 감사 파일의
+사전 거절까지 확인합니다. 필요한 환경, 완료 조건 및 CI 근거 구분은
+[Studio 통합 검증](STUDIO_VALIDATION.ko.md)에 정리했습니다.

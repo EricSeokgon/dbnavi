@@ -191,5 +191,5 @@ class StudioHistory:
     def history(self,limit=MAX_HISTORY):
         limit=bounded_int(limit,'limit',1,MAX_HISTORY)
         if not self.enabled:
-            raise NaviError('METHOD_UNSUPPORTED','Configure a separate audit store in direct Studio mode')
+            raise NaviError('METHOD_UNSUPPORTED','Configure a separate local audit file in the saved profile or direct Studio')
         return validate_query_history(self.client.service.store.history(limit),limit)

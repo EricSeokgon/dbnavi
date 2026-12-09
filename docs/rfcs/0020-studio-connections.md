@@ -66,8 +66,10 @@ Disconnect closes that window, drops the client reference and restores the
 manager. The next connection starts with an empty editor, binds and result
 grid; only one workspace is open at a time. No cross-source query or session
 pool, hard cancellation, export, AI, write or approval controls.
-Managed mode does not configure the optional audit/context/glossary wrappers
-yet; the direct Studio launch still supports its existing flags.
+[RFC-0030](0030-studio-profile-audit.md) subsequently adds an optional initialized
+local audit file to each managed profile, reusing the existing audit wrapper.
+Context/glossary configuration remains outside managed mode; the direct Studio
+launch still supports its existing flags.
 All sources must be trusted and disposable for this alpha.
 
 ## Verification

@@ -1,4 +1,4 @@
-"""Bounded local chat transport with optional evaluation controls and metrics.
+"""Bounded local chat transport with optional runtime controls and metrics.
 
 ``complete`` keeps returning the decoded plan. ``last_call_metrics`` contains
 only bounded transport metadata for the most recent attempt, including failures;
@@ -16,6 +16,8 @@ from .wire import decode, encode, ERROR_CODES
 MAX_PROMPT_BYTES=65536
 MAX_RESPONSE_BYTES=131072
 DEFAULT_ENDPOINT='http://127.0.0.1:11434/v1/chat/completions'
+DEFAULT_TIMEOUT_SECONDS=20
+MAX_TIMEOUT_SECONDS=600
 REASONING_EFFORTS=frozenset(('off','none','low','medium','high','xhigh'))
 FINISH_REASONS=frozenset(('stop','length','tool_calls','function_call','content_filter'))
 MODEL_NAME=re.compile(r'[A-Za-z0-9_.:/-]{1,128}')
@@ -30,6 +32,14 @@ def _token_count(value):
     return value if type(value) is int and 0<=value<2**63 else None
 
 
+def validate_model_controls(timeout, reasoning_effort):
+    """Validate host-selected controls without creating a connection or reading metadata."""
+    if (type(timeout) is not int or not 1<=timeout<=MAX_TIMEOUT_SECONDS
+            or (reasoning_effort is not None and
+                (not isinstance(reasoning_effort,str) or reasoning_effort not in REASONING_EFFORTS))):
+        raise NaviError('INVALID_ARGUMENT','Invalid local model configuration')
+
+
 class LocalChatModel:
     """Only a literal loopback HTTP endpoint chosen by the local operator.
 
@@ -38,11 +48,11 @@ class LocalChatModel:
 
     Existing defaults remain timeout=20 seconds and max_tokens=1024. Longer
     timeouts (up to 600 seconds) and token budgets (128..8192) are explicit
-    operator choices for local evaluation. An omitted reasoning_effort is not
+    operator choices. An omitted reasoning_effort is not
     sent; a supplied value still requires support from the chosen local server.
     Instances are serial-use: last_call_metrics is replaced before each call.
     """
-    def __init__(self, endpoint, model, timeout=20, *, max_tokens=1024, reasoning_effort=None):
+    def __init__(self, endpoint, model, timeout=DEFAULT_TIMEOUT_SECONDS, *, max_tokens=1024, reasoning_effort=None):
         try:
             url=urlsplit(endpoint)
             if (url.scheme!='http' or not re.fullmatch(r'(127\.0\.0\.1|\[::1\]):[0-9]{1,5}',url.netloc)
@@ -51,11 +61,9 @@ class LocalChatModel:
                 raise ValueError()
         except (ValueError,TypeError,AttributeError):
             raise NaviError('INVALID_ARGUMENT','Use an explicit literal loopback chat completions endpoint') from None
+        validate_model_controls(timeout,reasoning_effort)
         if (not isinstance(model,str) or not MODEL_NAME.fullmatch(model)
-                or type(timeout) is not int or not 1<=timeout<=600
-                or type(max_tokens) is not int or not 128<=max_tokens<=8192
-                or (reasoning_effort is not None and
-                    (not isinstance(reasoning_effort,str) or reasoning_effort not in REASONING_EFFORTS))):
+                or type(max_tokens) is not int or not 128<=max_tokens<=8192):
             raise NaviError('INVALID_ARGUMENT','Invalid local model configuration')
         self.host=url.hostname
         self.port=url.port

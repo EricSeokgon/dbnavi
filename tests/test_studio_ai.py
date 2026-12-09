@@ -2,6 +2,7 @@
 from pathlib import Path
 import json
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
@@ -11,6 +12,7 @@ from dbnavi.core import NaviError,Service,SQLiteAdapter
 from dbnavi.llm import DEFAULT_ENDPOINT
 from dbnavi.studio_client import StudioClient
 from dbnavi.studio_ai import StudioAssistant
+from dbnavi.studio_ai_panel import AIQueryPanel, SERVER_DEFAULT_EFFORT
 
 QUESTION='고객 1의 주문 ID와 금액을 조회해줘'
 PLAN={'kind':'select','table':'orders','columns':['id','amount'],
@@ -49,11 +51,40 @@ class StudioAITests(unittest.TestCase):
             return self.core.call(request)
         self.backend.call.side_effect=call
 
+    def panel_without_widgets(self):
+        """Real Tcl variables exercise input guards without claiming a Tk display test."""
+        try:
+            import tkinter as tk
+        except ImportError:
+            self.skipTest('Tkinter is unavailable')
+        try:
+            interpreter=tk.Tcl()
+        except tk.TclError:
+            self.skipTest('A Tcl interpreter is unavailable')
+        panel=AIQueryPanel.__new__(AIQueryPanel)
+        panel.app=SimpleNamespace(root=interpreter,busy=False,closed=False,client=self.client)
+        panel.resetting=False
+        panel.assistant=self.assistant
+        panel.names=('orders',)
+        panel.question=Mock();panel.question.get.return_value=QUESTION
+        panel.tables=Mock();panel.tables.curselection.return_value=(0,)
+        for name,value in (('endpoint',DEFAULT_ENDPOINT),('model','fake-model'),('rows','100'),
+                           ('timeout','1500'),('llm_timeout','20'),('reasoning_effort',SERVER_DEFAULT_EFFORT)):
+            setattr(panel,name,tk.StringVar(master=interpreter,value=value))
+        panel.consent=tk.BooleanVar(master=interpreter,value=True)
+        panel.status=tk.StringVar(master=interpreter,value='')
+        panel.readiness=tk.StringVar(master=interpreter,value='')
+        panel._review=Mock();panel._clear_grid=Mock();panel.controls=Mock()
+        for variable in (panel.llm_timeout,panel.reasoning_effort):
+            variable.trace_add('write',panel._changed)
+        return panel
+
     def test_metadata_only_scope_then_exact_reviewed_execution(self):
         before=self.path.read_bytes()
         with patch.object(self.adapter,'query',side_effect=AssertionError('planning must not read rows')):
             self.assertEqual(self.generate(),'proposed')
         self.assertEqual(self.path.read_bytes(),before)
+        self.factory.assert_called_once_with(DEFAULT_ENDPOINT,'fake-model',timeout=20,reasoning_effort=None)
         payload=self.model.complete.call_args.args[1]
         self.assertEqual([t['table'] for t in payload['context']['tables']],['orders'])
         self.assertFalse(payload['context']['relational_read'])
@@ -62,6 +93,8 @@ class StudioAITests(unittest.TestCase):
         self.assertEqual([c.args[0]['method'] for c in self.backend.call.call_args_list],
                          ['capabilities.get','schema.list','schema.describe'])
         shown=self.assistant.review_text
+        self.assertEqual(json.loads(shown)['llm_timeout_seconds'],20)
+        self.assertIsNone(json.loads(shown)['reasoning_effort'])
         proposal=json.loads(shown)['proposal']
         self.assertEqual(proposal['request']['params']['parameters'],[1])
         self.assertTrue(self.assistant.can_run)
@@ -72,6 +105,102 @@ class StudioAITests(unittest.TestCase):
         self.assertFalse(self.assistant.can_run)
         with self.assertRaises(NaviError):self.execute()
         self.assertEqual(self.path.read_bytes(),before)
+
+    def test_explicit_model_controls_preserve_positional_db_limits_and_exact_review(self):
+        self.assertEqual(self.assistant.generate(QUESTION,('orders',),DEFAULT_ENDPOINT,'fake-model',7,2300,
+            consent=True,llm_timeout_seconds=180,reasoning_effort='none'),'proposed')
+        self.factory.assert_called_once_with(DEFAULT_ENDPOINT,'fake-model',timeout=180,reasoning_effort='none')
+        settings=self.assistant.settings
+        self.assertEqual((settings.llm_timeout_seconds,settings.reasoning_effort),(180,'none'))
+        shown=json.loads(self.assistant.review_text)
+        self.assertEqual((shown['llm_timeout_seconds'],shown['reasoning_effort']),(180,'none'))
+        params=shown['proposal']['request']['params']
+        self.assertEqual(set(params),{'sql','parameters','max_rows','timeout_ms'})
+        self.assertEqual((params['max_rows'],params['timeout_ms']),(7,2300))
+        self.execute()
+        self.assertEqual(self.backend.call.call_args.args[0],shown['proposal']['request'])
+
+    def test_invalid_model_controls_rejected_before_injected_factory_or_source(self):
+        cases=({'llm_timeout_seconds':0},{'llm_timeout_seconds':601},{'llm_timeout_seconds':True},
+               {'llm_timeout_seconds':20.0},{'llm_timeout_seconds':'180'},
+               {'reasoning_effort':'unsupported'},{'reasoning_effort':''},{'reasoning_effort':False})
+        for kwargs in cases:
+            with self.subTest(kwargs=kwargs),self.assertRaises(NaviError) as caught:
+                self.generate(**kwargs)
+            self.assertEqual(caught.exception.code,'INVALID_ARGUMENT')
+            self.assertIsNone(self.assistant.settings)
+        self.backend.call.assert_not_called()
+        self.factory.assert_not_called()
+        self.assertFalse(self.assistant.can_run)
+
+    def test_headless_panel_default_none_and_changed_control_execution_guard(self):
+        for name,value in (('llm_timeout','180'),('reasoning_effort','none')):
+            with self.subTest(control=name):
+                panel=self.panel_without_widgets()
+                self.assertEqual(panel._inputs()[-2:],(20,None))
+                self.generate()
+                self.assertTrue(panel._same_inputs())
+                self.backend.reset_mock();self.factory.reset_mock()
+                # Widgets are disabled while busy, but a programmatic edit can still occur.
+                panel.app.busy=True
+                getattr(panel,name).set(value)
+                self.assertTrue(self.assistant.can_run)
+                panel.app.busy=False
+                self.assertFalse(panel._same_inputs())
+                if name=='reasoning_effort':
+                    self.assertEqual(panel._inputs()[-1],'none')
+                # Even if a widget edit notification was missed, execution rechecks both controls.
+                panel.execute()
+                self.assertFalse(self.assistant.can_run)
+                self.assertFalse(panel.consent.get())
+                self.assertIsNone(self.assistant.settings)
+                self.backend.call.assert_not_called()
+                self.factory.assert_not_called()
+
+    def test_headless_panel_control_edit_clears_proposal_and_consent(self):
+        for name,value in (('llm_timeout','180'),('reasoning_effort','none')):
+            with self.subTest(control=name):
+                panel=self.panel_without_widgets()
+                self.generate()
+                self.backend.reset_mock();self.factory.reset_mock()
+                getattr(panel,name).set(value)
+                self.assertEqual(self.assistant.state,'empty')
+                self.assertFalse(panel.consent.get())
+                panel._review.assert_called_once_with('')
+                self.backend.call.assert_not_called()
+                self.factory.assert_not_called()
+
+    def test_headless_panel_generation_passes_model_controls_as_keywords(self):
+        for label,effort in ((SERVER_DEFAULT_EFFORT,None),('none','none')):
+            with self.subTest(effort=label):
+                panel=self.panel_without_widgets()
+                panel.llm_timeout.set('180')
+                panel.reasoning_effort.set(label)
+                panel.consent.set(True)
+                panel._submit=Mock(side_effect=lambda _message,work,_done:work())
+                self.factory.reset_mock()
+                panel.generate()
+                self.factory.assert_called_once_with(DEFAULT_ENDPOINT,'fake-model',timeout=180,
+                                                     reasoning_effort=effort)
+                self.assertFalse(panel.consent.get())
+                self.assertTrue(self.assistant.can_run)
+                self.assertEqual(self.assistant.settings.timeout_ms,1500)
+
+    def test_headless_panel_busy_restores_reasoning_selector_to_readonly(self):
+        panel=self.panel_without_widgets()
+        panel.app.client=self.client
+        panel.llm_timeout_entry=Mock()
+        panel.entries=[panel.llm_timeout_entry]
+        for name in ('reasoning_effort_box','consent_box','generate_button','repair_button','run_button','clear_button'):
+            setattr(panel,name,Mock())
+        panel.app.busy=True
+        AIQueryPanel.controls(panel)
+        panel.llm_timeout_entry.configure.assert_called_with(state='disabled')
+        panel.reasoning_effort_box.configure.assert_called_with(state='disabled')
+        panel.app.busy=False
+        AIQueryPanel.controls(panel)
+        panel.llm_timeout_entry.configure.assert_called_with(state='normal')
+        panel.reasoning_effort_box.configure.assert_called_with(state='readonly')
 
     def test_consent_and_scope_rejected_before_model_or_source(self):
         for kwargs in ({'consent':False},{'tables':()},{'tables':['private_notes']},
@@ -129,7 +258,7 @@ class StudioAITests(unittest.TestCase):
         self.assertFalse(self.assistant.can_run)
 
     def test_query_failure_one_explicit_distinct_replan_and_second_review(self):
-        self.generate()
+        self.generate(llm_timeout_seconds=180,reasoning_effort='none')
         self.fail_read('QUERY_FAILED')
         with self.assertRaises(NaviError):self.execute()
         self.assertTrue(self.assistant.can_repair)
@@ -138,6 +267,13 @@ class StudioAITests(unittest.TestCase):
         self.assertEqual(self.model.complete.call_count,1)
         self.model.complete.return_value=REVISED
         self.assertEqual(self.assistant.replan(consent=True),'proposed')
+        self.assertEqual(len(self.factory.call_args_list),2)
+        for call in self.factory.call_args_list:
+            self.assertEqual(call.args,(DEFAULT_ENDPOINT,'fake-model'))
+            self.assertEqual(call.kwargs,{'timeout':180,'reasoning_effort':'none'})
+        shown=json.loads(self.assistant.review_text)
+        self.assertEqual((shown['llm_timeout_seconds'],shown['reasoning_effort']),(180,'none'))
+        self.assertEqual(shown['proposal']['request']['params']['timeout_ms'],1500)
         payload=self.model.complete.call_args.args[1]
         self.assertEqual(payload['diagnostic']['previous_error_code'],'QUERY_FAILED')
         self.assertNotIn('private backend diagnostic',json.dumps(payload))

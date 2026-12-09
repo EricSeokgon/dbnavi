@@ -30,5 +30,11 @@ python -m dbnavi apply-status @common --draft pg-draft.json
 ```
 
 정상 결과: id=1 amount 12000 → 15000, id=2는 8000 그대로 유지.
-APPLYING/COMMIT_UNKNOWN은 재실행 금지. 독립 승인 인증, 일반 운영 DB 적용,
-권한의 컬럼 단위 DB 강제, 복구 및 원자적 감사는 미구현입니다.
+APPLYING/COMMIT_UNKNOWN은 재실행하지 않습니다. 현재 합성 fixture는 원천 UPDATE와
+고유 증적을 같은 트랜잭션에 기록합니다. 원본 초안으로 증적을 확인하고 일치하는
+커밋 근거가 있을 때만 로컬 상태를 조정하는
+[읽기 전용 상태 조정 절차](WRITE_RECOVERY.ko.md)가 구현되어 있습니다.
+증적 부재는 롤백 증거가 아니며 자동 재실행이나 보상 변경을 허용하지 않습니다.
+
+독립 승인 인증, 일반 운영 DB 적용, 권한의 컬럼 단위 DB 강제, 보상 변경과
+중앙 감사는 후속 범위입니다. 로컬 승인 저장소와 원천 DB의 커밋은 별개입니다.

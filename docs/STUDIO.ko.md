@@ -1,7 +1,9 @@
-# DBNavi Studio 실행 가이드 (v0.5.0-alpha.1)
+# DBNavi Studio 실행 가이드
 
-실행 가능한 Python/Tkinter 데스크톱 GUI입니다. 첫 버전은 기존 읽기 전용
-엔진을 재사용하며, 운영 DB 사용이나 데이터 변경은 지원하지 않습니다.
+실행 가능한 Python/Tkinter 데스크톱 GUI입니다. 기본 작업공간은
+v0.5.0-alpha.1에서 도입했으며, 아래에는 alpha.2~8에서 추가한 기능을
+함께 안내합니다. 일반 Studio는 기존 읽기 전용 엔진을 재사용합니다.
+별도 합성 변경 창의 범위와 검증 상태는 [개발 현황](STUDIO_STATUS.ko.md)을 참고하십시오.
 Windows에서는 Python 3.11 이상과 Tkinter가 포함된 Python 설치가 필요합니다.
 별도 GUI 프레임워크 설치는 필요하지 않습니다. Linux에서 Tkinter가 없으면
 배포판의 python3-tk 패키지 등을 별도로 설치합니다.
@@ -61,14 +63,22 @@ python -m dbnavi studio --engine jdbc --jdbc-jar java-core/build/dbnavi-wire.jar
 JDBC 경로와 환경변수는 실제 설치 경로에 맞게 지정합니다.
 SQL 지원 범위는 PostgreSQL 제한 SELECT 어댑터를 따릅니다.
 
-## 4. 현재 미지원 기능
+## 4. 제공 범위와 후속 작업
 
-저장된 연결 프로파일/비밀번호 관리자, 여러 DB 동시 연결, ERD,
-SQL 자동완성, 실제 AI 모델 연동, GUI 변경 승인·UPDATE, 내보내기,
-강제 취소, 패키징된 Windows 설치 프로그램은 후속 단계입니다.
-실제 Tk 위젯 검증은 Linux 가상 디스플레이에서 수행하도록 CI를 구성했으며
-Windows에서는 Tk 설치와 컨트롤러 검증을 수행합니다. Windows 실제 화면의
-사용성 검증은 별도로 필요합니다.
+연결 프로파일, 테이블 검색·선언 FK ERD, 메타데이터 자동완성, AI 조회,
+별도 합성 변경 창, 실행 계획 분석 및 이력 화면은 alpha.2~8에서 추가했습니다.
+각 버전별 사용 절차는 아래 가이드로 연결됩니다. 프로파일에 비밀번호를
+저장하는 기능, 여러 DB 동시 연결, 결과 내보내기, 강제 취소와 Windows 설치
+패키지는 아직 제공하지 않습니다. 일반 Studio에서 운영 데이터 변경을
+수행하는 기능도 제공하지 않습니다.
+
+기준 소스의 Linux SQLite/PostgreSQL Tk 통합 경로와 Windows 컨트롤러 CI는
+확인되어 있습니다. 사용자 Windows에서는 기본 합성 SQLite의 5개 Tk 검사와
+추가 관리형 프로필 감사·History·통계 경로를 확인했습니다. 실제 로컬 모델의
+AI 제안·검토·데모 결과 표시도 별도로 확인했으며, 전체 화면의 수동 사용성
+검증과는 구분합니다.
+기준 CI, 로컬 보완 작업 및 실제 모델 확인 범위는
+[개발 현황과 검증 근거](STUDIO_STATUS.ko.md)에 정리합니다.
 
 ## 연결 관리자 추가 (alpha.2)
 새 로컬 연결 프로파일 관리자는 [연결 관리 실행 가이드](STUDIO_CONNECTIONS.ko.md)를 참고하십시오. 위 직접 실행 방식은 유지합니다.
@@ -80,7 +90,7 @@ Windows에서는 Tk 설치와 컨트롤러 검증을 수행합니다. Windows �
 [SQL Editor 실행 가이드](STUDIO_SQL.ko.md)를 참고하십시오. 최대 5개 로컬 편집 탭, 키워드 강조/정리, 명시적 메타데이터 자동완성, 반환 결과 검색/정렬을 제공합니다.
 
 ## AI Query Assistant (alpha.5)
-[AI Query 실행 가이드](STUDIO_AI.ko.md)를 참고하십시오. 선택 메타데이터와 명시 동의 기반 제안, 검토 후 1회 실행, 오류 진단/재제안 기능을 제공합니다. 실제 모델 품질은 별도 검증 과제입니다.
+[AI Query 실행 가이드](STUDIO_AI.ko.md)를 참고하십시오. 선택 메타데이터와 명시 동의 기반 제안, 검토 후 1회 실행, 오류 진단/재제안 기능을 제공합니다. 로컬 보완에는 모델 제한 시간과 reasoning 옵션도 포함됩니다. 합성 SQLite의 실제 모델 평가 결과와 남은 품질 검증 범위는 [개발 현황](STUDIO_STATUS.ko.md)을 참고하십시오.
 
 ## Governed Write 운영자 창 (alpha.6)
 일반 Studio는 읽기 전용으로 유지됩니다. 별도 합성 환경의 [변경 운영자 창 실행 가이드](STUDIO_CHANGE.ko.md)를 참고하십시오.

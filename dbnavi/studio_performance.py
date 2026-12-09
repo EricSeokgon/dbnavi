@@ -229,7 +229,7 @@ class StudioPerformance:
 
     def statistics(self,limit=100):
         if not self.has_audit:
-            raise NaviError('METHOD_UNSUPPORTED','Configure a separate audit store in direct Studio mode')
+            raise NaviError('METHOD_UNSUPPORTED','Configure a separate local audit file in the saved profile or direct Studio')
         limit=bounded_int(limit,'limit',1,MAX_HISTORY)
         history=self.client.service.store.history(limit)
         # Window is the last N stored events across the configured file.

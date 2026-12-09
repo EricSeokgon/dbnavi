@@ -11,7 +11,8 @@ from . import display_version
 from .metadata import ContextService
 from .glossary import Glossary, GlossaryService
 from .agent import QueryAgent, review_execute
-from .llm import LocalChatModel, DEFAULT_ENDPOINT
+from .llm import (LocalChatModel, DEFAULT_ENDPOINT, DEFAULT_TIMEOUT_SECONDS,
+                  MAX_TIMEOUT_SECONDS, REASONING_EFFORTS, validate_model_controls)
 from .audit import AuditStore, AuditedService, init_audit
 from .change_plan import ChangePolicy, ChangePlanService
 from .change_agent import ChangeAgent
@@ -103,9 +104,14 @@ def main(argv=None):
             p.add_argument('--table',action='append',help='Limit metadata sent to the model (up to four)')
             p.add_argument('--llm-url',default=DEFAULT_ENDPOINT)
             p.add_argument('--model',required=True)
+            p.add_argument('--llm-timeout',type=int,default=DEFAULT_TIMEOUT_SECONDS,
+                           help=f'Model HTTP timeout in seconds (1..{MAX_TIMEOUT_SECONDS}; default: {DEFAULT_TIMEOUT_SECONDS})')
+            p.add_argument('--reasoning-effort',choices=sorted(REASONING_EFFORTS),
+                           help='Request the selected server/model reasoning option; omitted by default')
             p.add_argument('--allow-metadata-to-model',action='store_true',help='Authorize question and metadata to the chosen loopback server')
             p.add_argument('--max-rows',type=int,default=100)
-            p.add_argument('--timeout-ms',type=int,default=1500)
+            p.add_argument('--timeout-ms',type=int,default=1500,
+                           help='Database read timeout in milliseconds; independent of --llm-timeout')
             p.add_argument('--execute',action='store_true',help='Review plan and require interactive EXECUTE confirmation')
             p.add_argument('--repair-on-failure',action='store_true',help='Offer one explicit REPLAN and a second review after QUERY_FAILED; requires --execute')
     args=parser.parse_args(argv)
@@ -167,6 +173,7 @@ def main(argv=None):
                 raise NaviError('INVALID_ARGUMENT','Repair requires --execute and a separate interactive review')
             if not args.allow_metadata_to_model:
                 raise NaviError('INVALID_ARGUMENT','Use --allow-metadata-to-model to authorize this transfer')
+            validate_model_controls(args.llm_timeout,args.reasoning_effort)
             if args.execute and not sys.stdin.isatty():
                 raise NaviError('INVALID_ARGUMENT','Interactive terminal required for execution approval')
         if args.command=='propose-change' and (not args.allow_metadata_to_model or args.source_key is None):
@@ -260,7 +267,8 @@ def main(argv=None):
             print(encode(result).decode('ascii'))
             return 0 if result['state'] in ('APPROVED','REJECTED','APPROVAL_PENDING') else 1
         if args.command=='ask':
-            model=LocalChatModel(args.llm_url,args.model)
+            model=LocalChatModel(args.llm_url,args.model,timeout=args.llm_timeout,
+                                 reasoning_effort=args.reasoning_effort)
             agent=QueryAgent(service,model)
             proposal=agent.plan(args.question,args.table or (),
                 args.max_rows,args.timeout_ms,allow_metadata_to_model=args.allow_metadata_to_model)

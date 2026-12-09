@@ -5,7 +5,7 @@ import json
 
 from .agent import QueryAgent, PROFILE
 from .core import NaviError, VERSION, bounded_int, MAX_TIMEOUT_MS
-from .llm import LocalChatModel
+from .llm import LocalChatModel, DEFAULT_TIMEOUT_SECONDS, validate_model_controls
 from .studio_client import StudioClient, SAFE_IDENT, MAX_ROWS, parse_parameters, METHODS, unavailable
 from .diagnostics import classify_error
 from .wire import encode, decode, ERROR_CODES
@@ -58,6 +58,8 @@ class Settings:
     model:str
     max_rows:int
     timeout_ms:int
+    llm_timeout_seconds:int=DEFAULT_TIMEOUT_SECONDS
+    reasoning_effort:str|None=None
 
 
 class StudioAssistant:
@@ -93,7 +95,8 @@ class StudioAssistant:
 
     def _propose(self,repair=False):
         s=self.settings
-        model=self.model_factory(s.endpoint,s.model)
+        model=self.model_factory(s.endpoint,s.model,timeout=s.llm_timeout_seconds,
+                                 reasoning_effort=s.reasoning_effort)
         agent=QueryAgent(_MetadataScope(self.client,s.tables),model)
         operation=agent.replan if repair else agent.plan
         proposal=operation(s.question,s.tables,s.max_rows,s.timeout_ms,allow_metadata_to_model=True)
@@ -125,13 +128,17 @@ class StudioAssistant:
         # is explicitly untrusted. No raw model output, backend error or data rows.
         self._review=json.dumps({'question':s.question,'selected_tables':s.tables,
                                   'model':s.model,'endpoint':s.endpoint,
+                                  'llm_timeout_seconds':s.llm_timeout_seconds,
+                                  'reasoning_effort':s.reasoning_effort,
                                   'proposal':proposal},ensure_ascii=True,indent=2)
         return self.state
 
-    def generate(self,question,tables,endpoint,model,max_rows=100,timeout_ms=1500,*,consent=False):
+    def generate(self,question,tables,endpoint,model,max_rows=100,timeout_ms=1500,*,consent=False,
+                 llm_timeout_seconds=DEFAULT_TIMEOUT_SECONDS,reasoning_effort=None):
         self.clear()
         if consent is not True:
             raise NaviError('INVALID_ARGUMENT','Explicit question and metadata consent required')
+        validate_model_controls(llm_timeout_seconds,reasoning_effort)
         if (self.client.dialect is None or not isinstance(tables,(tuple,list))
                 or not 1<=len(tables)<=MAX_SELECTION or any(not isinstance(t,str) or not SAFE_IDENT.fullmatch(t) for t in tables)
                 or len(set(tables))!=len(tables) or not set(tables)<={o.name for o in self.client.objects}):
@@ -140,7 +147,8 @@ class StudioAssistant:
             raise NaviError('INVALID_ARGUMENT','Enter a question of at most 2000 characters')
         bounded_int(max_rows,'max_rows',1,MAX_ROWS)
         bounded_int(timeout_ms,'timeout_ms',1,MAX_TIMEOUT_MS)
-        self.settings=Settings(question,tuple(tables),endpoint,model,max_rows,timeout_ms)
+        self.settings=Settings(question,tuple(tables),endpoint,model,max_rows,timeout_ms,
+                               llm_timeout_seconds,reasoning_effort)
         try:
             return self._propose()
         except Exception:

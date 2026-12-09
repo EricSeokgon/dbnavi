@@ -23,6 +23,12 @@ python -m dbnavi apply-status @common --draft write-draft.json
 
 정상 예제는 id=1의 amount를 12000에서 15000으로 변경하고 id=2는 변경하지 않습니다.
 만료시간은 예제 정책에서 300초입니다. APPLYING/COMMIT_UNKNOWN 상태는 재시도하지 마십시오.
-승인 및 실행 상태는 운영자 소유 로컬 파일에 저장되며 독립 인증이나 원천 DB와
-원자적으로 연동되는 감사는 아닙니다. 합성 예제의 독립 쓰기 엔진이며 일반 SQLite,
-PostgreSQL, JSON/MCP 쓰기는 아직 지원하지 않습니다.
+승인 및 실행 상태는 운영자 소유 로컬 파일에 저장됩니다. 현재 합성 fixture는
+원천 UPDATE와 고유 증적을 같은 원천 트랜잭션에 기록하지만, 로컬 승인 저장소와
+원천의 커밋까지 하나의 트랜잭션으로 묶거나 독립 승인자를 인증하지는 않습니다.
+미확정 상태에서는 원본 초안으로 증적을 확인하는
+[읽기 전용 상태 조정 절차](WRITE_RECOVERY.ko.md)를 따릅니다. 증적이 없다는 이유로
+롤백을 확정하거나 같은 변경을 재실행하지 않습니다.
+
+PostgreSQL에도 별도의 [합성 변경 경로](POSTGRES_WRITE.ko.md)가 구현되어 있습니다.
+일반 SQLite/PostgreSQL 테이블에 대한 쓰기와 JSON/MCP 쓰기는 현재 범위에 없습니다.

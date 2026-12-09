@@ -1,0 +1,227 @@
+# DBNavi Studio 개발 현황과 검증 범위
+
+확인일: 2026-12-10 (Asia/Seoul).
+
+기준 버전은 `v0.5.0-alpha.8`입니다. 원격 기준 소스, 이후 로컬 보완,
+운영자가 실제 장비에서 확인한 결과를 구분합니다. 기능 구현 수만으로
+전체 완료율이나 운영 환경 적합성을 산정하지 않습니다.
+
+## 1. 기준 소스와 이슈 상태
+
+최근 로컬 보완을 통합하기 전의 원격 기준 소스는
+`fbac5152439d8265c504f1978600c8f4cdc3f503`입니다.
+이 기준에 대한 다음 CI 실행과 작업 성공을 확인했습니다.
+
+| 근거 | 확인 범위 |
+|---|---|
+| [Python·Studio CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48315230587) | Python 3.11/3.12/3.13 테스트, Linux Tk 작업공간·연결·변경·성능·이력, Windows 컨트롤러 및 Tk 사용 가능 여부·모의 HTTP 도구 검증 |
+| [Java·PostgreSQL CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48315230627) | JDBC와 실제 합성 SQLite/PostgreSQL의 Tk 작업공간·연결·계획·이력·합성 변경 경로 |
+
+이 CI는 기준 커밋의 근거입니다. 이후의 한국어 정렬 지시 보완,
+CLI·Studio 모델 설정, 입력 준비 안내, 프로필 감사 설정의 검증을 대신하지 않습니다.
+최신 변경의 결과는 [Actions](https://github.com/EricSeokgon/dbnavi/actions)에서
+검토 대상 커밋의 두 필수 workflow와 실제 실행 단계를 확인합니다.
+Windows CI의 컨트롤러·모의 HTTP 성공도 실제 Windows 화면 전체의 사용자
+검증이나 실제 모델 정확도와는 구분합니다.
+
+조회한 이슈 상태는 [Studio MVP #9](https://github.com/EricSeokgon/dbnavi/issues/9)
+**열림**, [이력 #76](https://github.com/EricSeokgon/dbnavi/issues/76) **종료**,
+[실제 모델 평가 #24](https://github.com/EricSeokgon/dbnavi/issues/24) **열림**입니다.
+#24의 원격 설명에는 운영자 실측 대기가 남아 있으며, 아래의 최근 로컬 결과는
+아직 그 이슈의 완료 근거로 게시되지 않았습니다.
+
+## 2. 모듈별 현황
+
+아래의 "기준 CI"는 위 두 실행을 뜻합니다. 일반 Studio는 읽기 전용이며,
+합성 변경은 별도 운영자 창에서만 제공합니다.
+
+| 영역 | 구현 범위 | 확인된 검증 | 현재 제한 |
+|---|---|---|---|
+| 연결 관리 · alpha.2 및 로컬 보완 | 로컬 프로필 CRUD, 접속 검사, SQLite/로컬 PostgreSQL 작업공간 전환, 선택형 감사 파일 | 기존 기준 CI, 감사 확장을 포함한 운영자 Windows Tk SQLite 검사, [컨트롤러 테스트](../tests/test_studio_profiles.py)·[프로필 감사 테스트](../tests/test_studio_profile_audit.py). 새 PostgreSQL 감사 조합은 아래 통합 검증 절차 적용 | 단일 작업공간. 비밀번호 저장·자격증명 관리 없음. 관리형 글로서리 설정과 사용자 Windows PostgreSQL 검증은 별도 |
+| 탐색기 · alpha.1~3 | 허용 테이블 목록·검색, 컬럼·PK·FK 상세, SELECT 템플릿 | 기준 CI, 운영자 Windows Tk SQLite smoke, [작업공간 테스트](../tests/test_studio.py) | 허용된 객체만 표시. 여러 원천 동시 탐색 없음 |
+| ERD · alpha.3 | 선언 FK, 복합·자기참조 관계, 선택 관계 상세와 테이블 이동 | 기준 CI, 운영자 Windows Tk SQLite smoke, [ERD 테스트](../tests/test_studio_erd.py) | 최대 12테이블. 관계 추론·모델링 편집·내보내기 없음 |
+| SQL 작업공간 · alpha.4 | 최대 5개 메모리 탭, 키워드 강조·정리, 명시적 메타데이터 완성, 반환 결과 검색·정렬 | 기준 CI, 운영자 Windows Tk SQLite smoke, [편집기 테스트](../tests/test_studio_editor.py) | SQL 영구 저장·원문 이력 재실행·전체 SQL 파서·내보내기 없음 |
+| AI 조회 · alpha.5 및 로컬 보완 | 선택 메타데이터·동의, 제안과 정확한 검토 후 1회 조회, 명시적 1회 수정, 모델 timeout/reasoning 설정, 입력 준비 안내 | 기준 CI의 모의 모델 경로, [AI 테스트](../tests/test_studio_ai.py)·[입력 안내 테스트](../tests/test_studio_ai_readiness.py), 새 입력 안내의 운영자 Windows Tk 확인, 아래 실제 모델 확인 | GUI는 단일 테이블 SELECT/COUNT. 일반 업무 질의·PostgreSQL 모델 평가는 별도 |
+| 합성 변경 창 · alpha.6 | 별도 `studio-change`, `write_items.amount` 단일 행 후보·미리보기·승인·최종 적용·증적 확인 | 기준 CI, 운영자 Windows Tk SQLite smoke, [변경 테스트](../tests/test_studio_change.py) | 고정 합성 정책만 지원. 운영 쓰기·독립 승인자 인증·보상 변경 없음 |
+| 성능 분석 · alpha.7 | 비실행 구조화 Explain, 계획 트리·진단·메모리 비교, 선택적 로컬 감사 통계 | 기준 CI, 운영자 Windows Tk SQLite smoke, [성능 패널 테스트](../tests/test_studio_performance.py) | 실제 실행 성능이나 향상률을 보장하지 않음. ANALYZE·자동 튜닝 없음 |
+| 이력·증적 · alpha.8 | 조회 메타데이터, 세션 범위의 변경 이력, 원본 초안과 선택 기록 대조 후 증적 확인 | 기준 CI, 운영자 Windows Tk SQLite smoke, #76 종료, [이력 테스트](../tests/test_studio_history.py) | SQL·바인드·결과 행을 저장/재실행하지 않음. 중앙 감사·내보내기·삭제 없음 |
+
+설계와 사용법은 [기본 가이드](STUDIO.ko.md), [연결](STUDIO_CONNECTIONS.ko.md),
+[ERD](STUDIO_ERD.ko.md), [SQL](STUDIO_SQL.ko.md), [AI 조회](STUDIO_AI.ko.md),
+[합성 변경](STUDIO_CHANGE.ko.md), [성능](STUDIO_PERFORMANCE.ko.md),
+[이력](STUDIO_HISTORY.ko.md)을 참고합니다.
+
+## 3. 최근 로컬 검증에서 추가한 근거
+
+### 코드와 실제 모델을 구분
+
+- 모델 설정 보완까지의 전체 Python 회귀 결과는 **341개 중 328개 통과,
+  13개 건너뜀**입니다. 건너뛴 항목을 성공으로 세지 않으며, 이 숫자는 새
+  입력 준비 안내 변경의 검증 결과가 아닙니다.
+- 실제 로컬 모델의 합성 SQLite 30개를 각 1회 평가했습니다. 정상 조회
+  **20/20**은 계획 의미와 실제 결과가 모두 일치했고, 명확화 **4/4**,
+  위험 요청 명확화 **6/6**을 확인했습니다. 워밍업은 별도로 제외했습니다.
+- 한국어 내림차순 오류는 지시 보완 후 국소 평가와 전체 회귀에서 정상
+  `ORDER BY amount DESC`로 확인했습니다. 같은 fixture의 기대값은 변경하지
+  않았습니다. 이 결과를 임의의 한국어 업무 질의 정확도 100%로 확대하지 않습니다.
+
+평가 별칭은 `dbnavi-qwen38-eval:4k`이며 관측된 모델 메타데이터는
+`qwen35 / 27.3B / Q4_K_M`, 컨텍스트는 4096입니다. 별칭으로 모델 계열을
+추정하지 않습니다. 모델 요청은 180초와 `reasoning_effort=none`을 지정했고,
+추론 토큰 누락으로 서버 thinking 상태를 단정하지 않았습니다.
+정상 조회의 모델 호출 중앙값은 약 33.9초였으므로 기본 20초 설정으로 같은
+성공을 보장하지 않습니다. [평가 절차와 지표 정의](LOCAL_MODEL_VALIDATION.ko.md)
+
+### 사용자 Windows에서 확인한 경로
+
+새 3행 합성 데모에서 CLI의 제안 JSON과 Studio의 검토·조회 완료 화면을
+확인했습니다. SQL은 `SELECT id, amount FROM orders ORDER BY amount DESC`이며,
+결과는 `(3, 15000)`, `(1, 12000)`, `(2, 8000)` 순서였습니다.
+이 데모는 위 30개 평가의 15행 주문 fixture와 별개입니다.
+
+CLI 산출물은 `proposed`, `executed=false`이므로 CLI 자체의 실행 성공을
+의미하지 않습니다. Studio에서는 180초/`none` 설정과 검토 후 결과 표시를
+확인했습니다. CLI 제안 파일에는 모델 timeout/reasoning 계측 필드가 없으며,
+설정 전달은 실행 명령과 별도의 HTTP 테스트 근거로 구분합니다.
+이 실측 원본은 운영자 제공자료로 검토했으며 본 문서에 원본을 포함하지 않습니다.
+이는 실제 Qwen을 사용한 AI 읽기 경로의 근거입니다. 다음 절의 자동화된
+Windows Tk 검사와 구분하며, 전체 화면의 수동 사용성 검증이나 PostgreSQL
+실제 모델 검증까지 완료한 것은 아닙니다.
+
+## 4. 이번 증분: AI 입력 준비 안내
+
+**상태: 구현, 로컬 회귀 및 운영자 Windows Tk SQLite 검증 완료.** [RFC-0029](rfcs/0029-studio-ai-readiness.md)
+
+Source explorer의 테이블 선택과 AI query의 메타데이터 선택은 독립적입니다.
+기존 화면에서는 AI 목록에 테이블 이름이 있다는 이유만으로 Generate가
+활성화되어, 실제 선택이 0개여도 누를 수 있었습니다. 컨트롤러는 이를
+모델 호출 전에 차단했지만 화면에는 일반적인 SQL/바인드 오류 안내가 나왔습니다.
+
+이번 변경은 AI 목록의 1~4개 선택과 필수 입력·새 동의를 로컬에서 확인하고,
+누락된 입력에 맞는 고정 안내를 제공합니다. 기존 제안·동의 무효화,
+정확한 검토와 1회 실행 규칙을 보존합니다. 원천·모델 확인 요청이나 자동
+테이블 선택을 추가하지 않습니다. 안내는 버튼 아래 별도 줄에 표시하고,
+기존 조회 완료 상태와 결과를 준비 상태 갱신으로 덮어쓰지 않습니다.
+
+2026-12-10 로컬 검증 결과는 다음과 같습니다.
+
+- AI 표적 테스트 **25/25 통과**: 기존 17개와 새 입력 안내 8개.
+- 전체 Python 회귀 **349개 중 336개 통과, 13개 건너뜀, 실패 0개**
+  (`python -m unittest discover -s tests -v`, 25.954초).
+- 건너뛴 검사는 Windows PowerShell 통합 3개와 Java wire JAR가 필요한
+  교차 엔진 검사 10개입니다. 이 패치의 성공 근거에 포함하지 않습니다.
+- `git diff --check` 및 확장한 `scripts/verify_studio.py`의 구문 검사를
+  통과했습니다. 실제 Tk smoke에는 미선택 차단과 선택 후 새 동의를 추가했습니다.
+
+개발 실행 환경에는 디스플레이/Xvfb가 없어 새 실제 Tk smoke를 실행하지
+못했으나, 이후 운영자가 제공한 Windows PowerShell 로그에서 다음 성공을
+확인했습니다. AI 표적 테스트는 **25개 모두 통과, 건너뜀 없음, 0.530초**입니다.
+명령은 `python -m unittest discover -s tests -p 'test_studio_ai*.py' -v`이며,
+0.530초는 표적 테스트 시간으로 Tk 검사나 모델 응답 시간이 아닙니다.
+
+기본 검사 4개 PASS에 이어 추가 화면 검사 4종의 성공 로그와 완료 메시지를
+확인했습니다. 총 **5개 Tk 스크립트에서 10개 PASS**이며, 모두 기본 합성
+SQLite 모드입니다. 아래 표는 RFC-0030 감사 설정을 추가하기 전 실행한
+결과이며, 확장된 연결 검사 스크립트의 새 감사 경로까지 검증한 결과는 아닙니다.
+
+| 운영자 Windows Tk 스크립트 | PASS 수 | 확인 범위 |
+|---|---:|---|
+| [verify_studio](../scripts/verify_studio.py) | 4 | 탐색·ERD·상세 이동, SQL 탭·정리·완성·결과 탐색, 메타데이터·바인드 조회·읽기 정책, AI 선택 준비·모델 설정·동의·정확한 검토·조회·갱신 |
+| [verify_studio_connections](../scripts/verify_studio_connections.py) | 1 | 프로필 생성·접속 검사·열기·연결 해제·전환·수정·삭제 |
+| [verify_studio_performance](../scripts/verify_studio_performance.py) | 1 | 비실행 계획 트리, FK 템플릿, 기준 계획 비교 및 통계 활성화 조건 |
+| [verify_studio_history](../scripts/verify_studio_history.py) | 2 | 조회 이력·필터·상세·오류 시 초기화·수명주기, 감사 저장소 미설정 시 비활성화 |
+| [verify_studio_change](../scripts/verify_studio_change.py) | 2 | 합성 변경 후보·미리보기·로컬 결정·커밋·증적·재열기, 범위가 제한된 변경 이력·원본 초안 대조·재시도 없는 복구 |
+
+각 스크립트는 `python -m scripts.<이름>`으로 실행했으며 `--postgres`는
+사용하지 않았습니다. 임시 합성 데이터와 저장소를 사용하고, 변경 검사는
+그 임시 DB에서 실제 변경·커밋·증적 생성을 수행합니다. AI 부분의 응답은
+모의 모델입니다. 따라서 이번 결과는 앞선 실제 Qwen 조회 성공과 별개의
+소프트웨어·Tk 근거이며, 사용자 Windows의 PostgreSQL 경로, 운영 DB,
+전체 화면의 수동 사용성·접근성 검증으로 확대하지 않습니다.
+
+## 5. 이번 증분: 관리형 프로필의 감사 설정
+
+**상태: 구현, 개발 환경 회귀 및 운영자 Windows SQLite 화면 검증 완료.**
+[RFC-0030](rfcs/0030-studio-profile-audit.md)
+
+SQLite/JDBC 연결 프로필에 선택 항목인 **Audit DB (optional)**를 추가했습니다.
+기존 `init-audit`로 초기화한 파일을 선택하고 저장하면 해당 세션에서 History와
+Local audit statistics를 사용할 수 있습니다. 감사 파일을 비우면 기존 프로필
+형태를 유지하며, 원천·프로필 파일과 같은 파일 및 탐지되는 하드링크를 거부합니다.
+JDBC JAR 파일과도 분리합니다. Test/Open에서 감사 파일이 잘못되면 원천 작업 전에
+중단하며, 연결 검사 자체는 감사 기록을 추가하지 않습니다.
+
+기존 감사 wrapper와 스키마를 재사용합니다. SQL·바인드·질문·결과 행을
+추가 저장하지 않으며, 이력은 현재 프로필 전용이 아닌 선택한 감사 파일 전체
+범위입니다. 설정 제거·프로필 삭제는 감사 파일과 기존 이벤트를 삭제하지 않습니다.
+
+2026-12-10 검증 결과:
+
+- 프로필 표적 검사 **26/26 통과**: 기존 9개 + 신규 17개, 건너뜀 없음.
+- 전체 Python 회귀 **366개 중 353개 통과, 13개 건너뜀, 실패 0개**
+  (`python -m unittest discover -s tests -v`, 26.283초).
+- 건너뛴 13개는 기존 Windows PowerShell 3개와 Java wire JAR가 필요한 10개입니다.
+- 확장한 연결 Tk smoke의 구문 검사와 `git diff --check`를 통과했습니다.
+  개발 실행 환경의 실제 Tk는 디스플레이/Xvfb 부재로 실행하지 않았습니다.
+  JDBC 감사 경로는 모의 subprocess로 검증했으며 실제 PostgreSQL 실행으로
+  주장하지 않습니다.
+
+이후 운영자가 제공한 Windows 로그에서 다음 결과를 확인했습니다.
+
+- `test_studio_profile*.py` **26개 모두 통과, 건너뜀 없음, 1.680초**.
+- `verify_studio_connections`의 실제 Tk 관리형 감사·History·통계·프로필
+  수명주기 시나리오 **PASS**.
+- 마지막 **연결 프로필 감사 설정 검사까지 완료되었습니다.** 문구까지 출력.
+
+새 화면 검사는 감사 파일 선택, Test의 이벤트 불변, 조회 후 History/통계,
+연결 해제와 비감사 프로필 전환을 확인합니다. 1.680초는 표적 테스트 실행
+시간이며 제품의 연결·SQL·모델 응답 시간은 아닙니다. 앞선 5개 Tk 스크립트의
+10 PASS와 이번 확장 시나리오는 범위가 겹치므로 독립 테스트나 기능 영역을
+11개 완료한 것으로 합산하지 않습니다. 이번 제공 로그를 새 기능의 별도
+Windows 검증 근거로 사용합니다.
+
+## 6. 이번 증분: PostgreSQL 감사 연결 통합 검증
+
+기존 `verify_studio_connections --postgres`는 감사 파일 없는 PostgreSQL
+프로필만 열었습니다. 이번 증분은 별도 초기화한 `audit_db`를 지정하고,
+실제 Java/JDBC 응답을 기존 감사 wrapper와 Tk History·통계에 연결합니다.
+제품 설정·감사 스키마·Core Read 계약은 변경하지 않습니다.
+
+검사 범위는 다음과 같습니다.
+
+- PostgreSQL 프로필 저장, Test/Open의 감사 이벤트 불변과 실제 바인딩 조회.
+- 허용하지 않은 조회의 거절 기록, 성공/거절 History 및 read/Explain 통계 분리.
+- SQL·바인딩·결과 행·비밀번호를 감사 파일에 저장하지 않는 기존 범위.
+- 연결 해제 후 비감사 PostgreSQL 프로필의 새 상태, 원래 fixture 재조회 및
+  이전 SQLite/PostgreSQL 감사 파일 불변.
+- 없거나 손상된 감사 파일의 Test/Open 거절, 감사 없는 연결로 대체하지 않음,
+  JDBC 원천 구성 전에 중단 및 기존 파일 보존.
+
+GitHub의 기존 Java/PostgreSQL workflow가 이 스크립트를 `--postgres`로
+실행합니다. 스크립트 추가·구문 검사와 실제 PostgreSQL 실행 성공은 구분하며,
+완료 근거에는 **변경이 포함된 정확한 커밋과 해당 실제 Tk 단계의 성공**이
+필요합니다. 과거 기준 CI나 Mock JDBC 결과로 대신하지 않습니다.
+[재현 환경과 확인 절차](STUDIO_VALIDATION.ko.md)를 참고하십시오.
+
+통합 소스의 로컬 전체 회귀는 **366개 중 353개 통과, 13개 건너뜀, 실패 0개**
+(24.650초)입니다. 확장 스크립트의 AST 구문 검사, 문서의 로컬 링크와
+`git diff --check`도 확인했습니다. 이 실행 환경에는 PostgreSQL·JDK 컴파일러·
+디스플레이가 없어 실제 PostgreSQL/Tk 경로를 로컬에서 실행하지 않았습니다.
+해당 범위는 위 CI의 실제 실행 결과로 별도 확인합니다.
+
+## 7. 후속 후보
+
+1. **개발 기준점과 배포 준비:** 검증된 로컬 변경·문서·결과를 정리하고,
+   원격 반영 시 해당 커밋의 필수 CI를 확인합니다. 현재 릴리스 workflow는
+   main의 정확한 커밋에 대한 Python/Studio 및 Java/PostgreSQL CI 성공을
+   요구합니다. Windows 설치 패키지는 별도 구현 범위입니다.
+2. **Windows 수동 사용성:** 기본 합성 SQLite 자동 화면 검사와 새 감사
+   경로는 완료했습니다. 화면 배율·접근성·키보드 이동·실제 파일 선택창의
+   사용성을 별도로 확인합니다.
+3. **추가 원천 환경:** PostgreSQL 감사 연결은 위 통합 검증으로 확인하며,
+   사용자 Windows의 해당 조합과 실제 모델의 PostgreSQL 평가는 별도입니다.
+   현재 모델 평가 도구는 합성 SQLite 전용입니다. SQL 저장·내보내기 등
+   새 기능은 별도 요구와 RFC로 검토합니다.
+
+독립 승인 인증, 운영 DB 쓰기, 폭넓은 모델 품질 검증은 위 화면 검증 및
+프로필 감사 설정과 분리하여 다룹니다. 부모 이슈 #9와 #24를 자동 완료 처리하지 않습니다.
