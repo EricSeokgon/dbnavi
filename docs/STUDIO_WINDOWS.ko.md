@@ -62,7 +62,8 @@ Explain 선택은 기존 관리형 프로필의 별도 opt-in입니다. 켜지 �
 
 먼저 loopback 주소에서 실행 중인 PostgreSQL과 조회 권한만 가진 계정, 별도 Java 21
 이상, 현재 DBNavi 소스에 맞는 wire JAR 및 신뢰하는 PostgreSQL JDBC 드라이버 JAR를
-준비합니다. Java를 포함한 외부 파일은 프로그램 번들 밖에 보관합니다.
+준비합니다. Java와 두 JAR는 프로그램 번들 밖의 영문·숫자 중심 경로에 보관하는
+것을 권장합니다. 공백은 허용하며 실제 경로를 Browse로 선택합니다.
 
 1. 연결 관리자에서 **New → Engine: jdbc**를 선택합니다.
 2. **JDBC URL (loopback)**에 `jdbc:postgresql://127.0.0.1:5432/dbnavi_test`와 같은
@@ -80,12 +81,20 @@ Java 필드를 비우면 기존처럼 PATH를 사용합니다. frozen Windows에
 연결이 실패하면 먼저 Browse로 실제 Java 실행 파일을 지정해 저장합니다.
 프로필 필드·감사 파일 분리·비밀번호 범위는 [연결 관리 가이드](STUDIO_CONNECTIONS.ko.md)에 있습니다.
 
-Java 21의 Windows 실행기는 자체 DLL을 찾을 때 시스템 코드 페이지의 영향을
-받습니다. 해당 코드 페이지로 표현할 수 없는 문자가 Java 설치 경로에 있으면
-Studio 실행 전 `java -version`에서도 `could not find java.dll`로 실패할 수 있습니다.
-이 경우 Java를 영문 경로에 설치한 뒤 그 `java.exe`를 지정합니다. Studio·프로필·
-JAR 경로의 한글 검사와 Java 설치 경로의 지원 범위는 구분합니다.
+Java 설치 경로와 두 JAR의 전체 경로는 **선택한 JDK의 Windows 네이티브 코드
+페이지로 변환했다가 되돌려도 손실 없이 표현되어야** 합니다. Java 21 실행기는
+자체 DLL 탐색과 클래스경로 인자 처리에 이 코드 페이지의 영향을 받습니다.
+표현할 수 없는 문자가 Java 설치 경로에 있으면 `java -version`부터
+`could not find java.dll`로 실패할 수 있고, JAR 경로에 있으면
+`Could not find or load main class io.dbnavi.WireMain`으로 연결에 실패할 수 있습니다.
+실제 Windows CI에서도 이 두 실패를 확인했습니다.
+
+이 경우 Java와 JAR를 영문·숫자·공백으로 된 경로에 준비하고 프로필에서 다시
+선택해 저장합니다. 사용 가능한 문자 범위는 선택한 JDK와 Windows 환경에 따릅니다.
+Studio EXE·설정·프로필·감사 파일의 한글 경로 검사는 유지하며 외부 Java/JAR 경로의
+지원 범위와 구분합니다.
 [OpenJDK 21 실행기 소스](https://github.com/openjdk/jdk21u/blob/44be5c6faa2608aa81e9bf95d7aeb669a5308e1c/src/java.base/windows/native/libjli/java_md.c),
+[Windows 명령행 인자 처리](https://github.com/openjdk/jdk21u/blob/44be5c6faa2608aa81e9bf95d7aeb669a5308e1c/src/java.base/windows/native/libjli/cmdtoargs.c),
 [Adoptium의 동일 오류 보고](https://github.com/adoptium/adoptium-support/issues/1066).
 
 ## 키보드 사용
@@ -252,6 +261,7 @@ frozen JDBC 검증으로 표시하지 않습니다. 자동 진단과 실제 Wind
 | Browse 파일 선택 실패 | 접근 가능한 기존 파일을 다시 선택합니다. 취소·오류·선택 중 폼 변경 시 현재 입력을 유지하며 자동 접속하지 않습니다. |
 | 이전 ZIP에서 JDBC 프로필의 버튼 비활성 | RFC-0033~0035 ZIP은 SQLite 범위입니다. JDBC를 포함한 커밋과 실제 frozen 검증 근거를 확인한 뒤 해당 새 ZIP을 사용합니다. |
 | JDBC 연결 실패 | loopback DB·읽기 계정·스키마·허용 테이블과 JAR 경로를 확인합니다. Java executable에 실제 Java 21 이상 `java.exe`를 지정해 저장합니다. 감사 파일을 지정했다면 유효한 별도 파일인지도 확인합니다. |
+| Java DLL 또는 `io.dbnavi.WireMain`을 찾지 못함 | Java와 두 JAR의 전체 경로를 해당 JDK의 Windows 네이티브 코드 페이지에서 표현할 수 있는지 확인합니다. 영문·숫자·공백 경로의 기존 파일을 다시 선택해 저장합니다. |
 | 프로그램 시작·동봉 런타임 문제 | EXE와 `_internal`이 같은 압축 해제 폴더에 있는지 확인하고 위 내장 진단을 실행합니다. 보고서의 status·failure 항목과 종료 코드를 함께 확인합니다. |
 
 ## Python 소스에서 사용하는 경우
@@ -304,7 +314,9 @@ RFC-0036의 CI 경로는 `scripts/verify_studio_windows_postgres.ps1`을 사용�
 사용자의 DB 초기화 명령이 아닙니다. runner의 PostgreSQL 17 실행 파일로 새 임시
 클러스터를 만들고, 기존 설치 서비스나 PGDATA는 변경하지 않습니다. Java 21을 외부
 영문·공백 경로로 복사한 뒤 전체 파일 수·크기·SHA-256과 필수 DLL을 확인합니다.
-별도 한글·공백 경로의 포터블 EXE·JAR·프로필 검사는 유지합니다.
+JAR도 별도의 영문·공백 경로에서 사용합니다. 포터블 EXE·설정·프로필·감사 파일은
+계속 별도의 한글·공백 경로로 검사합니다. 외부 Java/JAR의 한글 경로가 이 Windows
+JDK에서 검증되었다고 표시하지 않습니다.
 소스에서 wire JAR를 빌드하며 고정한 공식 pgJDBC 릴리스의
 크기·SHA-256을 확인합니다. 원천 fixture는 검사 후 종료·정리하고 외부 Java·JAR·DB는
 배포 ZIP에 넣지 않습니다.

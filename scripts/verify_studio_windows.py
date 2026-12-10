@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import ExitStack
 import ctypes
 import hashlib
 import json
@@ -253,7 +254,7 @@ def verify_bundle(bundle_directory, *, source_directory, expected_version=None, 
     before = snapshot_bundle(bundle_directory)
     if 'DBNaviStudio.exe' not in before:
         raise PortableVerificationError('DBNaviStudio.exe is missing from the bundle.')
-    with tempfile.TemporaryDirectory(prefix='DBNavi portable 검증 ') as temporary:
+    with tempfile.TemporaryDirectory(prefix='DBNavi portable 검증 ') as temporary, ExitStack() as resources:
         temporary = Path(temporary).resolve()
         if temporary.is_relative_to(source_directory):
             raise PortableVerificationError('Portable verification must run outside the checkout.')
@@ -294,8 +295,13 @@ def verify_bundle(bundle_directory, *, source_directory, expected_version=None, 
         jdbc_report = None
         external_runtime = None
         if jdbc_config is not None:
-            external = temporary / '외부 JDBC dependencies'
-            external.mkdir()
+            # Java 21's Windows launcher converts argv through the native code
+            # page. Keep external JAR arguments in ASCII, outside the deliberately
+            # Unicode app/config/profile paths exercised by the frozen process.
+            external = Path(resources.enter_context(
+                tempfile.TemporaryDirectory(prefix='DBNavi external JDBC '))).resolve()
+            if external.is_relative_to(source_directory) or not str(external).isascii():
+                raise PortableVerificationError('External JDBC verification needs an ASCII temporary path outside the checkout.')
             config = dict(jdbc_config)
             dependency_hashes = {key: file_sha256(config[key])
                                  for key in ('java_executable', 'wire_jar', 'driver_jar')}
@@ -305,7 +311,7 @@ def verify_bundle(bundle_directory, *, source_directory, expected_version=None, 
                 target = external / filename
                 shutil.copyfile(config[key], target)
                 config[key] = str(target)
-            config_path = external / 'fixture config.json'
+            config_path = temporary / 'JDBC 확인 config.json'
             with config_path.open('x', encoding='utf-8') as stream:
                 json.dump(config, stream, ensure_ascii=True)
             config_before = config_path.read_bytes()

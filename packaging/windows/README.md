@@ -25,7 +25,8 @@ Java/JAR, PostgreSQL 서버, Ollama 서버, 모델 파일은 포함하지 않으
 
 loopback 주소에서 실행 중인 PostgreSQL, 조회 권한만 가진 계정, 별도 Java 21 이상,
 현재 DBNavi 소스와 맞는 wire JAR 및 신뢰하는 PostgreSQL JDBC 드라이버 JAR가
-필요합니다. 외부 Java와 JAR는 이 프로그램 폴더 밖에 보관하십시오.
+필요합니다. 외부 Java와 두 JAR는 이 프로그램 폴더 밖의 영문·숫자 중심 경로에
+보관하는 것을 권장합니다. 공백은 허용합니다.
 
 1. 연결 관리자에서 **New**, **Engine: jdbc**를 선택합니다.
 2. 실제 **JDBC URL (loopback)**, **Reader user**, **Schema**, **Allowed tables**를 입력합니다.
@@ -41,10 +42,13 @@ Java 필드를 비우면 번들 경로를 제외한 PATH에서 외부 `java.exe`
 지정해 저장하십시오. 설정을 수정한 뒤에는 다시 Save profile을 눌러야 합니다.
 연결 검사 자체는 메타데이터만 확인하며 데이터 조회는 작업공간에서 별도로 실행합니다.
 
-Java 21의 Windows 실행기는 시스템 코드 페이지로 표현할 수 없는 설치 경로에서
-자체 `java.dll`을 찾지 못할 수 있습니다. Java 경로에 한글 등이 포함되고 별도
-`java -version`도 실패하면 영문 경로에 설치한 Java 실행 파일을 선택하십시오.
-Studio·프로필·JAR의 한글 경로 검사와 Java 설치 경로 범위는 구분합니다.
+Java와 두 JAR의 전체 경로는 선택한 JDK의 Windows 네이티브 코드 페이지로 변환했다가
+되돌려도 손실 없이 표현되어야 합니다. 표현할 수 없는 문자가 있으면 Java 자체의
+`java.dll`을 찾지 못하거나 JAR의 `io.dbnavi.WireMain`을 불러오지 못할 수 있습니다.
+이 경우 영문·숫자·공백 경로에 준비한 Java와 두 JAR를 다시 선택해 저장하십시오.
+사용 가능한 문자 범위는 선택한 JDK와 Windows 환경에 따릅니다. Studio EXE·설정·
+프로필·감사 파일의 한글 경로 검사와 외부 Java/JAR 경로의 지원 범위는 구분합니다.
+[OpenJDK 21 Windows 인자 처리](https://github.com/openjdk/jdk21u/blob/44be5c6faa2608aa81e9bf95d7aeb669a5308e1c/src/java.base/windows/native/libjli/cmdtoargs.c),
 [관련 Adoptium 보고](https://github.com/adoptium/adoptium-support/issues/1066).
 
 ## 명시적 실행과 진단
@@ -103,7 +107,9 @@ Get-Content -LiteralPath $taskReport -Raw -Encoding UTF8
 검사 목록이 있어야 합니다. 소스 Python 검사나 이전 SQLite ZIP 결과를 이 EXE의
 frozen PostgreSQL 근거로 사용하지 않습니다.
 
-해당 CI 경로는 새 임시 PostgreSQL 17 클러스터와 외부 Java 21을 사용합니다. 기존
+해당 CI 경로는 새 임시 PostgreSQL 17 클러스터와 외부 Java 21을 사용합니다.
+Java·JAR는 별도의 영문·공백 경로에서, 포터블 EXE·설정·프로필·감사 파일은 한글·공백
+경로에서 검사합니다. 외부 Java/JAR의 한글 경로를 검증한 것으로 표시하지 않습니다. 기존
 설치 서비스·PGDATA는 건드리지 않고 fixture를 종료·정리합니다. Java·JAR·DB는 ZIP에
 포함하지 않으며 최종 파일 구성·체크섬과 커밋은 해당 산출물 자체에서 확인합니다.
 

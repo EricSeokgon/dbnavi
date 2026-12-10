@@ -129,6 +129,8 @@ class ProfileManager:
                  'JDBC uses local PostgreSQL and an external Java 21+ installation. '
                  'Choose java.exe, or leave it blank to use Java on PATH. ')
               +
+              ('On Windows, ASCII paths for Java and JARs avoid Java code-page limitations. '
+               if self.supported_engines!=('sqlite',) else '') +
               'Passwords are requested for each test/open, never saved. '
               'Optional Audit DB enables History and statistics; shared files may include other sessions. '
               'Save settings before testing or opening.')

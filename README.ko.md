@@ -77,6 +77,7 @@ SQLite 포터블 근거입니다. 새 JDBC 기능의 실행 증거로 사용하�
 위에 고정한 이전 ZIP은 **SQLite 전용**입니다. RFC-0036을 포함하는 새 빌드는
 외부 Java 21 이상과 wire·PostgreSQL 드라이버 JAR를 지정해 로컬 PostgreSQL에 연결합니다.
 `Java executable (optional)`에 `java.exe`를 선택하거나 비워 두어 외부 PATH의 Java를 사용합니다.
+Windows Java의 문자 집합 제한을 피하려면 외부 Java와 JAR는 영문 경로에 두십시오. 공백은 허용합니다.
 비밀번호는 검사·열기마다 요청하며 저장하지 않습니다. Ollama 서버·모델·Java/JAR는 ZIP에 포함하지 않습니다.
 서명 없는 포터블 미리보기이며 설치 프로그램이나 자동 업데이트는 제공하지 않습니다.
 

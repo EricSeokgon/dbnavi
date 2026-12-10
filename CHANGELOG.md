@@ -21,12 +21,18 @@ Source snapshots are recorded here; published releases are listed separately on 
   read, scope denial, private local audit/history/statistics and clean close on
   both the initial bundle and final extracted ZIP. Verify reports, configuration,
   external executable/JAR hashes and unchanged parent runtime state.
+- Classify diagnostic Java startup, classpath and wire failures with fixed values,
+  preserving actual calls and excluding private output. Actual Windows runs found
+  native Java 21 code-page limitations for its installation and classpath paths.
+  Use ASCII/spaced external Java/JAR fixtures while retaining Unicode/spaced
+  application, config, profile, audit and SQL/CSV paths. Do not change OS locale
+  or claim a UTF-8 flag fixes the native launcher.
 - Run portable CI on Windows 2025 with a fresh owned PostgreSQL cluster, external
   Java 21 and digest-pinned pgJDBC 42.7.15. Stop the owned server in cleanup and
   upload only after the integrated scope passes. No Java, JAR, database, password
   or model is bundled. Exact feature-CI evidence is recorded after execution.
-- Local full regression: 595 run, 580 passed, 15 environment skips, no failures
-  (23.532 seconds). The new 40 tests are included, not added to that total.
+- Local full regression: 599 run, 584 passed, 15 environment skips, no failures
+  (22.236 seconds). The new 44 tests are included, not added to that total.
 
 ### Studio scaled layout and reachable controls (RFC-0035)
 

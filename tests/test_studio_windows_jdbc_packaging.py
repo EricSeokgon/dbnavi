@@ -60,6 +60,7 @@ class WindowsJdbcPackagingTests(unittest.TestCase):
             report_path = Path(arguments[1])
             calls.append((jdbc, report_path.exists(), timeout))
             self.assertTrue(Path(executable).is_file())
+            self.assertTrue(any(ord(character) > 127 for character in str(executable)))
             self.assertFalse(Path(cwd).is_relative_to(self.source))
             self.assertEqual(environment.get('DBNAVI_STUDIO_CHECK_PASSWORD'), self.password if jdbc else None)
             if report_path.exists():
@@ -69,6 +70,7 @@ class WindowsJdbcPackagingTests(unittest.TestCase):
             if jdbc:
                 self.assertEqual(arguments[2], '--jdbc-check-config')
                 copied_config_path = Path(arguments[3])
+                self.assertTrue(any(ord(character) > 127 for character in str(copied_config_path)))
                 copied = json.loads(copied_config_path.read_text(encoding='utf-8'))
                 self.assertNotIn(self.password, copied_config_path.read_text(encoding='utf-8'))
                 # Keep raw fixture input (which may use a Windows 8.3 temp
@@ -80,7 +82,9 @@ class WindowsJdbcPackagingTests(unittest.TestCase):
                     dependency = Path(copied[key])
                     self.assertFalse(dependency.is_relative_to(self.source))
                     self.assertNotEqual(str(dependency), self.config[key])
-                    self.assertTrue(any(ord(character) > 127 for character in str(dependency)))
+                    self.assertTrue(str(dependency).isascii())
+                    self.assertIn(' ', str(dependency))
+                    self.assertFalse(dependency.is_relative_to(Path(executable).parent.parent))
                     self.assertEqual(dependency.read_bytes(), Path(self.config[key]).read_bytes())
                 if omit_jdbc:
                     return 0

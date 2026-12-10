@@ -148,6 +148,16 @@ Save settings before **Test connection** or **Open workspace**. Each action asks
 for the reader password again; the profile stores no password. Source Studio
 retains the same profile format and existing Java-on-PATH behavior.
 
+Use ASCII paths, with spaces permitted, for the **external Java installation and
+both JARs** on Windows. Java 21's native launcher converts command-line arguments
+through the Windows ANSI codepage, so characters outside that codepage can be
+lost before classpath processing. The CI fixture uses separate ASCII dependency
+paths while retaining Korean/spaced application, configuration, profile and audit
+paths. Studio does not change Java binaries or the OS locale, and does not
+generally reject non-ASCII profile paths. This increment does not claim arbitrary
+Unicode Java/classpath support. See the
+[documented launcher boundary](docs/rfcs/0036-studio-portable-jdbc.md#windows-postgresql-fixture-and-archive-gate).
+
 The new diagnostic is an explicit operation:
 
 ```text
@@ -158,7 +168,10 @@ It requires an operator-selected disposable fixture, a bounded non-secret config
 with an explicit Java executable, and the reader password in the process variable
 `DBNAVI_STUDIO_CHECK_PASSWORD`. It writes a new report and temporary local
 profile/audit files, exercises managed Tk connection/read/history paths, and does
-not contact a model. It does not provision a source database. See
+not contact a model. It does not provision a source database. Nine fixed
+process/wire failure stages distinguish launch, classpath, response and source
+failures without writing commands, paths, raw stderr or response data into the
+report. See
 [RFC-0036](docs/rfcs/0036-studio-portable-jdbc.md) and the
 [Windows guide](docs/STUDIO_WINDOWS.ko.md) for the configuration and CI contract.
 The existing `--check-runtime REPORT.json` continues to use only its synthetic
@@ -209,11 +222,12 @@ JDBC 42.7.15 driver, and requires both SQLite and JDBC diagnostics in the copied
 EXE and final extracted ZIP. No earlier test count or artifact establishes this
 new increment's result.
 
-The current local full regression ran **595 tests: 580 passed, 15 environment
-skips, no failures**, in **23.532 seconds**. The 40 added checks cover external
-process isolation, JDBC diagnostics, packaging, the Windows fixture, profile
-compatibility and launcher dispatch. The skips include two new Windows-only
-checks; they are not counted as passes. See the
+The current local full regression ran **599 tests: 584 passed, 15 environment
+skips, no failures**, in **22.236 seconds**. The **44 added checks** cover external
+process isolation, JDBC diagnostics and their private-data-safe observer,
+packaging, the Windows fixture, profile compatibility and launcher dispatch.
+The skips include two new Windows-only checks; they are not counted as passes.
+See the
 [RFC verification record](docs/rfcs/0036-studio-portable-jdbc.md#verification-and-remaining-limits).
 
 ### Previous scaled-layout feature commit
@@ -320,7 +334,9 @@ Source Studio needs Tk and a display; the Windows preview bundles Tk. The curren
 portable source supports SQLite and external Java/JDBC on x64; exact frozen
 PostgreSQL verification is pending, and the linked RFC-0035 artifact remains
 SQLite-only. There is no installer, signing or automatic update. Java and both
-JARs are neither bundled nor downloaded by the application. OS isolation and
+JARs are neither bundled nor downloaded by the application. The Java launcher's
+Windows codepage constraints still apply; prefer ASCII paths
+for the external Java installation and both JARs. OS isolation and
 least privilege remain necessary. See [SECURITY.md](SECURITY.md)
 and [Studio status](docs/STUDIO_STATUS.ko.md). The project name and distribution
 rights must be verified before publishing; Apache-2.0 is the proposed initial

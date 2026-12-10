@@ -75,10 +75,12 @@ RFC-0036을 포함하는 소스와 Windows 포터블 연결 관리자는 모두 
 
 실제 설치 경로와 허용 테이블을 입력하고 **Save profile → Test connection →
 Open workspace** 순서로 진행합니다. **Java executable (optional)**에는 실행 파일의
-절대 경로를 지정합니다. Java 설치 폴더에는 영문·숫자 중심의 경로를 사용하고 공백은
-허용합니다. Java 21의 Windows 실행기는 시스템 코드 페이지로 표현할 수 없는 설치
-경로에서 자체 `java.dll`을 찾지 못할 수 있습니다. Studio·프로필·JAR의 한글 경로
-검사와 Java 설치 경로 범위는 다릅니다. 근거와 대응은
+절대 경로를 지정합니다. Java와 두 JAR의 전체 경로에는 영문·숫자 중심의 경로를
+권장하며 공백은 허용합니다. 이 경로들은 선택한 JDK의 Windows 네이티브 코드 페이지로
+손실 없이 표현되어야 합니다. 표현할 수 없는 문자가 있으면 Java 설치의 `java.dll`을
+찾지 못하거나 JAR의 `io.dbnavi.WireMain`을 불러오지 못할 수 있습니다. 사용 가능한
+문자 범위는 선택한 JDK와 Windows 환경에 따릅니다. Studio·설정·프로필·감사 파일의
+한글 경로 검사와 외부 Java/JAR 경로의 지원 범위는 구분합니다. 근거와 대응은
 [Windows 실행 가이드](STUDIO_WINDOWS.ko.md)에 있습니다.
 SQLite 프로필에서는 이 필드를 사용하지 않습니다.
 

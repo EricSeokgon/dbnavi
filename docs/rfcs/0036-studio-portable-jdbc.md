@@ -115,6 +115,28 @@ version/runtime fields, check names and failure categories; it excludes paths,
 SQL, binds, result rows, passwords and exception details. It remains bounded to
 16 KiB. Only a passing report with `frozen=true` establishes frozen evidence.
 
+The diagnostic observes each real subprocess call once and retains only a fixed
+failure classification. It does not retry, change the runner's return value or
+relax any of the 11 required JDBC checks. Native failures use these additional
+`failure.check` stages under the existing fixed failure-code vocabulary:
+
+| Stage | Meaning |
+|---|---|
+| `jdbc_java_start_failed` | External process creation or runtime-state preparation failed |
+| `jdbc_java_timeout` | The Java process exceeded its time budget |
+| `jdbc_java_main_class_unavailable` | The fixed DBNavi main-class-not-found marker was observed |
+| `jdbc_java_runtime_unavailable` | A fixed missing-Java-runtime marker was observed |
+| `jdbc_java_exit_failed` | Java returned another unsuccessful exit |
+| `jdbc_wire_source_unavailable` | Valid correlated wire error reported source unavailable |
+| `jdbc_wire_denied` | Valid correlated wire error reported SQL denied |
+| `jdbc_wire_failed` | Valid correlated wire response reported another allowed error code |
+| `jdbc_wire_invalid_response` | The bounded response did not satisfy the wire envelope contract |
+
+Native marker checks inspect at most the first 4 KiB of stderr in memory. The
+report never includes those bytes, a command/path, raw response or exception
+message. Unknown detail falls back to a fixed category. The normal Studio wire
+error contract remains unchanged.
+
 ## Windows PostgreSQL fixture and archive gate
 
 Run the portable job on `windows-2025` with Python 3.12 x64, Java 21 and pinned
@@ -128,16 +150,29 @@ Restore process environment variables and remove owned fixture files after stop.
 Download only the official PostgreSQL JDBC 42.7.15 fixture dependency and require
 its recorded byte size and SHA-256 before use. Build the DBNavi wire JAR from the
 same checkout. Copy the external Java runtime to a bounded ASCII path with spaces,
-comparing every source/copy file before executing it. The application, JAR and
-temporary profile paths still contain Korean characters and spaces. These files
-belong to the build fixture and must not enter the delivered archive.
+comparing every source/copy file before executing it. Keep both external JARs in
+a separate ASCII directory with spaces, outside the Korean application/config
+directory ancestry. Application, configuration and temporary profile/audit paths
+still contain Korean characters and spaces. Java and JAR files belong to the
+build fixture and must not enter the delivered archive.
 
 The first Windows fixture found that Temurin 21 could not find its own `java.dll`
-from a Korean installation path, before Studio started. Its native launcher uses
-narrow Windows path APIs. Prefer an ASCII Java installation path; spaces are
-supported. Studio does not modify Java binaries or OS locale, and does not reject
-all non-ASCII operator paths. This native-runtime limitation is distinct from
-the Korean application/JAR/profile paths covered by the JDBC verification gate.
+from a Korean installation path, before Studio started. With an ASCII Java
+installation, the actual frozen diagnostic subsequently classified the Korean
+JAR classpath failure as `jdbc_java_main_class_unavailable`. These observations
+are consistent with the Java 21 native launcher: it converts the wide Windows
+command line to `CP_ACP` before parsing `-cp`, while Java installation discovery
+also uses narrow Windows path APIs. Characters outside that codepage may be lost.
+
+Use ASCII paths, with spaces permitted, for the external Java installation and
+both JARs in the verified Windows fixture. Operators should choose paths that
+their installed JDK's Windows codepage can represent; ASCII is the portable
+recommendation. Studio does not modify Java binaries or OS locale, and does not
+reject all non-ASCII operator paths. This increment does not certify arbitrary
+Unicode Java/classpath support. A UTF-8 argument file or `-Dfile.encoding=UTF-8`
+is not claimed as a fix: argument-file parsing and native property conversion
+retain the platform encoding boundary. This limitation is distinct from the
+Korean application/configuration/profile/audit paths exercised by the gate.
 
 Extend `scripts.build_studio_windows` with explicit `--jdbc-check-config` input.
 The CI gate requires combined scope `sqlite_jdbc_external_portable`; a build
@@ -160,12 +195,13 @@ PostgreSQL execution and a matching uploaded artifact are pending. Existing
 RFC-0035 SQLite artifact links retain their own source SHA, checksum and scope;
 they do not establish RFC-0036 support.
 
-The local full regression ran **595 tests: 580 passed, 15 environment skips,
-0 failures**, in 23.532 seconds. This adds 40 checks to the prior 555-test suite:
-14 external-process, 14 JDBC diagnostic, 8 packaging, 2 Windows fixture,
-1 profile and 1 launcher check. The 15 skips include the prior 13 environment
-skips and two new Windows-only checks. This local result is separate from, and
-does not replace, the required actual Windows and Java/PostgreSQL CI evidence.
+The current local full regression ran **599 tests: 584 passed, 15 environment
+skips, 0 failures**, in 22.236 seconds. This is **44 additions** over the prior
+555-test baseline: 14 external-process, 18 JDBC diagnostic, 8 packaging,
+2 Windows fixture, 1 profile and 1 launcher check. The 15 skips include the prior
+13 environment skips and two new Windows-only checks. Local results remain
+separate from, and do not replace, the required actual Windows and
+Java/PostgreSQL CI evidence.
 
 Meaningful tests cover profile compatibility and separation, executable/path
 selection, child-only environment changes, DLL reset/restoration on success and
@@ -188,3 +224,6 @@ The app does not supply Java, PostgreSQL, model servers or models.
 - https://docs.python.org/3/library/subprocess.html#popen-constructor
 - https://github.com/actions/runner-images/blob/main/images/windows/Windows2025-Readme.md
 - https://github.com/pgjdbc/pgjdbc/releases/tag/REL42.7.15
+- https://github.com/openjdk/jdk21u/blob/44be5c6faa2608aa81e9bf95d7aeb669a5308e1c/src/java.base/share/native/launcher/main.c#L116-L129
+- https://github.com/openjdk/jdk21u/blob/44be5c6faa2608aa81e9bf95d7aeb669a5308e1c/src/java.base/windows/native/libjava/java_props_md.c#L60
+- https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html#java-command-line-argument-files
