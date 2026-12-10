@@ -242,6 +242,8 @@ preserved, while source Studio retains existing SQLite/JDBC support. The package
 has a separate disposable runtime check and actual frozen-executable CI, archive
 hashes and provenance. Model servers stay separately configured.
 
+The actual EXE and final archived ZIP passed the tested feature commit's workflows
+in [PR #84](https://github.com/EricSeokgon/dbnavi/pull/84).
 Implementation checks and Windows packaging evidence are recorded separately in
 [Studio status](docs/STUDIO_STATUS.ko.md). See the [Windows guide](docs/STUDIO_WINDOWS.ko.md)
 for startup, diagnostics and artifact scope. Native file-dialog/DPI manual checks,

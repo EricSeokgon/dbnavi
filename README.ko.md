@@ -25,9 +25,12 @@ AI 시대의 범용 데이터베이스 인터페이스를 지향하는 오픈소
 [Unreleased 변경 이력](CHANGELOG.md)에 기록하며, 코드 검증·원격 반영·릴리스
 완료는 각각 확인합니다. 배포 기준은 [버전 정책](docs/VERSIONING.md)을 따릅니다.
 
-## Windows에서 실행하기
+## Windows에서 소스 실행하기
 
 저장소를 복제하거나 ZIP을 압축 해제한 후 PowerShell에서 프로젝트 루트로 이동합니다. Python 3.11 이상이 필요합니다. CLI에는 별도 라이브러리가 필요 없습니다.
+
+Python을 별도로 설치하지 않고 SQLite Studio를 열려면 [Windows 포터블 가이드](docs/STUDIO_WINDOWS.ko.md)를
+참고하십시오. 아래 명령은 Python 소스 실행용입니다.
 
 ```powershell
 python -m dbnavi --version
@@ -232,7 +235,8 @@ SQLite이며 기존 JDBC 프로필은 표시·보존합니다. 소스 Studio의 
 유지합니다. 별도의 폐기용 실행 환경 진단, 실제 frozen EXE CI, 파일 해시와 빌드
 출처를 기록하며 모델 서버는 별도로 설정합니다.
 
-구현 검사와 Windows 패키징 실행 근거는 [개발 현황](docs/STUDIO_STATUS.ko.md)에
+실제 EXE·최종 ZIP 검증은 [PR #84](https://github.com/EricSeokgon/dbnavi/pull/84)의 기능
+커밋 CI에서 통과했습니다. 구현 검사와 Windows 패키징 실행 근거는 [개발 현황](docs/STUDIO_STATUS.ko.md)에
 분리해 기록합니다. 실행·진단·다운로드 범위는 [Windows 가이드](docs/STUDIO_WINDOWS.ko.md)를
 참고하십시오. 네이티브 파일 선택창·DPI 수동 확인, 설치 프로그램·서명, frozen
 PostgreSQL은 후속 범위입니다.

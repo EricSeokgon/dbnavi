@@ -1,6 +1,7 @@
 # Studio Windows 포터블 실행 가이드
 
-상태: RFC-0033 구현·로컬 회귀 완료. 정확한 Windows EXE 빌드·실행 CI 결과는 별도로 기록합니다.
+상태: RFC-0033 구현·로컬 회귀와 기능 커밋의 실제 Windows EXE 검증 완료.
+정확한 커밋·CI·산출물 근거는 [Studio 개발 현황](STUDIO_STATUS.ko.md)에 기록합니다.
 
 ## 실행 범위
 
@@ -30,12 +31,22 @@ SQLite 설정은 **New**로 별도 프로필을 만듭니다. Python 소스의 �
    이 파일은 연결 설정용 저장소이며 조회할 SQLite 원천 DB와 구분합니다.
 4. 처음이라면 **Create profile store**로 새 저장소 파일 이름을 정합니다.
    기존 파일을 덮어쓰지 않으며 폴더를 자동 생성하지 않습니다.
-5. 연결 관리 화면에서 SQLite 프로필 이름, 실제 원천 DB 경로, 허용 테이블을
-   입력하고 **Save profile → Test connection → Open workspace** 순서로 진행합니다.
+5. 기존 SQLite 프로필이 있다면 해당 프로필을 선택하고 **Test connection →
+   Open workspace** 순서로 진행합니다. 설정을 수정했다면 먼저 **Save profile**을 누릅니다.
+6. 새 연결은 **New**를 누르고 **Profile name**, **Engine: sqlite**, **Allowed tables**,
+   **SQLite file**을 입력합니다. `SQLite file`의 **Browse**로 조회할 기존 원천 DB를
+   선택하고, 실제로 존재하는 허용 테이블 이름을 소문자·쉼표 구분으로 지정합니다.
+   이후 **Save profile → Test connection → Open workspace** 순서로 진행합니다.
 
 시작 화면에서 파일 선택을 취소하거나 잘못된 파일을 고르면 다시 선택할 수 있습니다.
 잘못된 기존 파일을 새 저장소로 자동 초기화하지 않습니다. 마지막 선택 경로나
 비밀번호를 시작 화면에서 별도로 저장하지 않습니다.
+
+프로필 저장소는 연결 설정용 파일입니다. 새 프로필 저장소를 만들어도 원천 DB나
+테이블·데이터는 만들어지지 않습니다. **SQLite file**에는 이미 있는 조회 대상 DB를
+지정합니다. **Audit DB (optional)**은 이미 초기화한 별도 감사 파일이 있을 때만
+선택하고, 없으면 비워 둡니다. 원천 DB·프로필·감사 파일을 같은 파일로 지정하지
+않습니다. 감사 파일을 지정하지 않은 연결에서는 감사 기반 History·통계가 제공되지 않습니다.
 
 Explain 선택은 기존 관리형 프로필의 별도 opt-in입니다. 켜지 않은 경우 기존 기본
 정책을 유지하며, 켜더라도 실제 실행이나 자동 튜닝을 허용하는 것은 아닙니다.
@@ -85,6 +96,16 @@ Get-Content -LiteralPath $taskReport -Raw -Encoding UTF8
 폴더가 이미 있어야 합니다. 코드 0은 통과, 1은 진단 실패, 2는 보고서 경로나 인자의
 사전 거절입니다. `--check-runtime`은 프로필 실행·Explain 인자와 함께 사용하지 않습니다.
 
+## 파일 선택·연결이 실패할 때
+
+| 상황 | 확인할 내용 |
+|---|---|
+| Open profile store 실패 | 원천 DB가 아닌 실제 Studio 프로필 저장소를 골랐는지와 읽기 권한을 확인합니다. 잘못된 파일을 초기화하지 않고 다시 선택합니다. |
+| Create profile store 실패 | 이미 있는 파일을 재사용하지 않고 새 이름을 지정합니다. 부모 폴더가 이미 있고 쓰기 가능한지 확인합니다. |
+| Test connection 실패 | 원천 DB 경로, 실제 허용 테이블 이름, 선택형 감사 파일을 확인합니다. 수정했으면 Save profile 후 다시 검사합니다. |
+| JDBC 프로필의 버튼 비활성 | 포터블은 SQLite 범위입니다. New로 별도 SQLite 프로필을 추가하거나 기존 Python 소스 Studio로 JDBC를 사용합니다. |
+| 프로그램 시작·동봉 런타임 문제 | EXE와 `_internal`이 같은 압축 해제 폴더에 있는지 확인하고 위 내장 진단을 실행합니다. 보고서의 status·failure 항목과 종료 코드를 함께 확인합니다. |
+
 ## Python 소스에서 사용하는 경우
 
 기존 CLI 명령을 그대로 사용할 수 있습니다. 새 시작 화면은 다음으로 엽니다.
@@ -130,6 +151,8 @@ Get-Content -LiteralPath (Join-Path $taskOutput 'build-result.json') -Raw -Encod
 
 CI 호스트에는 빌드용 Python이 설치되어 있습니다. 이 검증은 Python 경로에 기대지
 않고 동봉 런타임으로 실행하는 근거이며, 모든 Windows 장비를 검사한 결과는 아닙니다.
+검증된 기능 커밋의 frozen 환경은 Windows Server 2025 x64, Python 3.12.10,
+Tcl/Tk 8.6.15, SQLite 3.49.1이며 실제 버전은 각 산출물의 manifest·진단에서 확인합니다.
 네이티브 파일 선택창·화면 배율/DPI·키보드·접근성의 사용자 장비 수동 확인과 실제
 Ollama 품질 평가는 각각 별도로 기록합니다.
 

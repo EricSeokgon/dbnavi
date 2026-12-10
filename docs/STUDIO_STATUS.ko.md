@@ -20,7 +20,8 @@ P0 통합 기준은 [PR #81](https://github.com/EricSeokgon/dbnavi/pull/81)을
 
 이 결과는 P0 통합 기준의 근거이며, 이후 RFC-0031 SQL 파일 및 RFC-0032 CSV
 기능의 검증을 대신하지 않습니다. SQL 파일 통합 기준과 새 CSV 상태는 각각
-7절과 8절에 기록합니다. 새 변경은 해당 커밋의 두 필수 workflow와 실제 실행
+7절과 8절에 기록하며, 시작 화면·Windows 포터블은 9절에 기록합니다.
+새 변경은 해당 커밋의 두 필수 workflow와 실제 실행
 단계를 다시 확인합니다. 이전 원격 기준은
 `fbac5152439d8265c504f1978600c8f4cdc3f503`이며 당시
 [Python·Studio](https://github.com/EricSeokgon/dbnavi/actions/runs/48315230587)와
@@ -53,11 +54,12 @@ Windows 설치 패키지를 생성한 결과도 아닙니다.
 | 합성 변경 창 · alpha.6 | 별도 `studio-change`, `write_items.amount` 단일 행 후보·미리보기·승인·최종 적용·증적 확인 | 기준 CI, 운영자 Windows Tk SQLite smoke, [변경 테스트](../tests/test_studio_change.py) | 고정 합성 정책만 지원. 운영 쓰기·독립 승인자 인증·보상 변경 없음 |
 | 성능 분석 · alpha.7 | 비실행 구조화 Explain, 계획 트리·진단·메모리 비교, 선택적 로컬 감사 통계 | 기준 CI, 운영자 Windows Tk SQLite smoke, [성능 패널 테스트](../tests/test_studio_performance.py) | 실제 실행 성능이나 향상률을 보장하지 않음. ANALYZE·자동 튜닝 없음 |
 | 이력·증적 · alpha.8 | 조회 메타데이터, 세션 범위의 변경 이력, 원본 초안과 선택 기록 대조 후 증적 확인 | 기준 CI, 운영자 Windows Tk SQLite smoke, #76 종료, [이력 테스트](../tests/test_studio_history.py) | SQL·바인드·결과 행을 저장/재실행하지 않음. 중앙 감사·내보내기·삭제 없음 |
+| 시작·포터블 · RFC-0033 | 명시적 프로필 선택/생성, GUI 진입점, Windows x64 SQLite 폴더형 ZIP, 내장 합성 진단·manifest | PR #84 기능 커밋의 실제 Windows EXE·최종 ZIP 재실행 및 소스 Tk CI 통과. 다운로드 ZIP 1008개 파일의 해시 검증. 상세 근거는 9절 | 설치·서명·자동 업데이트 없음. frozen JDBC, 사용자 장비 DPI·네이티브 대화상자 검증은 별도 |
 
 설계와 사용법은 [기본 가이드](STUDIO.ko.md), [연결](STUDIO_CONNECTIONS.ko.md),
 [ERD](STUDIO_ERD.ko.md), [SQL](STUDIO_SQL.ko.md), [AI 조회](STUDIO_AI.ko.md),
 [합성 변경](STUDIO_CHANGE.ko.md), [성능](STUDIO_PERFORMANCE.ko.md),
-[이력](STUDIO_HISTORY.ko.md)을 참고합니다.
+[이력](STUDIO_HISTORY.ko.md), [Windows 포터블](STUDIO_WINDOWS.ko.md)을 참고합니다.
 
 ## 3. 최근 로컬 검증에서 추가한 근거
 
@@ -372,7 +374,7 @@ Windows 전용 3개 건너뜀 및 실제 Tk SQLite/PostgreSQL CSV 경로를 확�
 
 ## 9. 이번 증분: 시작 화면과 Windows 포터블
 
-**상태: 구현 및 로컬 회귀 완료. 실제 Windows EXE·변경 커밋 CI는 별도 확인 대상입니다.**
+**상태: 구현·로컬 회귀 및 정확한 기능 커밋의 실제 Windows EXE·SQLite/PostgreSQL CI 검증 완료.**
 [RFC-0033](rfcs/0033-studio-windows-portable.md) · [Windows 가이드](STUDIO_WINDOWS.ko.md)
 
 새 시작 화면에서 기존 프로필 저장소를 열거나 새 파일을 명시적으로 만듭니다.
@@ -403,6 +405,30 @@ fixture의 CRLF 변환 및 공식 Python 배포본의 결합 라이선스 구조
 보완했습니다. 프로필·보고서 생성은 `lstat()` 사전 확인과 배타적 생성을 함께
 사용하며, Tcl/Tk 전체 고지는 설치본의 원문과 고정된 공식 참조 해시를 대조합니다.
 검사를 건너뛰거나 파일 보존·원문 검증 조건을 완화하지 않았습니다.
+
+### 정확한 기능 커밋과 산출물 검증
+
+[PR #84](https://github.com/EricSeokgon/dbnavi/pull/84)의 기능 커밋
+`38756c39f7f4d03ad672cb06a91ed080957f2cfd`를 기준으로 다음 결과를 확인했습니다.
+
+| 근거 | 결과 |
+|---|---|
+| [Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/runs/48475979209) | Python 3.11/3.12/3.13, 실제 소스 Tk 시작·진단, Windows Studio **263개 중 262개 통과·1개 건너뜀**, 25.974초. 대소문자 충돌 디렉터리를 만들 수 없는 Windows 조건으로 1개가 제외되며 Linux에서는 실행됨. Windows 모델 도구 검사 통과 |
+| 같은 workflow의 `studio-windows-portable` | 실제 windowed EXE, Python 없는 PATH·별도 CWD·공백/한글 경로, 시작/연결 관리자 창, 진단·조회·SQL·CSV, 기존 보고서 보존, 최종 ZIP 재추출·실행 모두 통과 |
+| [Java/PostgreSQL](https://github.com/EricSeokgon/dbnavi/actions/runs/48475979212) | 전체 **501개 중 498개 통과·Windows 전용 3개 건너뜀**, 22.564초. 실제 Tk SQLite/PostgreSQL SQL·CSV, 연결·감사·성능·이력·합성 변경 회귀 통과 |
+| 같은 head의 [PR Reference](https://github.com/EricSeokgon/dbnavi/actions/runs/48475985135)·[PR Java](https://github.com/EricSeokgon/dbnavi/actions/runs/48475985192) | 두 workflow 성공. PR checkout의 출처는 그 실행의 실제 merge checkout으로 기록하며 push 산출물과 혼동하지 않음 |
+
+이 기능 커밋의 [실제 ZIP](https://github.com/EricSeokgon/dbnavi/actions/runs/48475979209/artifacts/16368460808)은
+**14,251,319바이트·1008파일**, SHA-256
+`da01243a2ad460c902304b26c5168fdba0b48557855a66e9b461939ecf233078`입니다.
+내려받은 바이트가 CI SHA-256과 일치하고, manifest의 모든 파일 크기·해시,
+동봉 검증 보고서, Tcl/Tk 원문 출처, x64 GUI PE 형식을 확인했습니다. 해당 frozen
+환경은 Python 3.12.10, Tcl/Tk 8.6.15, SQLite 3.49.1입니다.
+
+위 링크·해시는 검증한 기능 커밋에 귀속됩니다. 이후 문서 변경 및 통합 main은
+각각의 정확한 커밋 CI와 별도 산출물 해시로 확인하며, 이전 빌드를 새 커밋의
+산출물로 표시하지 않습니다. 사용자 장비의 네이티브 파일 선택·DPI·접근성과
+실제 Ollama 품질 검증도 위 자동화 결과와 구분합니다.
 
 ## 10. 후속 후보
 

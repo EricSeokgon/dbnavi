@@ -1,6 +1,6 @@
 # RFC-0033 — Studio desktop launcher and Windows SQLite portable preview
 
-Status: implemented; local regression verified, exact Windows build CI pending · 2026-12-10
+Status: implemented; exact feature-commit Windows portable and SQLite/PostgreSQL CI verified · 2026-12-10
 
 ## Problem and increment
 
@@ -116,6 +116,14 @@ streams, path changes, non-ASCII/spaced paths, report conflicts, bounded failure
 archive membership and preserved existing files. Run the full regression and
 existing SQLite/PostgreSQL workflows. Attribute all results to exact commits;
 source tests cannot substitute for frozen executable validation.
+
+Feature commit `38756c39f7f4d03ad672cb06a91ed080957f2cfd` in
+[PR #84](https://github.com/EricSeokgon/dbnavi/pull/84) passed
+[Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/runs/48475979209)
+and [Java/PostgreSQL CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48475979212),
+including the actual archived Windows EXE and source Tk SQLite/PostgreSQL paths.
+The same head's pull-request workflows passed as well. These links identify the
+tested feature revision; later documentation and main revisions are checked separately.
 
 ## Primary build references
 
