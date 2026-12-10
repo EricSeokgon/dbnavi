@@ -1,7 +1,9 @@
-# DBNavi Studio 연결 관리 (v0.5.0-alpha.2)
+# DBNavi Studio 연결 관리 (v0.5.0-alpha.8)
 
-Windows PowerShell에서 프로젝트 루트로 이동합니다. Python 3.11 이상 및
-Tkinter가 필요합니다. 합성 데이터만 사용하십시오.
+아래 CLI 예시는 Windows PowerShell의 프로젝트 루트에서 실행합니다. 소스 실행에는
+Python 3.11 이상 및 Tkinter가 필요합니다. Windows 포터블은 Python·Tk를 동봉하며
+시작 화면에서 프로필 저장소를 만들거나 열 수 있습니다. 포터블의 설치·검증 범위는
+[Windows 실행 가이드](STUDIO_WINDOWS.ko.md)를 참고하십시오. 예제는 합성 데이터를 사용합니다.
 
 ## 1. 처음 한 번 초기화
 
@@ -48,8 +50,15 @@ Disconnect / Profiles를 누르면 기존 조회 창을 닫고 연결 관리자�
 
 ## 3. PostgreSQL 연결
 
-PostgreSQL 16 폐기용 합성 DB와 기존 읽기 전용 계정을 준비합니다.
-Java 21, DBNavi wire JAR, pgjdbc JAR가 필요합니다.
+loopback 주소에서 실행하는 PostgreSQL과 기존 읽기 전용 계정을 준비합니다.
+별도로 설치한 Java 21 이상, 현재 소스와 맞는 DBNavi wire JAR, 신뢰하는 출처의
+PostgreSQL JDBC 드라이버가 필요합니다. 앱은 Java나 JAR를 다운로드하거나
+PostgreSQL을 설치·시작하지 않습니다.
+
+RFC-0036을 포함하는 소스와 Windows 포터블 연결 관리자는 모두 `jdbc`를 선택할 수
+있습니다. 이전 RFC-0033~0035 포터블은 SQLite 범위이므로 새 소스의 JDBC 설명을
+그 ZIP의 지원·검증 근거로 사용하지 않습니다. 커밋별 실제 frozen 검증은
+[Studio 개발 현황](STUDIO_STATUS.ko.md)에 기록합니다.
 
 | PostgreSQL 설정 | 예시 |
 |---|---|
@@ -61,7 +70,23 @@ Java 21, DBNavi wire JAR, pgjdbc JAR가 필요합니다.
 | Schema | dbnavi_demo |
 | DBNavi wire JAR | Browse로 java-core/build/dbnavi-wire.jar 선택 |
 | PostgreSQL driver JAR | 설치한 PostgreSQL JDBC 드라이버 선택 |
+| Java executable (optional) | Browse로 별도 Java 설치의 `bin/java.exe` 선택. 예: `C:\Program Files\Java\jdk-21\bin\java.exe` |
 | Audit DB (optional) | 선택 사항. Browse로 초기화한 로컬 감사 파일 선택 |
+
+실제 설치 경로와 허용 테이블을 입력하고 **Save profile → Test connection →
+Open workspace** 순서로 진행합니다. Java와 JAR 경로에 공백·한글을 사용할 수
+있으며 **Java executable (optional)**에는 실행 파일의 절대 경로를 지정합니다.
+SQLite 프로필에서는 이 필드를 사용하지 않습니다.
+
+Java 입력을 비우면 저장된 `java_executable` 키를 생략하고 기존 PATH 사용 방식을
+유지합니다. frozen Windows에서는 번들 경로를 제외한 PATH의 절대 경로 항목에서
+외부 `java.exe`를 찾습니다. 현재 작업 폴더의 실행 파일이나 `.bat`/`.cmd` 실행기는
+이 검색에 사용하지 않습니다. Java를 찾지 못하면 Browse로 실제 `java.exe`를 지정해
+저장한 뒤 다시 검사합니다.
+
+기존 JDBC 프로필은 Java 필드를 추가하지 않아도 읽을 수 있습니다. 새 선택형 필드를
+저장한 프로필은 이를 모르는 구버전의 엄격한 리더에서 거부될 수 있습니다. Java 필드를
+추가하기 위해 프로필 저장소를 다시 초기화하거나 원천 DB를 변경할 필요는 없습니다.
 
 각 Test connection / Open workspace에서 읽기 계정의 비밀번호를 별도로
 입력합니다. 비밀번호는 저장되지 않으며 해당 조회 세션 메모리에만 유지합니다.
@@ -96,7 +121,7 @@ Java 21, DBNavi wire JAR, pgjdbc JAR가 필요합니다.
    [이력 가이드](STUDIO_HISTORY.ko.md)와 [성능 가이드](STUDIO_PERFORMANCE.ko.md)에 있습니다.
 
 감사 파일은 프로파일 저장소 및 SQLite 원천 DB와 다른 파일이어야 합니다.
-JDBC에서는 DBNavi wire JAR 및 드라이버 JAR와도 분리합니다. 같은 경로뿐 아니라
+JDBC에서는 DBNavi wire JAR, 드라이버 JAR 및 선택한 Java 실행 파일과도 분리합니다. 같은 경로뿐 아니라
 탐지되는 동일 파일 별칭·하드링크도 Save와 Test/Open에서 거부합니다.
 Save는 경로와 설정을 저장하며 감사 파일을 초기화·마이그레이션하거나 시험 쓰기를
 하지 않습니다. 연결 검사 성공만으로 이후 감사 이벤트 쓰기까지 보장하지는 않습니다.
@@ -129,3 +154,10 @@ Explain이 활성화되지는 않습니다. [실행 계획 가이드](STUDIO_PER
 추가해 실제 JDBC의 감사 연결·History·통계·비감사 전환과 잘못된 감사 파일의
 사전 거절까지 확인합니다. 필요한 환경, 완료 조건 및 CI 근거 구분은
 [Studio 통합 검증](STUDIO_VALIDATION.ko.md)에 정리했습니다.
+
+RFC-0036의 Windows CI는 별도의 새 PostgreSQL 17 합성 클러스터와 Java 21을 사용해
+실제 포터블 EXE의 프로필 저장·연결 검사·작업공간·메타데이터·바인딩 조회·범위 거절·
+감사·이력·종료를 확인하도록 구성했습니다. 실제 통과 여부는 해당 커밋의 CI 근거로
+확인합니다. `--check-runtime`은 계속 Java를 호출하지 않는 SQLite 진단이고, 별도
+`--check-jdbc-runtime`은 명시적으로 지정한 폐기용 PostgreSQL 자료만 사용하는
+추가 진단입니다. 자세한 구성은 [Windows 실행 가이드](STUDIO_WINDOWS.ko.md)에 있습니다.

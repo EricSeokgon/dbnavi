@@ -3,6 +3,8 @@
 상태: RFC-0033 구현·로컬 회귀와 기능 커밋의 실제 Windows EXE 검증 완료.
 RFC-0035 배율 대응도 기능 커밋 `be25e983`의 실제 Linux/Windows Tk·소스/frozen·최종
 ZIP 검증을 통과했습니다. README의 RFC-0035 기능 빌드는 아래 배율 대응을 포함합니다.
+RFC-0036의 외부 JDBC 지원은 이번 소스에 추가했으며 실제 frozen PostgreSQL CI 검증을
+진행 중입니다. 아래의 기존 RFC-0035 ZIP 링크는 SQLite 검증 산출물입니다.
 정확한 커밋·CI·산출물 근거는 [Studio 개발 현황](STUDIO_STATUS.ko.md)에 기록합니다.
 
 ## 실행 범위
@@ -11,14 +13,17 @@ Windows x64용 포터블 미리보기는 Python·Tk·SQLite 런타임을 한 폴
 ZIP 전체를 풀고 `DBNaviStudio/DBNaviStudio.exe`를 실행합니다. `_internal` 폴더와
 동봉 파일도 함께 유지합니다. 프로그램 폴더를 옮길 때는 그 폴더 전체를 옮깁니다.
 
-이번 포터블 범위는 **SQLite의 기존 읽기 작업공간**입니다. 탐색·ERD·SQL 편집 및
+RFC-0036을 포함하는 포터블은 **SQLite와 외부 Java를 사용하는 로컬 PostgreSQL의
+기존 읽기 작업공간**을 지원합니다. 탐색·ERD·SQL 편집 및
 명시적 SQL 파일 저장·표시 결과 CSV·AI 읽기 검토·선택형 감사 파일의 이력/통계를
 기존 흐름으로 사용합니다. 원천 연결과 모델 전송은 계속 각 화면의 명시적 동작을
 요구합니다. Ollama 서버와 모델은 별도로 실행하며 실행 파일에 모델을 포함하지 않습니다.
 
-포터블 화면에서는 기존 JDBC 프로필을 표시할 수 있지만 수정·삭제·접속은 차단합니다.
-SQLite 설정은 **New**로 별도 프로필을 만듭니다. Python 소스의 기존 SQLite/JDBC
-지원은 유지합니다. frozen 환경의 Java/JDBC는 별도 실행 환경 검증이 필요한 후속 범위입니다.
+연결 관리자의 **Engine**에서 `sqlite` 또는 `jdbc`를 선택합니다. 기존 JDBC 프로필도
+같은 저장·검사·열기 흐름으로 사용하며 Java 실행 파일을 선택형 필드로 지정할 수
+있습니다. Java·DBNavi wire JAR·PostgreSQL JDBC 드라이버·PostgreSQL 서버는 별도
+설치가 필요하고 ZIP에 포함하지 않습니다. 앱이 이를 다운로드하거나 서버를 자동
+시작하지 않습니다. 이전 RFC-0033~0035 포터블은 계속 SQLite 범위입니다.
 
 제품 표시 버전과 Core Read 계약은 유지합니다. 포터블 ZIP은 설치/제거 프로그램이나
 코드 서명된 공개 릴리스가 아닙니다. 자동 업데이트·레지스트리 등록·파일 연결·자동
@@ -52,6 +57,28 @@ SQLite 설정은 **New**로 별도 프로필을 만듭니다. Python 소스의 �
 
 Explain 선택은 기존 관리형 프로필의 별도 opt-in입니다. 켜지 않은 경우 기존 기본
 정책을 유지하며, 켜더라도 실제 실행이나 자동 튜닝을 허용하는 것은 아닙니다.
+
+## PostgreSQL 연결하기
+
+먼저 loopback 주소에서 실행 중인 PostgreSQL과 조회 권한만 가진 계정, 별도 Java 21
+이상, 현재 DBNavi 소스에 맞는 wire JAR 및 신뢰하는 PostgreSQL JDBC 드라이버 JAR를
+준비합니다. Java를 포함한 외부 파일은 프로그램 번들 밖에 보관합니다.
+
+1. 연결 관리자에서 **New → Engine: jdbc**를 선택합니다.
+2. **JDBC URL (loopback)**에 `jdbc:postgresql://127.0.0.1:5432/dbnavi_test`와 같은
+   실제 로컬 DB 주소를 입력하고 **Reader user**, **Schema**, **Allowed tables**를 지정합니다.
+3. **DBNavi wire JAR**와 **PostgreSQL driver JAR**의 Browse로 각각의 기존 JAR를 선택합니다.
+4. **Java executable (optional)**의 Browse로 별도 Java 설치의 `bin/java.exe`를
+   선택합니다. 예를 들어 `C:\Program Files\Java\jdk-21\bin\java.exe`이며 실제 설치
+   경로를 사용합니다. 공백·한글이 포함된 절대 경로도 사용할 수 있습니다.
+5. **Save profile → Test connection → Open workspace** 순서로 진행합니다.
+   검사와 열기마다 읽기 계정의 비밀번호를 입력하며 프로필에는 저장하지 않습니다.
+
+Java 필드를 비우면 기존처럼 PATH를 사용합니다. frozen Windows에서는 번들 경로를
+제외한 PATH에서 외부 `java.exe`를 선택하며 현재 작업 폴더나 배치 파일을 대신
+실행하지 않습니다. 기존 Java 필드 없는 JDBC 프로필을 자동 변환하지 않습니다.
+연결이 실패하면 먼저 Browse로 실제 Java 실행 파일을 지정해 저장합니다.
+프로필 필드·감사 파일 분리·비밀번호 범위는 [연결 관리 가이드](STUDIO_CONNECTIONS.ko.md)에 있습니다.
 
 ## 키보드 사용
 
@@ -171,6 +198,42 @@ Get-Content -LiteralPath $taskReport -Raw -Encoding UTF8
 폴더가 이미 있어야 합니다. 코드 0은 통과, 1은 진단 실패, 2는 보고서 경로나 인자의
 사전 거절입니다. `--check-runtime`은 프로필 실행·Explain 인자와 함께 사용하지 않습니다.
 
+### 외부 Java와 PostgreSQL 진단
+
+`--check-jdbc-runtime REPORT.json --jdbc-check-config CONFIG.json`은 기존 SQLite
+진단과 별개입니다. 운영 DB가 아닌, `java-core/sql/demo.sql`의 합성 테이블·값과
+읽기 계정을 준비한 **폐기용 PostgreSQL**만 명시적으로 지정합니다. 진단은 이 서버를
+생성하거나 쓰기 SQL을 실행하지 않습니다. 임시 프로필·감사 파일을 만들고 실제 Tk
+프로필 저장·연결 검사·작업공간 열기, 메타데이터, 매개변수 조회, 허용 범위 거절,
+감사·이력 및 정상 종료를 확인합니다. 모델을 호출하지 않습니다.
+
+설정 파일은 다음 정확한 필드만 포함합니다. 모든 파일 경로는 실제 외부 파일의
+절대 경로이며 비밀번호 필드를 추가하지 않습니다.
+
+```json
+{
+  "schema_version": 1,
+  "jdbc_url": "jdbc:postgresql://127.0.0.1:55432/dbnavi_portable_check",
+  "user": "dbnavi_reader",
+  "schema": "dbnavi_demo",
+  "wire_jar": "C:\\DBNavi dependencies\\dbnavi-wire.jar",
+  "driver_jar": "C:\\DBNavi dependencies\\postgresql.jar",
+  "java_executable": "C:\\Program Files\\Java\\jdk-21\\bin\\java.exe"
+}
+```
+
+읽기 계정 비밀번호는 해당 진단 프로세스가 상속하는
+`DBNAVI_STUDIO_CHECK_PASSWORD` 환경 변수로만 전달합니다. 명령행 인자·설정 JSON·
+진단 보고서에는 넣지 않습니다. 이 추가 진단의 보고서도 새 파일만 허용하며 경로·SQL·
+행 데이터·원본 예외를 기록하지 않습니다. 코드 0은 통과, 1은 설정 또는 진단 실패,
+2는 보고서 경로·명령행 인자의 사전 거절입니다. 두 진단 옵션이나 프로필 실행·Explain
+옵션을 한 실행에 섞지 않습니다.
+
+정상 보고서는 `scope: jdbc_portable_external`, `frozen: true`와 정해진 JDBC 검사 목록을
+가집니다. 소스 Python에서 통과한 보고서나 SQLite 진단만 통과한 보고서를 실제
+frozen JDBC 검증으로 표시하지 않습니다. 자동 진단과 실제 Windows 장비의 파일
+선택창·OS 배율·혼합 DPI 모니터·스크린리더 수동 확인은 구분합니다.
+
 ## 파일 선택·연결이 실패할 때
 
 | 상황 | 확인할 내용 |
@@ -179,7 +242,8 @@ Get-Content -LiteralPath $taskReport -Raw -Encoding UTF8
 | Create profile store 실패 | 이미 있는 파일을 재사용하지 않고 새 이름을 지정합니다. 부모 폴더가 이미 있고 쓰기 가능한지 확인합니다. |
 | Test connection 실패 | 원천 DB 경로, 실제 허용 테이블 이름, 선택형 감사 파일을 확인합니다. 수정했으면 Save profile 후 다시 검사합니다. |
 | Browse 파일 선택 실패 | 접근 가능한 기존 파일을 다시 선택합니다. 취소·오류·선택 중 폼 변경 시 현재 입력을 유지하며 자동 접속하지 않습니다. |
-| JDBC 프로필의 버튼 비활성 | 포터블은 SQLite 범위입니다. New로 별도 SQLite 프로필을 추가하거나 기존 Python 소스 Studio로 JDBC를 사용합니다. |
+| 이전 ZIP에서 JDBC 프로필의 버튼 비활성 | RFC-0033~0035 ZIP은 SQLite 범위입니다. JDBC를 포함한 커밋과 실제 frozen 검증 근거를 확인한 뒤 해당 새 ZIP을 사용합니다. |
+| JDBC 연결 실패 | loopback DB·읽기 계정·스키마·허용 테이블과 JAR 경로를 확인합니다. Java executable에 실제 Java 21 이상 `java.exe`를 지정해 저장합니다. 감사 파일을 지정했다면 유효한 별도 파일인지도 확인합니다. |
 | 프로그램 시작·동봉 런타임 문제 | EXE와 `_internal`이 같은 압축 해제 폴더에 있는지 확인하고 위 내장 진단을 실행합니다. 보고서의 status·failure 항목과 종료 코드를 함께 확인합니다. |
 
 ## Python 소스에서 사용하는 경우
@@ -215,16 +279,33 @@ Get-Content -LiteralPath (Join-Path $taskOutput 'build-result.json') -Raw -Encod
 `build-result.json`이 생성됩니다. 기존 출력 폴더를 삭제하거나 재사용하지 않습니다.
 빌드 전과 manifest 작성 전 모두 실제 HEAD와 깨끗한 checkout 상태를 확인합니다.
 
+위 기본 명령은 **SQLite 진단만 수행**하며 `scope: sqlite_portable`을 기록합니다.
+JDBC 코드가 포함되어 있어도 이 결과만으로 frozen PostgreSQL 검증을 주장하지
+않습니다. 폐기용 fixture를 별도로 준비했다면 `--jdbc-check-config CONFIG.json`과
+해당 프로세스의 `DBNAVI_STUDIO_CHECK_PASSWORD`를 제공해 두 진단을 요구합니다.
+두 진단이 모두 통과한 빌드의 scope는 `sqlite_jdbc_external_portable`입니다.
+
 포터블 빌드는 기존 Reference conformance CI의 Windows job에 포함합니다.
 실제 checkout 커밋, Python·PyInstaller·Windows·아키텍처, 포함 파일의 SHA-256과
 크기를 기록합니다. PR의 임시 merge checkout을 PR head로 잘못 표시하지 않고,
 기능 미리보기와 main 통합 빌드는 각각 성공한 push 실행의 정확한 커밋·산출물로
 특정합니다. 기능 미리보기를 main 빌드로 표시하지 않습니다.
 
+RFC-0036의 CI 경로는 `scripts/verify_studio_windows_postgres.ps1`을 사용합니다.
+이 스크립트는 Windows CI의 `PGBIN`, `JAVA_HOME`, `RUNNER_TEMP`를 전제로 하며 일반
+사용자의 DB 초기화 명령이 아닙니다. runner의 PostgreSQL 17 실행 파일로 새 임시
+클러스터를 만들고, 기존 설치 서비스나 PGDATA는 변경하지 않습니다. Java 21을 외부
+공백·한글 경로로 복사하고 소스에서 wire JAR를 빌드하며 고정한 공식 pgJDBC 릴리스의
+크기·SHA-256을 확인합니다. 원천 fixture는 검사 후 종료·정리하고 외부 Java·JAR·DB는
+배포 ZIP에 넣지 않습니다.
+
 검증은 빌드한 EXE를 checkout 밖의 공백·한글 경로에 두고 별도 작업 디렉터리에서
 수행합니다. Python/Tcl 환경 재정의와 PATH의 Python 경로를 제거하고 실제 frozen
 진단을 실행합니다. no-argument 시작과 기존 프로필 실행 창도 해당 자식 프로세스
 범위에서 열고 닫습니다. ZIP의 파일 내용과 검사한 번들이 일치하는지도 확인합니다.
+JDBC 설정을 제공한 CI 빌드는 복사한 번들과 최종 ZIP을 다시 푼 EXE에서 **각각 SQLite와
+JDBC 진단을 모두 요구**합니다. 기존 보고서 덮어쓰기 거절, 설정과 Java/JAR의 바이트
+보존도 확인합니다. JDBC 보고서가 누락되거나 어느 단계든 실패하면 업로드하지 않습니다.
 
 CI 호스트에는 빌드용 Python이 설치되어 있습니다. 이 검증은 Python 경로에 기대지
 않고 동봉 런타임으로 실행하는 근거이며, 모든 Windows 장비를 검사한 결과는 아닙니다.
@@ -251,6 +332,7 @@ GitHub Actions 산출물은 이 workflow에서 14일 보관하도록 설정합�
 다시 빌드해 새 검증 결과와 산출물 해시를 확인해야 합니다.
 [GitHub 산출물 다운로드](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts)
 
-설계와 검증 계약은 [RFC-0033](rfcs/0033-studio-windows-portable.md)과
-[RFC-0035](rfcs/0035-studio-scaled-layout.md), 전체 현황은
+설계와 검증 계약은 [RFC-0033](rfcs/0033-studio-windows-portable.md),
+[RFC-0035](rfcs/0035-studio-scaled-layout.md)와
+[RFC-0036](rfcs/0036-studio-portable-jdbc.md), 전체 현황은
 [Studio 개발 현황](STUDIO_STATUS.ko.md)을 참고하십시오.

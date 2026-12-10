@@ -12,7 +12,7 @@ from .studio_profiles import validate_config,probe_profile
 from .studio_layout import FlowRow, configure_tree_style, fit_window, pixels, wrap_label
 from .studio_scroll import ScrollArea
 
-FIELDS=('name','engine','allow_tables','db','jdbc_url','user','schema','wire_jar','driver_jar','audit_db')
+FIELDS=('name','engine','allow_tables','db','jdbc_url','user','schema','wire_jar','driver_jar','java_executable','audit_db')
 SUPPORTED_ENGINES=('sqlite','jdbc')
 SQLITE_SCOPE_TEXT=('This portable preview supports SQLite only. Existing JDBC profiles are preserved. '
                    'Use New for a SQLite profile or source Studio for JDBC.')
@@ -110,7 +110,7 @@ class ProfileManager:
         labels={'name':'Profile name','engine':'Engine','allow_tables':'Allowed tables',
                 'db':'SQLite file','jdbc_url':'JDBC URL (loopback)','user':'Reader user',
                 'schema':'Schema','wire_jar':'DBNavi wire JAR','driver_jar':'PostgreSQL driver JAR',
-                'audit_db':'Audit DB (optional)'}
+                'java_executable':'Java executable (optional)','audit_db':'Audit DB (optional)'}
         for row,name in enumerate(FIELDS):
             ttk.Label(form,text=labels[name]).grid(row=row,column=0,sticky='w',padx=(0,10),pady=5)
             if name=='engine':
@@ -120,13 +120,14 @@ class ProfileManager:
                 entry=ttk.Entry(form,textvariable=self.variables[name])
             entry.grid(row=row,column=1,sticky='ew',pady=5)
             self.entries[name]=entry
-            if name in ('db','wire_jar','driver_jar','audit_db'):
+            if name in ('db','wire_jar','driver_jar','java_executable','audit_db'):
                 btn=ttk.Button(form,text='Browse',command=lambda n=name:self._browse(n))
                 btn.grid(row=row,column=2,padx=(6,0))
                 self.pick_buttons[name]=btn
         note=('Use explicit lowercase table names separated by commas. '
               + (SQLITE_SCOPE_TEXT+' ' if self.supported_engines==('sqlite',) else
-                 'JDBC is limited to the existing local PostgreSQL adapter. ')
+                 'JDBC uses local PostgreSQL and an external Java 21+ installation. '
+                 'Choose java.exe, or leave it blank to use Java on PATH. ')
               +
               'Passwords are requested for each test/open, never saved. '
               'Optional Audit DB enables History and statistics; shared files may include other sessions. '
@@ -179,11 +180,11 @@ class ProfileManager:
         return True
 
     def _browse_allowed(self,name):
-        if (type(name) is not str or name not in ('db','wire_jar','driver_jar','audit_db')
+        if (type(name) is not str or name not in ('db','wire_jar','driver_jar','java_executable','audit_db')
                 or self.busy or self.closed or self.workspace is not None or not self._scope_allowed()):
             return False
         engine=self.variables['engine'].get()
-        return name=='audit_db' or (name=='db' if engine=='sqlite' else name in ('wire_jar','driver_jar'))
+        return name=='audit_db' or (name=='db' if engine=='sqlite' else name in ('wire_jar','driver_jar','java_executable'))
 
     def _browse(self,name):
         if not self._browse_allowed(name):
@@ -274,6 +275,8 @@ class ProfileManager:
                 'allow_tables':[x.strip() for x in v['allow_tables'].split(',')]}
         if v['audit_db']:
             common['audit_db']=v['audit_db']
+        if v['engine']=='jdbc' and v['java_executable']:
+            common['java_executable']=v['java_executable']
         extra=('db',) if v['engine']=='sqlite' else ('jdbc_url','user','schema','wire_jar','driver_jar')
         return validate_config({**common,**{name:v[name] for name in extra}})
 

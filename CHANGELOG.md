@@ -4,6 +4,30 @@ Source snapshots are recorded here; published releases are listed separately on 
 
 ## Unreleased
 
+### Studio Windows portable external JDBC (RFC-0036)
+
+- Add optional `java_executable` to JDBC profiles, its Browse control and protected
+  file set. Preserve legacy omission, per-session password prompts, explicit
+  reader environment isolation, revision checks and local audit separation.
+- Enable JDBC in the frozen desktop entry. Launch native external Java with a
+  child-only environment, sanitized bundle PATH and resolved executable. Reset
+  the Windows bundle DLL directory only while creating the child, then restore
+  it before waiting. Reap failures/timeouts and keep fixed public error messages.
+- Add separate `--check-jdbc-runtime REPORT --jdbc-check-config CONFIG` diagnostics
+  for an explicit disposable loopback fixture. Keep the existing SQLite diagnostic
+  independent and free of Java/model dispatch. Passwords remain environment-only
+  for diagnostics and are absent from configuration, reports and arguments.
+- Require actual frozen managed Save/Test/Open, metadata, bounded parameterized
+  read, scope denial, private local audit/history/statistics and clean close on
+  both the initial bundle and final extracted ZIP. Verify reports, configuration,
+  external executable/JAR hashes and unchanged parent runtime state.
+- Run portable CI on Windows 2025 with a fresh owned PostgreSQL cluster, external
+  Java 21 and digest-pinned pgJDBC 42.7.15. Stop the owned server in cleanup and
+  upload only after the integrated scope passes. No Java, JAR, database, password
+  or model is bundled. Exact feature-CI evidence is recorded after execution.
+- Local full regression: 595 run, 580 passed, 15 environment skips, no failures
+  (23.532 seconds). The new 40 tests are included, not added to that total.
+
 ### Studio scaled layout and reachable controls (RFC-0035)
 
 - Measure the configured font for the namespaced `Studio.Treeview` style and

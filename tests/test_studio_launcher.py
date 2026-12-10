@@ -1,4 +1,4 @@
-"""Desktop startup and frozen SQLite capability boundaries without a display."""
+"""Desktop startup and explicitly restricted manager scopes without a display."""
 import io
 import os
 from pathlib import Path
@@ -157,12 +157,12 @@ class LauncherTests(unittest.TestCase):
         create.assert_not_called()
         self.assertFalse(new.exists())
 
-    def test_main_uses_explicit_existing_store_and_forces_frozen_sqlite_scope(self):
+    def test_main_uses_explicit_existing_store_and_supports_frozen_external_jdbc(self):
         before = self.path.read_bytes()
         previous = Path.cwd()
         try:
             os.chdir(self.directory)
-            for frozen, expected in ((False, ('sqlite', 'jdbc')), (True, ('sqlite',))):
+            for frozen, expected in ((False, ('sqlite', 'jdbc')), (True, ('sqlite', 'jdbc'))):
                 with self.subTest(frozen=frozen), patch.object(sys, 'frozen', frozen, create=True), \
                         patch.object(launcher, 'launch_manager', return_value=0) as manager, \
                         patch.object(launcher, '_choose_store') as choose, \
@@ -187,8 +187,8 @@ class LauncherTests(unittest.TestCase):
                 patch.object(launcher, '_choose_store', return_value=(self.store, True)) as choose, \
                 patch.object(launcher, 'launch_manager', return_value=0) as manager:
             self.assertEqual(launcher.main([]), 0)
-            choose.assert_called_once_with(enable_explain=False, sqlite_only=True)
-            manager.assert_called_once_with(self.store, enable_explain=True, supported_engines=('sqlite',))
+            choose.assert_called_once_with(enable_explain=False, sqlite_only=False)
+            manager.assert_called_once_with(self.store, enable_explain=True, supported_engines=('sqlite','jdbc'))
 
     def test_help_version_and_fixed_startup_errors_work_without_standard_streams(self):
         with patch.object(sys, 'stdin', None), patch.object(sys, 'stdout', None), \
@@ -267,6 +267,30 @@ class LauncherTests(unittest.TestCase):
             self.assertEqual(launcher.main(['--check-runtime', 'report.json']), 1)
         message.assert_not_called()
         self.assertEqual(errors.getvalue().strip(), launcher.RUNTIME_ERROR)
+
+    def test_jdbc_diagnostic_requires_explicit_pair_and_never_launches_normal_gui(self):
+        checker=Mock(return_value=0)
+        with patch.dict(sys.modules, {'dbnavi.studio_jdbc_runtime_check': SimpleNamespace(check_jdbc_runtime=checker)}), \
+                patch.object(launcher, '_show_message') as message, \
+                patch.object(launcher, '_choose_store') as choose, \
+                patch.object(launcher, 'ProfileStore') as store, \
+                patch.object(launcher, 'launch_manager') as manager, \
+                patch.object(sys, 'stderr', io.StringIO()) as errors:
+            pair=['--check-jdbc-runtime','report.json','--jdbc-check-config','fixture.json']
+            self.assertEqual(launcher.main(pair),0)
+            checker.assert_called_once_with(Path('report.json'),Path('fixture.json'))
+            checker.reset_mock()
+            for arguments in (pair[:2],pair[2:],pair+['--help'],pair+['--version'],
+                              pair+['--profile-db','private'],pair+['--enable-query-explain'],
+                              pair+['--check-runtime','other.json'],['--check-jdbc-runtime']):
+                with self.subTest(arguments=arguments):
+                    self.assertEqual(launcher.main(arguments),2)
+            checker.assert_not_called()
+            checker.side_effect=RuntimeError('secret fixture path')
+            self.assertEqual(launcher.main(pair),1)
+            self.assertNotIn('secret',errors.getvalue())
+            for operation in (message,choose,store,manager):
+                operation.assert_not_called()
 
 
 class ScopedManagerTests(unittest.TestCase):

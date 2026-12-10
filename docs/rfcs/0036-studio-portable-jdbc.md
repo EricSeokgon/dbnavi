@@ -1,0 +1,182 @@
+# RFC-0036 — External Java/JDBC in the Windows Studio portable app
+
+Status: implemented; exact-commit CI and frozen PostgreSQL verification pending · 2026-12-10
+
+## Problem and increment
+
+RFC-0033 through RFC-0035 deliberately limit the frozen Windows app to SQLite.
+Source Studio already supports operator-configured local PostgreSQL through
+Java/JDBC, but a frozen process has different DLL search state. Enable that
+existing managed read workflow in the portable app only with an external Java
+execution boundary and an actual frozen PostgreSQL verification gate.
+
+This increment keeps the product version at `0.5.0-alpha.8`, the Core Read
+specification at `0.1.0-draft`, and the existing read-only/allowlist policies.
+There is no release tag, signed installer, runtime auto-download, database
+discovery or new real-Ollama quality claim. Java, the DBNavi wire JAR, the
+PostgreSQL driver and the database server remain external to the portable ZIP.
+
+## Managed profile compatibility
+
+Add optional `java_executable` to JDBC profiles and an explicit **Java executable
+(optional)** picker in the connection manager. The saved value is an absolute
+local path. At connection time it must identify an existing native executable;
+Windows requires `.exe`. Include that path in the existing separation and
+protected-file rules. It must not alias the profile store or configured audit
+file. Selecting or saving a path must not execute Java or probe a source.
+
+Absent `java_executable`, existing source profiles continue to use `java` on PATH.
+Frozen Windows resolves that legacy default from a sanitized external PATH; it
+does not silently search the working directory or run a batch wrapper. An
+explicit configured executable that is unavailable fails rather than falling
+back to another Java installation.
+
+The normal portable launcher enables both SQLite and JDBC in the existing
+manager. The existing restricted-engine manager option remains available for
+callers that explicitly request SQLite only. Profiles continue to request a
+password separately for each Test/Open action; no credential is added to the
+profile format, command line or diagnostic configuration. Managed JDBC keeps
+its explicit reader environment and excludes ambient DBNavi/PG source or writer
+settings. Optional audit remains a separate local file, with unchanged history
+scope and metadata-only recording.
+
+## External Java execution
+
+Use the existing source `subprocess.run` path outside frozen Windows. In the
+frozen Windows path, copy the child environment, remove PATH entries anchored
+inside the bundle and PyInstaller's private `_PYI*`/`_MEIPASS2` variables, and
+retain the explicit reader configuration and system variables. Compare Windows
+path components and case, including existing junction aliases. Do not mutate
+the parent environment.
+
+Resolve the external executable before process creation. Use an argument vector
+with stdin/stdout/stderr pipes, no shell and no console window. Reject a bundled
+executable, a batch wrapper or a relative executable path. The Java request and
+response keep the existing bounded wire format and error vocabulary.
+
+Under one module lock, read the current DLL search directory. If it points into
+the bundle, clear it for `Popen` and restore the exact nonempty prior directory
+in `finally`. An empty/default directory is left untouched, since the Win32
+getter cannot distinguish those configurations. Release the lock before waiting
+for Java's response. Restore after a spawn failure; if restoration fails after
+a child was created, terminate and reap that child before returning the existing
+fixed source-unavailable error. Timeouts terminate/reap the child and retain
+`QUERY_TIMEOUT`. Raw commands, paths, stderr and native exception messages must
+not appear in the public error.
+
+**Concurrency limit:** `SetDllDirectoryW` is process-wide. The lock coordinates
+DBNavi's Java launch sites; it does not synchronize unrelated DLL loading in
+other threads. Keep the reset interval limited to process creation and verify
+the real packaged Tk/JDBC lifecycle. This mechanism is not a general-purpose
+native loader sandbox.
+
+## Separate explicit JDBC diagnostics
+
+Retain `--check-runtime REPORT.json` as its independent synthetic SQLite check.
+It must still neither launch Java nor contact a model, and all existing keyboard,
+scaled-layout, SQL/CSV and lifecycle checks remain required.
+
+Add a distinct operation:
+
+```text
+DBNaviStudio.exe --check-jdbc-runtime REPORT.json --jdbc-check-config CONFIG.json
+```
+
+This operation is mutually exclusive with normal profile/Explain launch and
+the SQLite diagnostic. It requires both explicit arguments and a new report
+path in an existing parent directory. Existing reports are preserved and rejected
+before diagnostic work. The configuration is at most 16 KiB, accepts exactly
+these fields and has no password or arbitrary command/script field:
+
+| Field | Contract |
+|---|---|
+| `schema_version` | Integer `1` |
+| `jdbc_url` | Existing managed-profile loopback PostgreSQL URL policy |
+| `user` | Existing reader-user validation |
+| `schema` | Existing schema identifier validation |
+| `wire_jar` | Explicit existing DBNavi wire JAR |
+| `driver_jar` | Explicit existing PostgreSQL JDBC driver JAR |
+| `java_executable` | Explicit existing external native Java executable |
+
+Read the password only from the diagnostic process variable
+`DBNAVI_STUDIO_CHECK_PASSWORD`. The caller must select a disposable fixture
+matching the existing `dbnavi_demo` sample. The diagnostic itself does not
+initialize PostgreSQL or issue modifying source SQL. It creates and removes
+temporary local profile/audit files, with paths containing Korean characters
+and spaces, and drives the actual Tk manager and read workspace.
+
+Required named checks cover saved profile settings, separate Test/Open password
+prompts, actual connection and visible metadata, a parameterized bounded read,
+denial of an unselected table, metadata-only local audit, History/statistics
+without source dispatch, orderly close, unchanged parent environment and zero
+model requests. Intentionally incorrect ambient reader/writer settings must not
+override the explicit managed profile. The report contains only fixed schema,
+version/runtime fields, check names and failure categories; it excludes paths,
+SQL, binds, result rows, passwords and exception details. It remains bounded to
+16 KiB. Only a passing report with `frozen=true` establishes frozen evidence.
+
+## Windows PostgreSQL fixture and archive gate
+
+Run the portable job on `windows-2025` with Python 3.12 x64, Java 21 and pinned
+PyInstaller 6.22.3. Use the runner's external PostgreSQL 17 binaries to initialize
+a **fresh owned cluster** under the runner temporary directory. Bind it only to
+loopback on its fixture port; do not use or modify the installed PostgreSQL
+service or its data directory. Generate disposable admin/reader passwords,
+provision the existing demo SQL, and stop only the cluster created by this job.
+Restore process environment variables and remove owned fixture files after stop.
+
+Download only the official PostgreSQL JDBC 42.7.15 fixture dependency and require
+its recorded byte size and SHA-256 before use. Build the DBNavi wire JAR from the
+same checkout. Copy the external Java runtime to a bounded Korean/spaced path
+to exercise explicit executable selection. These files belong to the build
+fixture and must not enter the delivered archive.
+
+Extend `scripts.build_studio_windows` with explicit `--jdbc-check-config` input.
+The CI gate requires combined scope `sqlite_jdbc_external_portable`; a build
+without that argument records only its independent SQLite verification scope.
+The absence of a JDBC fixture must never be counted as a passed JDBC check.
+
+For both the copied one-folder bundle and the final extracted ZIP, use a
+different working directory outside the source checkout, remove Python commands
+from PATH, and execute both required diagnostics in the actual EXE. Preserve
+the existing no-argument start and existing-store manager checks. Validate exact
+report schemas/check lists, frozen status, duplicate-report refusal, unchanged
+bundle/config/external dependency hashes, and profile/store preservation.
+Record source SHA, scope, archive bytes/hash/member count and external dependency
+hashes. Upload only after the final archive repeats the checks successfully.
+
+## Verification and remaining limits
+
+Implementation is present; exact feature-commit CI, actual Windows frozen
+PostgreSQL execution and a matching uploaded artifact are pending. Existing
+RFC-0035 SQLite artifact links retain their own source SHA, checksum and scope;
+they do not establish RFC-0036 support.
+
+The local full regression ran **595 tests: 580 passed, 15 environment skips,
+0 failures**, in 23.532 seconds. This adds 40 checks to the prior 555-test suite:
+14 external-process, 14 JDBC diagnostic, 8 packaging, 2 Windows fixture,
+1 profile and 1 launcher check. The 15 skips include the prior 13 environment
+skips and two new Windows-only checks. This local result is separate from, and
+does not replace, the required actual Windows and Java/PostgreSQL CI evidence.
+
+Meaningful tests cover profile compatibility and separation, executable/path
+selection, child-only environment changes, DLL reset/restoration on success and
+failure, child cleanup, concurrent launch serialization without holding the
+lock during response waits, configuration/report rejection, privacy and all
+required frozen checks. Existing full Python, source Tk SQLite/PostgreSQL and
+Java integration workflows remain gates.
+
+The validated fixture is not broad database or Windows user certification.
+Native DPI/mixed-monitor behavior, physical keyboard/accessibility and file
+dialog QA remain separate. Portable connection lifecycle improvements and
+versioned distribution/signing/installer/update procedures remain future work.
+The app does not supply Java, PostgreSQL, model servers or models.
+
+## Primary references
+
+- https://pyinstaller.org/en/stable/common-issues-and-pitfalls.html#launching-external-programs-from-the-frozen-application
+- https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-setdlldirectoryw
+- https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-getdlldirectoryw
+- https://docs.python.org/3/library/subprocess.html#popen-constructor
+- https://github.com/actions/runner-images/blob/main/images/windows/Windows2025-Readme.md
+- https://github.com/pgjdbc/pgjdbc/releases/tag/REL42.7.15

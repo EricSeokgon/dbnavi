@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import subprocess
 from .core import VERSION
+from . import external_process
 
 MAX_INPUT = 524288
 MAX_OUTPUT = 1048576
@@ -122,8 +123,12 @@ class JdbcService:
         except (ValueError, TypeError, UnicodeError, RecursionError):
             return error(None, 'INVALID_ARGUMENT', 'Invalid or oversized JSON request')
         try:
-            process = subprocess.run(self.command, input=raw, capture_output=True, timeout=20, check=False,
-                                     env=self._environment())
+            if external_process.is_frozen_windows():
+                process = external_process.run_external(self.command, input=raw,
+                                                        timeout=20, env=self._environment())
+            else:
+                process = subprocess.run(self.command, input=raw, capture_output=True, timeout=20, check=False,
+                                         env=self._environment())
             if process.returncode != 0:
                 raise ValueError('Child failed')
             response = decode(process.stdout, MAX_OUTPUT+1)

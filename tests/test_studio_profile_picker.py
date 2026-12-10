@@ -16,7 +16,7 @@ class ProfilePickerTests(unittest.TestCase):
         self.directory.mkdir()
         self.paths={name:self.directory/filename for name,filename in (
             ('db','source 한글.sqlite'),('audit_db','audit 한글.sqlite'),
-            ('wire_jar','wire 한글.jar'),('driver_jar','driver 한글.jar'))}
+            ('wire_jar','wire 한글.jar'),('driver_jar','driver 한글.jar'),('java_executable','java 한글.exe'))}
         for name,path in self.paths.items():
             path.write_bytes(('synthetic '+name).encode('utf-8'))
         self.profile_path=self.directory/'profiles.sqlite'
@@ -84,7 +84,7 @@ class ProfilePickerTests(unittest.TestCase):
     def test_allowed_fields_keep_filters_and_edit_only_one_unsaved_path(self):
         for engine,scope,fields in (
                 ('sqlite',('sqlite','jdbc'),('db','audit_db')),
-                ('jdbc',('sqlite','jdbc'),('wire_jar','driver_jar','audit_db')),
+                ('jdbc',('sqlite','jdbc'),('wire_jar','driver_jar','java_executable','audit_db')),
                 ('sqlite',('sqlite',),('db','audit_db'))):
             for name in fields:
                 with self.subTest(engine=engine,scope=scope,field=name):
@@ -105,7 +105,7 @@ class ProfilePickerTests(unittest.TestCase):
 
     def test_invalid_and_inactive_fields_never_open_picker_or_resolve_path(self):
         for engine,fields in (
-                ('sqlite',('wire_jar','driver_jar','name','engine','allow_tables','unknown',None,[],False)),
+                ('sqlite',('wire_jar','driver_jar','java_executable','name','engine','allow_tables','unknown',None,[],False)),
                 ('jdbc',('db',)),('unknown',tuple(self.paths))):
             for name in fields:
                 with self.subTest(engine=engine,field=name):

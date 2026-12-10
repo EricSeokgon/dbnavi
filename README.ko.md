@@ -12,25 +12,25 @@
 
 [기본 브랜치 버전](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [개발 브랜치 버전](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [변경 이력](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [버전 정책](docs/VERSIONING.md)
 
-AI 시대의 범용 데이터베이스 인터페이스를 지향하는 오픈소스 프로젝트 초기 버전입니다. 공식 표준은 아니며, 제한된 SQLite·Java 21/JDBC PostgreSQL 조회, Python/Tk Studio와 Windows SQLite 포터블, 선택형 로컬 모델 계획 생성과 별도의 고정 합성 변경 절차를 제공합니다.
+AI 시대의 범용 데이터베이스 인터페이스를 지향하는 오픈소스 프로젝트 초기 버전입니다. 공식 표준은 아니며, 제한된 SQLite·Java 21/JDBC PostgreSQL 조회, Python/Tk Studio와 Windows 포터블, 선택형 로컬 모델 계획 생성과 별도의 고정 합성 변경 절차를 제공합니다.
 
 ## 현재 개발 상태
 
-**2026-12-10 이번 증분의 기반:** [main `78e645be3350`](https://github.com/EricSeokgon/dbnavi/commit/78e645be3350a89b9f7be8b75abe822ebc072cb5).
+**2026-12-10 이번 증분의 기반:** [main `8916e39086e2`](https://github.com/EricSeokgon/dbnavi/commit/8916e39086e262c32dd15af527a3a6122ad0634b).
 연결·AI 입력·감사 보완([#81](https://github.com/EricSeokgon/dbnavi/pull/81)),
 SQL 파일([#82](https://github.com/EricSeokgon/dbnavi/pull/82)),
 표시 CSV([#83](https://github.com/EricSeokgon/dbnavi/pull/83)),
 시작 화면·Windows 포터블([#84](https://github.com/EricSeokgon/dbnavi/pull/84)),
-키보드 탐색·프로필 파일 선택([#86](https://github.com/EricSeokgon/dbnavi/pull/86))을 main에 통합했습니다.
+키보드 탐색·프로필 파일 선택([#86](https://github.com/EricSeokgon/dbnavi/pull/86)),
+배율 대응([#87](https://github.com/EricSeokgon/dbnavi/pull/87))을 main에 통합했습니다.
 제품 표시 버전은 `0.5.0-alpha.8`로 유지하며, 이 개발 내용은 [Unreleased](CHANGELOG.md)에 기록합니다.
 
-이번 증분 [RFC-0035](docs/rfcs/0035-studio-scaled-layout.md)와
-[PR #87](https://github.com/EricSeokgon/dbnavi/pull/87)은 글꼴에 맞춘 표 행,
-버튼 줄바꿈, 로컬 스크롤과 포커스 표시를 추가합니다. 검증은
-[Studio 개발 현황](docs/STUDIO_STATUS.ko.md)에 정확한 기능 커밋별로 기록합니다.
-기능 커밋 [`be25e983fad5`](https://github.com/EricSeokgon/dbnavi/commit/be25e983fad5fa5a10df33a878b5b0f814734a7e)의
-실제 Linux/Windows Tk, 소스/frozen·최종 ZIP과 두 CI workflow 검증을 완료했습니다.
-아래 다운로드와 근거는 이 기능 커밋에 귀속되며 이후 문서 커밋·main 빌드의 결과와 구분합니다.
+이번 증분 [RFC-0036](docs/rfcs/0036-studio-portable-jdbc.md)은 포터블의 외부 Java
+실행 환경을 분리하고, 선택적인 Java 실행 파일 프로필 항목과 실제 frozen
+PostgreSQL 진단을 추가합니다. 소스 구현과 로컬 검사를 마쳤으며 실제 Windows
+CI 결과는 확인 후 [Studio 개발 현황](docs/STUDIO_STATUS.ko.md)에 기록합니다.
+아래 다운로드와 검증 표는 아직 **이전 RFC-0035 기능 커밋 `be25e983fad5`**의
+SQLite 포터블 근거입니다. 새 JDBC 기능의 실행 증거로 사용하지 않습니다.
 
 | 영역 | 구현·검증한 범위 | 상세 안내 |
 |---|---|---|
@@ -44,7 +44,7 @@ SQL 파일([#82](https://github.com/EricSeokgon/dbnavi/pull/82)),
 | AI 조회 | 입력 준비 안내·모델 timeout/reasoning 설정, 선택 메타데이터 전송 동의, 정확한 요청 검토 후 1회 조회·명시적 1회 수정 제안. GUI는 단일 테이블 SELECT/COUNT | [AI 가이드](docs/STUDIO_AI.ko.md) |
 | 성능·이력 | 비실행 계획 트리·진단·기준 계획 비교, 별도 감사 파일 기반 조회 메타데이터·통계 | [성능](docs/STUDIO_PERFORMANCE.ko.md) · [이력](docs/STUDIO_HISTORY.ko.md) |
 | 합성 변경 | 별도 운영자 창과 정책으로 후보·이전 값 검증·로컬 검토·단일 행 적용·커밋 증적·복구. 일반 Studio와 Core Read/MCP는 읽기 전용 | [합성 변경](docs/STUDIO_CHANGE.ko.md) · [복구](docs/WRITE_RECOVERY.ko.md) |
-| 시작 화면·Windows 배포 | 명시적인 프로필 저장소 열기/생성, Windows x64 SQLite 포터블 ZIP, 내장 합성 진단, manifest·해시·라이선스 | [Windows 가이드](docs/STUDIO_WINDOWS.ko.md) |
+| 시작 화면·Windows 배포 | 명시적인 프로필 저장소 열기/생성, Windows x64 포터블, SQLite 자체 진단과 별도 외부 Java/PostgreSQL 진단, manifest·해시·라이선스 | [Windows 가이드](docs/STUDIO_WINDOWS.ko.md). 새 JDBC의 실제 CI 근거는 12절에 기록 |
 
 구현 범위와 검증 환경은 [Studio 개발 현황](docs/STUDIO_STATUS.ko.md)에 기록합니다.
 운영 DB 적합성, 전체 기능 완료율 또는 일반 업무 질의 정확도를 뜻하는 표는 아닙니다.
@@ -53,7 +53,7 @@ SQL 파일([#82](https://github.com/EricSeokgon/dbnavi/pull/82)),
 
 | 사용 방법 | 지원 범위·준비물 |
 |---|---|
-| **Windows 포터블 Studio** | Windows x64, SQLite. Python/Tk 런타임 동봉. 아래 ZIP 실행 안내 참고 |
+| **Windows 포터블 Studio** | Windows x64, Python/Tk 런타임 동봉. 현재 소스는 SQLite와 외부 Java/JAR 기반 로컬 PostgreSQL 지원. 아래 고정 ZIP은 이전 SQLite 빌드 |
 | **Python 소스 Studio** | Python 3.11 이상, Tk와 화면 환경. 기존 SQLite/JDBC 지원. JDBC는 Java 21과 PostgreSQL 드라이버·wire JAR 등 별도 설정 필요 |
 | **CLI·선택형 MCP** | Python 소스의 기존 읽기 계약 사용. SQLite CLI는 별도 런타임 라이브러리 없이 시작하고 MCP는 선택 의존성 설치 |
 
@@ -74,8 +74,10 @@ SQL 파일([#82](https://github.com/EricSeokgon/dbnavi/pull/82)),
 새 프로필 저장소를 만들어도 원천 DB나 테이블은 생성되지 않습니다. 선택형 Audit DB는
 이미 초기화한 별도 감사 파일이 있을 때만 지정합니다.
 
-포터블은 **SQLite 전용**입니다. 기존 JDBC 프로필은 표시·보존하며 포터블에서 수정·삭제·접속하지 않습니다.
-소스 Studio의 JDBC 지원은 유지합니다. Ollama 서버·모델·Java/JAR는 ZIP에 포함하지 않습니다.
+위에 고정한 이전 ZIP은 **SQLite 전용**입니다. RFC-0036을 포함하는 새 빌드는
+외부 Java 21 이상과 wire·PostgreSQL 드라이버 JAR를 지정해 로컬 PostgreSQL에 연결합니다.
+`Java executable (optional)`에 `java.exe`를 선택하거나 비워 두어 외부 PATH의 Java를 사용합니다.
+비밀번호는 검사·열기마다 요청하며 저장하지 않습니다. Ollama 서버·모델·Java/JAR는 ZIP에 포함하지 않습니다.
 서명 없는 포터블 미리보기이며 설치 프로그램이나 자동 업데이트는 제공하지 않습니다.
 
 다운로드에는 GitHub 로그인과 저장소 읽기 권한이 필요합니다. 이 CI 산출물은 **14일 보관**하며,
@@ -168,7 +170,7 @@ python -m unittest discover -s tests -v
 ## 다음 개발 범위
 
 - Windows 사용자 장비의 실제 파일 선택창, 화면 배율/DPI, 키보드 이동과 접근성 확인·개선.
-- 포터블 JDBC의 Java 실행 환경 분리와 실제 frozen PostgreSQL 검증.
+- 외부 Java/PostgreSQL 포터블의 사용자 장비 검증과 연결 오류 안내 개선.
 - 서명·설치/제거·업데이트·배포 버전 정책 정리.
 - 실제 모델 평가를 더 넓은 업무 질문·반복 실행·PostgreSQL 사례로 확장.
 
@@ -354,10 +356,11 @@ SQLite/PostgreSQL 로컬 연결 등록·수정·삭제·접속 테스트와 작�
 기존 프로필 저장소를 열거나 새 파일을 만듭니다. 기존 파일을 덮어쓰거나 추측한
 경로를 초기화하지 않으며 시작 화면만 열어서는 원천에 연결하지 않습니다.
 
-Windows x64 폴더형 미리보기는 Python/Tk/SQLite를 포함합니다. 포터블 연결 범위는
-SQLite이며 기존 JDBC 프로필은 표시·보존합니다. 소스 Studio의 SQLite/JDBC 지원은
-유지합니다. 별도의 폐기용 실행 환경 진단, 실제 frozen EXE CI, 파일 해시와 빌드
-출처를 기록하며 모델 서버는 별도로 설정합니다.
+Windows x64 폴더형 미리보기는 Python/Tk/SQLite를 포함합니다. RFC-0033의 최초
+연결 범위는 SQLite였고, RFC-0036은 외부 Java/JAR 기반 로컬 PostgreSQL 연결을
+추가합니다. 소스 Studio와 Java 경로 항목을 생략한 기존 프로필은 호환됩니다.
+별도의 폐기용 실행 환경 진단, 실제 frozen EXE CI, 파일 해시와 빌드 출처를
+기록하며 모델 서버와 Java/JAR는 별도로 설정합니다.
 
 [PR #84](https://github.com/EricSeokgon/dbnavi/pull/84)를 통합한 main `99c29f52e5b31`의
 [Reference](https://github.com/EricSeokgon/dbnavi/actions/runs/48477312864)·

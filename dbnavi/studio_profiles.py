@@ -79,7 +79,8 @@ def validate_config(config):
     common={'name','engine','allow_tables'}
     engine=config.get('engine')
     fields={'db'} if engine=='sqlite' else {'jdbc_url','user','schema','wire_jar','driver_jar'} if engine=='jdbc' else None
-    if fields is None or set(config) not in (common|fields,common|fields|{'audit_db'}):
+    optional={'audit_db'}|({'java_executable'} if engine=='jdbc' else set())
+    if fields is None or not (common|fields<=set(config)<=common|fields|optional):
         raise invalid()
     name=_text(config['name'],80)
     if name!=name.strip():
@@ -104,6 +105,8 @@ def validate_config(config):
             raise invalid()
         out.update(jdbc_url=url,user=user,schema=schema,
                    wire_jar=_path(config['wire_jar']),driver_jar=_path(config['driver_jar']))
+        if 'java_executable' in config:
+            out['java_executable']=_path(config['java_executable'])
     if 'audit_db' in config:
         out['audit_db']=_path(config['audit_db'])
     try:
@@ -195,6 +198,8 @@ class ProfileStore:
 
     def separate(self,config):
         fields=('db',) if config['engine']=='sqlite' else ('wire_jar','driver_jar')
+        if 'java_executable' in config:
+            fields=(*fields,'java_executable')
         files=[Path(config[field]) for field in fields]
         for path in files:
             if _same_file(path,self.path):
@@ -276,6 +281,14 @@ def probe_profile(store,profile,password=None,*,enable_explain=False):
         raise invalid()
     config=store.current(profile).config
     store.separate(config)
+    java='java'
+    if 'java_executable' in config:
+        java_path=Path(config['java_executable']).resolve(strict=True)
+        if (not java_path.is_file() or
+                (os.name=='nt' and java_path.suffix.lower()!='.exe') or
+                (os.name!='nt' and not os.access(java_path,os.X_OK))):
+            raise unavailable()
+        java=str(java_path)
     # Validate the selected existing audit file before any source work. Never
     # create it here or fall back to an unaudited session when validation fails.
     audit=AuditStore(config['audit_db']) if 'audit_db' in config else None
@@ -294,10 +307,10 @@ def probe_profile(store,profile,password=None,*,enable_explain=False):
                      'DBNAVI_ALLOWED_TABLES':','.join(config['allow_tables'])}
         if enable_explain:
             read_config['DBNAVI_RELATIONAL_READ']='1'
-        service=JdbcService(config['wire_jar'],config['driver_jar'],read_config=read_config)
+        service=JdbcService(config['wire_jar'],config['driver_jar'],java=java,read_config=read_config)
     if audit is not None:
         service=AuditedService(service,audit,'cli')
-    protected=(store.path,*(config[key] for key in ('db','audit_db','wire_jar','driver_jar') if key in config))
+    protected=(store.path,*(config[key] for key in ('db','audit_db','wire_jar','driver_jar','java_executable') if key in config))
     client=StudioClient(service,protected_paths=protected)
     dialect,objects=client.refresh()
     expected='sqlite' if config['engine']=='sqlite' else 'postgresql'

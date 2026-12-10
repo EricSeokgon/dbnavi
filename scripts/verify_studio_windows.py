@@ -17,6 +17,9 @@ import time
 from dbnavi import display_version
 from dbnavi.studio_layout_check import SECTIONS as LAYOUT_SECTIONS
 from dbnavi.studio_profiles import init_profile_store
+from dbnavi.studio_jdbc_runtime_check import (
+    JDBC_CHECKS, JDBC_FAILURE_CODES, JDBC_STAGES, load_jdbc_check_config,
+)
 
 
 REPORT_LIMIT = 16 * 1024
@@ -86,7 +89,7 @@ def _unique_keys(pairs):
     return result
 
 
-def validate_runtime_report(raw, expected_version):
+def validate_runtime_report(raw, expected_version, *, jdbc=False):
     if type(raw) is not bytes or len(raw) > REPORT_LIMIT:
         raise PortableVerificationError('Runtime report is missing or oversized.')
     try:
@@ -98,8 +101,9 @@ def validate_runtime_report(raw, expected_version):
     if (type(report) is not dict or set(report) != fields
             or type(report['schema_version']) is not int or report['schema_version'] != 1
             or report['product_version'] != expected_version
-            or report['scope'] != 'sqlite_portable' or report['status'] != 'passed'
-            or report['frozen'] is not True or report['checks'] != list(RUNTIME_CHECKS)
+            or report['scope'] != ('jdbc_portable_external' if jdbc else 'sqlite_portable')
+            or report['status'] != 'passed'
+            or report['frozen'] is not True or report['checks'] != list(JDBC_CHECKS if jdbc else RUNTIME_CHECKS)
             or report['failure'] is not None):
         raise PortableVerificationError('Frozen runtime report did not pass the required checks.')
     runtime = report['runtime']
@@ -112,7 +116,7 @@ def validate_runtime_report(raw, expected_version):
     return report
 
 
-def runtime_failure_summary(raw):
+def runtime_failure_summary(raw, *, jdbc=False):
     """Expose only the diagnostic's fixed failure vocabulary to build logs."""
     if type(raw) is not bytes or len(raw) > REPORT_LIMIT:
         return 'no valid failure report'
@@ -124,9 +128,11 @@ def runtime_failure_summary(raw):
     stages = (*RUNTIME_CHECKS, 'synthetic_setup', 'temporary_cleanup', 'runtime',
               *(name + '_' + section for name in ('tk_layout_100', 'tk_layout_125', 'tk_layout_150')
                 for section in LAYOUT_SECTIONS))
+    if jdbc:
+        stages = JDBC_STAGES
     if (type(failure) is dict and set(failure) == {'code', 'check'}
             and type(failure['code']) is str and type(failure['check']) is str
-            and failure['code'] in ('CHECK_FAILED', 'TK_UNAVAILABLE')
+            and failure['code'] in (JDBC_FAILURE_CODES if jdbc else ('CHECK_FAILED', 'TK_UNAVAILABLE'))
             and failure['check'] in stages):
         return failure['code'] + '/' + failure['check']
     return 'no valid failure report'
@@ -229,12 +235,21 @@ def _open_and_close(executable, arguments, title, cwd, environment):
             process.wait(timeout=10)
 
 
-def verify_bundle(bundle_directory, *, source_directory, expected_version=None):
+def verify_bundle(bundle_directory, *, source_directory, expected_version=None, jdbc_check_config=None):
     if sys.platform != 'win32':
         raise PortableVerificationError('Frozen Windows verification requires Windows.')
     expected_version = expected_version or display_version()
     bundle_directory = Path(bundle_directory).resolve(strict=True)
     source_directory = Path(source_directory).resolve(strict=True)
+    config_input = Path(jdbc_check_config).resolve(strict=True) if jdbc_check_config is not None else None
+    config_digest = file_sha256(config_input) if config_input is not None else None
+    jdbc_config = load_jdbc_check_config(config_input) if config_input is not None else None
+    if config_input is not None and file_sha256(config_input) != config_digest:
+        raise PortableVerificationError('The explicit JDBC fixture configuration changed.')
+    jdbc_password = os.environ.get('DBNAVI_STUDIO_CHECK_PASSWORD') if jdbc_config is not None else None
+    if jdbc_config is not None and (not isinstance(jdbc_password, str) or not 1 <= len(jdbc_password) <= 4096
+                                    or '\x00' in jdbc_password):
+        raise PortableVerificationError('The explicit JDBC diagnostic password is missing or invalid.')
     before = snapshot_bundle(bundle_directory)
     if 'DBNaviStudio.exe' not in before:
         raise PortableVerificationError('DBNaviStudio.exe is missing from the bundle.')
@@ -251,6 +266,7 @@ def verify_bundle(bundle_directory, *, source_directory, expected_version=None):
         child_temp = temporary / 'temporary data'
         child_temp.mkdir()
         environment = isolated_environment(os.environ, _windows_directory(), child_temp)
+        environment.pop('DBNAVI_STUDIO_CHECK_PASSWORD', None)
         if any(shutil.which(name, path=environment['PATH']) is not None
                for name in ('python.exe', 'python3.exe', 'py.exe')):
             raise PortableVerificationError('Python commands remain available on the isolated PATH.')
@@ -275,12 +291,56 @@ def verify_bundle(bundle_directory, *, source_directory, expected_version=None):
         _open_and_close(executable, ['--profile-db', profile], MANAGER_TITLE, cwd, environment)
         if profile.read_bytes() != profile_before:
             raise PortableVerificationError('Opening the existing profile store changed its bytes.')
+        jdbc_report = None
+        external_runtime = None
+        if jdbc_config is not None:
+            external = temporary / '외부 JDBC dependencies'
+            external.mkdir()
+            config = dict(jdbc_config)
+            dependency_hashes = {key: file_sha256(config[key])
+                                 for key in ('java_executable', 'wire_jar', 'driver_jar')}
+            if Path(config['java_executable']).is_relative_to(source_directory):
+                raise PortableVerificationError('Java must be installed outside the source checkout.')
+            for key, filename in (('wire_jar', 'DBNavi wire.jar'), ('driver_jar', 'PostgreSQL driver.jar')):
+                target = external / filename
+                shutil.copyfile(config[key], target)
+                config[key] = str(target)
+            config_path = external / 'fixture config.json'
+            with config_path.open('x', encoding='utf-8') as stream:
+                json.dump(config, stream, ensure_ascii=True)
+            config_before = config_path.read_bytes()
+            jdbc_environment = dict(environment)
+            jdbc_environment['DBNAVI_STUDIO_CHECK_PASSWORD'] = jdbc_password
+            jdbc_report_path = temporary / 'JDBC runtime report.json'
+            arguments = ['--check-jdbc-runtime', jdbc_report_path, '--jdbc-check-config', config_path]
+            code = _run(executable, arguments, cwd, jdbc_environment, 180)
+            try:
+                with jdbc_report_path.open('rb') as stream:
+                    jdbc_raw = stream.read(REPORT_LIMIT + 1)
+            except OSError:
+                raise PortableVerificationError('Packaged JDBC runtime report was not created.') from None
+            if code != 0:
+                raise PortableVerificationError('Packaged JDBC diagnostic failed: '
+                                                + runtime_failure_summary(jdbc_raw, jdbc=True) + '.')
+            jdbc_report = validate_runtime_report(jdbc_raw, expected_version, jdbc=True)
+            if (_run(executable, arguments, cwd, jdbc_environment, 20) != 2
+                    or jdbc_report_path.read_bytes() != jdbc_raw):
+                raise PortableVerificationError('An existing JDBC runtime report was not preserved.')
+            if config_path.read_bytes() != config_before:
+                raise PortableVerificationError('The explicit JDBC fixture configuration changed.')
+            if file_sha256(config_input) != config_digest:
+                raise PortableVerificationError('The explicit JDBC fixture configuration changed.')
+            if (any(file_sha256(config[key]) != value for key, value in dependency_hashes.items())
+                    or any(file_sha256(jdbc_config[key]) != value for key, value in dependency_hashes.items())):
+                raise PortableVerificationError('The external Java or JAR files changed during verification.')
+            external_runtime = {key + '_sha256': value for key, value in dependency_hashes.items()}
         if snapshot_bundle(copied) != before:
             raise PortableVerificationError('Verification changed the bundled files.')
     if snapshot_bundle(bundle_directory) != before:
         raise PortableVerificationError('Verification changed the original bundled files.')
-    return {
-        'schema_version': 1, 'status': 'passed', 'scope': 'sqlite_portable',
+    result = {
+        'schema_version': 1, 'status': 'passed',
+        'scope': 'sqlite_jdbc_external_portable' if jdbc_config is not None else 'sqlite_portable',
         'product_version': expected_version,
         'executable_sha256': before['DBNaviStudio.exe']['sha256'],
         'runtime_report': report,
@@ -289,16 +349,24 @@ def verify_bundle(bundle_directory, *, source_directory, expected_version=None):
                    'no_args_start_closed', 'existing_profile_manager_closed',
                    'profile_store_unchanged', 'bundle_unchanged'],
     }
+    if jdbc_report is not None:
+        result['jdbc_runtime_report'] = jdbc_report
+        result['external_runtime'] = external_runtime
+        result['checks'].extend(['external_java_and_jars', 'existing_jdbc_report_preserved',
+                                 'jdbc_configuration_unchanged', 'external_dependencies_unchanged'])
+    return result
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--bundle-directory', type=Path, required=True)
     parser.add_argument('--source-directory', type=Path, required=True)
+    parser.add_argument('--jdbc-check-config', type=Path)
     args = parser.parse_args(argv)
     try:
-        report = verify_bundle(args.bundle_directory, source_directory=args.source_directory)
-    except (PortableVerificationError, OSError):
+        report = verify_bundle(args.bundle_directory, source_directory=args.source_directory,
+                               jdbc_check_config=args.jdbc_check_config)
+    except (PortableVerificationError, OSError, ValueError):
         print('FAIL frozen Windows Studio verification.', file=sys.stderr)
         return 1
     print(json.dumps(report, ensure_ascii=True, indent=2))

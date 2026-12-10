@@ -107,7 +107,10 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(a.refresh()[1][0].name,'customers')
 
     def test_jdbc_subprocess_config_isolated(self):
-        p=self.store.save(self.pg)
+        java=self.root/'java 선택.exe'
+        java.write_bytes(b'synthetic executable; subprocess mocked')
+        java.chmod(0o700)
+        p=self.store.save({**self.pg,'java_executable':str(java)})
         second=self.store.save({**self.pg,'name':'Second PG','user':'other_reader','allow_tables':['customers']})
         seen=[]
         def run(command,**kw):
@@ -134,7 +137,7 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(a.objects[0].name,'orders')
         self.assertEqual(b.objects[0].name,'customers')
         self.assertEqual({Path(path).resolve() for path in a.protected_paths},
-                         {self.path.resolve(),self.jar.resolve(),self.driver.resolve()})
+                         {self.path.resolve(),self.jar.resolve(),self.driver.resolve(),java.resolve()})
         for env,method,command in seen:
             self.assertNotIn('DBNAVI_WRITE_DB_PASSWORD',env)
             self.assertNotIn('DBNAVI_CANONICAL_VALUES',env)
@@ -142,8 +145,32 @@ class ProfileTests(unittest.TestCase):
             self.assertNotIn(env['DBNAVI_DB_PASSWORD'],' '.join(command))
         self.assertEqual([e[0]['DBNAVI_DB_PASSWORD'] for e in seen],
                          ['first-session-secret']*2+['second-session-secret']*2+['first-session-secret'])
+        self.assertEqual([item[2][0] for item in seen], [str(java)]*2+['java']*2+[str(java)])
         for secret in (b'first-session-secret',b'second-session-secret',b'writer-secret'):
             self.assertNotIn(secret,self.path.read_bytes())
+
+    def test_optional_java_path_roundtrip_and_invalid_runtime_precede_dispatch(self):
+        original=self.store.save(self.pg)
+        self.assertNotIn('java_executable',ProfileStore(self.path).current(original).config)
+        missing=self.root/'missing java.exe'
+        updated=self.store.save({**self.pg,'java_executable':str(missing)},original)
+        self.assertEqual(ProfileStore(self.path).current(updated).config['java_executable'],str(missing))
+        with patch('dbnavi.studio_profiles.JdbcService') as jdbc, \
+                patch('dbnavi.studio_profiles.AuditStore') as audit:
+            with self.assertRaises((OSError,NaviError)):
+                probe_profile(self.store,updated,'session-only-password')
+            jdbc.assert_not_called()
+            audit.assert_not_called()
+        restored=self.store.save(self.pg,updated)
+        self.assertEqual(restored.config,original.config)
+        for config in ({**self.pg,'java_executable':'java'},
+                       {**self.pg,'java_executable':''},
+                       {**self.pg,'java_executable':str(self.path)},
+                       {**self.sqlite,'java_executable':str(missing)}):
+            with self.subTest(config=config),self.assertRaises(NaviError):
+                self.store.save(config)
+        with self.assertRaises(NaviError):
+            self.store.save({**self.pg,'java_executable':str(missing),'audit_db':str(missing)})
 
     def test_missing_source_and_password_fail_closed(self):
         p=self.store.save({**self.sqlite,'db':str(self.root/'missing.sqlite')})
