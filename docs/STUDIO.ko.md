@@ -1,8 +1,8 @@
 # DBNavi Studio 실행 가이드
 
 실행 가능한 Python/Tkinter 데스크톱 GUI입니다. 기본 작업공간은
-v0.5.0-alpha.1에서 도입했으며, 아래에는 alpha.2~8에서 추가한 기능을
-함께 안내합니다. 일반 Studio는 기존 읽기 전용 엔진을 재사용합니다.
+v0.5.0-alpha.1에서 도입했으며, 아래에는 alpha.2~8과 이후 Unreleased에서 추가한
+기능을 함께 안내합니다. 일반 Studio는 기존 읽기 전용 엔진을 재사용합니다.
 별도 합성 변경 창의 범위와 검증 상태는 [개발 현황](STUDIO_STATUS.ko.md)을 참고하십시오.
 Windows에서는 Python 3.11 이상과 Tkinter가 포함된 Python 설치가 필요합니다.
 별도 GUI 프레임워크 설치는 필요하지 않습니다. Linux에서 Tkinter가 없으면
@@ -67,8 +67,13 @@ SQL 지원 범위는 PostgreSQL 제한 SELECT 어댑터를 따릅니다.
 
 연결 프로파일, 테이블 검색·선언 FK ERD, 메타데이터 자동완성, AI 조회,
 별도 합성 변경 창, 실행 계획 분석 및 이력 화면은 alpha.2~8에서 추가했습니다.
-각 버전별 사용 절차는 아래 가이드로 연결됩니다. 프로파일에 비밀번호를
-저장하는 기능, 여러 DB 동시 연결, 결과 내보내기, 강제 취소와 Windows 설치
+명시적인 SQL 파일 열기·저장도 Unreleased로 통합했습니다. 현재 검색·정렬된
+반환 표시 셀만 저장하는 **Export displayed CSV**도
+[PR #83](https://github.com/EricSeokgon/dbnavi/pull/83)의 기능 커밋에서 구현·로컬 및
+원격 CI 검증을 완료했습니다. 원본 DB 전체를 내보내거나 잘린 값을 복구하지
+않으며 표시 문자열·타입 태그·잘림 표시는 CSV에 남습니다. 각 기능의 사용 절차는
+아래 가이드로 연결됩니다. 프로파일에 비밀번호를
+저장하는 기능, 여러 DB 동시 연결, DB 전체·원본 값 내보내기, 강제 취소와 Windows 설치
 패키지는 아직 제공하지 않습니다. 일반 Studio에서 운영 데이터 변경을
 수행하는 기능도 제공하지 않습니다.
 
@@ -88,6 +93,8 @@ AI 제안·검토·데모 결과 표시도 별도로 확인했으며, 전체 화
 
 ## SQL Editor 및 결과 탐색 (alpha.4)
 [SQL Editor 실행 가이드](STUDIO_SQL.ko.md)를 참고하십시오. 최대 5개 로컬 편집 탭, 키워드 강조/정리, 명시적 메타데이터 자동완성, 반환 결과 검색/정렬을 제공합니다.
+같은 가이드에서 Unreleased의 Open SQL / Save SQL / Save SQL as와
+Export displayed CSV의 파일 형식·확인 절차·검증 범위를 설명합니다.
 
 ## AI Query Assistant (alpha.5)
 [AI Query 실행 가이드](STUDIO_AI.ko.md)를 참고하십시오. 선택 메타데이터와 명시 동의 기반 제안, 검토 후 1회 실행, 오류 진단/재제안 기능을 제공합니다. 로컬 보완에는 모델 제한 시간과 reasoning 옵션도 포함됩니다. 합성 SQLite의 실제 모델 평가 결과와 남은 품질 검증 범위는 [개발 현황](STUDIO_STATUS.ko.md)을 참고하십시오.

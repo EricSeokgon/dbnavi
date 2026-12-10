@@ -68,7 +68,7 @@ class StudioSQLFileUITests(unittest.TestCase):
         app.names={};app.selected=None;app.table=None
         for name in ('refresh_button','new_query_button','close_query_button','open_sql_button',
                      'save_sql_button','save_sql_as_button','format_button','complete_button',
-                     'validate_button','result_search_entry','search_entry','erd_button',
+                     'validate_button','result_search_entry','export_csv_button','search_entry','erd_button',
                      'describe_button','template_button','run_button','params_entry',
                      'rows_entry','timeout_entry','objects','ai_panel','performance','history'):
             setattr(app,name,Mock())

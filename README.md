@@ -83,9 +83,11 @@ separate `studio-change` window require their own policy, review and apply steps
 
 User authentication, independent approver authentication, column masking, central
 tamper-resistant audit, general/production writes and production workload guarantees
-are not implemented. Automatic tab/session restoration and result export are not
-provided. Explicit SQL-text files are the Unreleased increment described below;
-they do not separately serialize binds, limits, results or connection credentials. Tk and a display are
+are not implemented. Automatic tab/session restoration and full/raw database export
+are not provided. Explicit SQL-text files are implemented under Unreleased; they
+do not separately serialize binds, limits, results or connection credentials.
+The separate displayed-result CSV increment below has passed local and exact
+feature-commit CI validation. Tk and a display are
 required, and no standalone installer is
 included. OS isolation and least privilege remain necessary. See [SECURITY.md](SECURITY.md)
 and the [current status](docs/STUDIO_STATUS.ko.md). The name and distribution rights
@@ -231,7 +233,7 @@ back to an unaudited session. Connection checks do not create audit events.
 Search visible tables by name/schema and build a metadata-only ERD for 1–12 filtered tables. Inspect ordered declared FK pairs, including composite and self references; implicit target columns remain unnamed. Select an edge or drill into table details. No inferred cardinality, row reads or writes. See [RFC-0021](docs/rfcs/0021-studio-erd.md) and [Korean guide](docs/STUDIO_ERD.ko.md).
 
 ### v0.5.0-alpha.4: Studio SQL editor and result navigation
-Open up to five query tabs with independent editor settings and last results. Highlight common lexical tokens, normalize keyword capitalization, choose explicit visible metadata completion, validate input bounds and sort/filter returned display rows. SQL policy remains with the read engine. Tab/session state stays in memory; explicit SQL files are described below, and result export is not provided. AI uses a separate tab, and synthetic changes use a separate window. See [RFC-0022](docs/rfcs/0022-studio-sql-editor.md) and [Korean guide](docs/STUDIO_SQL.ko.md).
+Open up to five query tabs with independent editor settings and last results. Highlight common lexical tokens, normalize keyword capitalization, choose explicit visible metadata completion, validate input bounds and sort/filter returned display rows. SQL policy remains with the read engine. Tab/session state stays in memory; explicit SQL files and the separate displayed-CSV increment are described below. AI uses a separate tab, and synthetic changes use a separate window. See [RFC-0022](docs/rfcs/0022-studio-sql-editor.md) and [Korean guide](docs/STUDIO_SQL.ko.md).
 
 #### Unreleased: explicit SQL files
 
@@ -255,7 +257,46 @@ confirmation before replacing an existing file, while external changes block an
 overwrite. Linked/nonregular files and configured source/audit/profile/glossary/JAR files
 are rejected. See the [SQL guide](docs/STUDIO_SQL.ko.md) for the format, atomic-save
 and trusted-local filesystem limits. This increment keeps the source and protocol
-versions unchanged and adds no automatic session restore or result export.
+versions unchanged and adds no automatic session restore. Displayed-result CSV is
+the separate RFC-0032 increment below.
+
+#### Unreleased: export displayed CSV (implemented and feature-commit CI verified)
+
+[RFC-0032](docs/rfcs/0032-studio-csv-export.md) adds **Export displayed CSV** to
+SQL workspace. It saves the current tab's already returned display cells in the
+current search/sort order, including matching rows outside the scroll viewport.
+It does not rerun a query, fetch additional rows, recover clipped values or call
+a model/audit service. A retained valid result may be exported while disconnected;
+busy, closed, invalid-filter and no-result states block export. Zero matching rows
+may produce headers only. Complete grid/display/byte validation runs before the
+first confirmation, separately from button readiness.
+
+The format is UTF-8 BOM, comma-separated, all fields quoted, with CRLF records.
+JSON string quotes, `null`, typed tags, escaped controls and clipped markers remain
+display text. Formula-looking fields receive a leading apostrophe; exact ASCII
+JSON negative numbers are exempt for data cells, but not headers. The confirmation
+shows displayed/returned counts and display-format limits, plus truncation and
+prefixed-field notices when applicable. This is a bounded display copy, not a
+raw-value round-trip format or a guarantee about every spreadsheet application's
+interpretation.
+
+Use a `.csv` path, at most 16 MiB, and confirm an existing-target overwrite. Known
+configured files and all open SQL file paths are protected; linked/nonregular
+targets and external-change conflicts are rejected before an atomic replacement.
+Export preserves SQL text, dirty/file state, binds, limits, results, filters and AI
+consent. See the [SQL guide](docs/STUDIO_SQL.ko.md) and
+[Studio status](docs/STUDIO_STATUS.ko.md) for the local-filesystem limits and
+separate CSV validation status. The local full suite passed 425 of 438 tests with
+13 existing environment skips; all 37 new CSV tests passed within the Studio
+selection. [PR #83](https://github.com/EricSeokgon/dbnavi/pull/83) feature commit
+`8f6e53f3271b90f810000734e5de4766cb7c6ba5` passed
+[Reference](https://github.com/EricSeokgon/dbnavi/actions/runs/48442216299) and
+[Java/PostgreSQL](https://github.com/EricSeokgon/dbnavi/actions/runs/48442216224)
+CI: Windows Studio 200/200; Java job 435/438 with 3 Windows PowerShell skips; actual
+Tk CSV and SQL-file paths on both SQLite and PostgreSQL plus existing regression.
+These links identify the tested feature commit. Native Windows file-dialog and
+display-scale usability remains a separate check. The source and Core Read
+versions remain unchanged.
 
 ### v0.5.0-alpha.5: Studio local AI query assistant
 Open the AI query tab on a configured read-only source, choose 1–4 visible tables and a local model, consent to each question/metadata transfer, then separately review and confirm the exact compiled read request. Single-table select/count, bounded results and one explicit QUERY_FAILED correction. No automatic execution, saved AI settings or result/model feedback. See [RFC-0023](docs/rfcs/0023-studio-ai-query.md) and [Korean guide](docs/STUDIO_AI.ko.md). Broader real-model validation remains tracked in #24; reviewed local evidence is scoped in the [Studio status](docs/STUDIO_STATUS.ko.md).
