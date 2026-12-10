@@ -38,7 +38,20 @@ foreach ($taskRequiredFile in @($taskJava, $taskPgCtl, $taskInitDb, $taskPsql, $
         throw 'A required external Java or PostgreSQL executable is missing.'
     }
 }
-$taskPython = (Get-Command python -CommandType Application -ErrorAction Stop).Source
+$taskPythonCommand = Get-Command python.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1
+$taskPython = [string]$taskPythonCommand.Source
+if (-not [IO.Path]::IsPathFullyQualified($taskPython) -or
+    [IO.Path]::GetExtension($taskPython) -ne '.exe' -or
+    -not (Test-Path -LiteralPath $taskPython -PathType Leaf)) {
+    throw 'A single existing Python executable is required for the portable build.'
+}
+# Validate the exact executable before copying Java or starting PostgreSQL.
+# Diagnostic output is fixed; Python errors do not expose local environment text.
+& $taskPython -c 'import importlib.metadata, struct, sys; sys.exit(0 if sys.version_info[:2] == (3, 12) and struct.calcsize("P") == 8 and importlib.metadata.version("pyinstaller") == "6.22.3" else 1)' 2>&1 | Out-Null
+if ($LASTEXITCODE -ne 0) {
+    throw 'The portable build requires Python 3.12 x64 and PyInstaller 6.22.3.'
+}
+Write-Output 'PASS Windows portable Python build prerequisite.'
 $taskRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $taskFixture = Join-Path $env:RUNNER_TEMP ('dbnavi-postgres-' + [guid]::NewGuid().ToString('N'))
 $taskData = Join-Path $taskFixture 'data'
@@ -55,6 +68,9 @@ $taskFixtureOwned = $false
 $taskStarted = $false
 $taskStopped = $true
 $taskFailure = $null
+$taskFailureCategory = 'Other'
+$taskFailureException = 'Other'
+$taskFailureLine = 0
 $taskStage = 'prepare'
 $taskEnvironmentNames = @('PGPASSWORD', 'PGCONNECT_TIMEOUT', 'PGSSLMODE', 'PGSERVICE',
     'PGSERVICEFILE', 'PGOPTIONS', 'PGPASSFILE', 'DBNAVI_STUDIO_CHECK_PASSWORD')
@@ -174,7 +190,27 @@ try {
     $taskStage = 'complete'
 } catch {
     # Never print an exception that might include a password or command payload.
-    $taskFailure = $taskStage
+    $taskFailure = if ($taskStage -in @('prepare', 'java', 'driver', 'wire', 'initialize', 'start', 'provision', 'build', 'complete')) {
+        $taskStage
+    } else { 'unknown' }
+    $taskCategory = $_.CategoryInfo.Category.ToString()
+    if ($taskCategory -in @('InvalidOperation', 'InvalidArgument', 'ResourceUnavailable',
+        'ObjectNotFound', 'PermissionDenied', 'OperationStopped', 'NotSpecified',
+        'ReadError', 'WriteError', 'SyntaxError', 'InvalidData', 'ParserError', 'LimitsExceeded')) {
+        $taskFailureCategory = $taskCategory
+    }
+    $taskException = $_.Exception.GetType().FullName
+    if ($taskException -in @('System.Management.Automation.RuntimeException',
+        'System.Management.Automation.CommandNotFoundException',
+        'System.Management.Automation.ParameterBindingException',
+        'System.Management.Automation.ParseException', 'System.IO.IOException',
+        'System.UnauthorizedAccessException', 'System.InvalidOperationException', 'System.ArgumentException')) {
+        $taskFailureException = $taskException
+    }
+    $taskLine = $_.InvocationInfo.ScriptLineNumber
+    if ($taskLine -is [int] -and $taskLine -ge 1 -and $taskLine -le 10000) {
+        $taskFailureLine = $taskLine
+    }
 } finally {
     if ($taskStarted) {
         try {
@@ -209,6 +245,8 @@ if (-not $taskStopped) {
     throw 'The disposable PostgreSQL fixture did not stop cleanly.'
 }
 if ($null -ne $taskFailure) {
-    throw ('The portable PostgreSQL fixture failed at stage: ' + $taskFailure + '.')
+    throw ('The portable PostgreSQL fixture failed at stage: ' + $taskFailure +
+        '; category: ' + $taskFailureCategory + '; exception: ' + $taskFailureException +
+        '; script line: ' + $taskFailureLine + '.')
 }
 Write-Output 'PASS frozen Windows Studio PostgreSQL fixture and portable archive; owned cluster stopped.'
