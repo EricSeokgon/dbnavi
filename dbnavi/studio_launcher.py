@@ -1,4 +1,4 @@
-"""Explicit desktop startup for source Studio and the SQLite portable preview.
+"""Explicit desktop startup for source Studio and the Windows portable preview.
 
 This entry is deliberately limited to managed read workspaces. It does not proxy
 the general CLI or create a default source, profile store, audit log or model.
@@ -45,6 +45,10 @@ def _parser():
                         help='Opt in to the existing non-executing query Explain feature')
     parser.add_argument('--check-runtime', metavar='REPORT.json',
                         help='Check the packaged runtime using disposable data and create a new report')
+    parser.add_argument('--check-jdbc-runtime', metavar='REPORT.json',
+                        help='Check external Java and a configured disposable PostgreSQL fixture')
+    parser.add_argument('--jdbc-check-config', metavar='CONFIG.json',
+                        help='Explicit non-secret fixture configuration for --check-jdbc-runtime')
     parser.add_argument('--help', action='store_true', help='Show this help')
     parser.add_argument('--version', action='store_true', help='Show the Studio version')
     return parser
@@ -241,14 +245,19 @@ def _choose_store(*, enable_explain=False, sqlite_only=False):
 
 def main(argv=None):
     arguments = list(sys.argv[1:] if argv is None else argv)
+    diagnostic_options = ('--check-runtime', '--check-jdbc-runtime', '--jdbc-check-config')
     diagnostic = any(isinstance(value, str) and
-                     (value == '--check-runtime' or value.startswith('--check-runtime='))
-                     for value in arguments)
+                     any(value == option or value.startswith(option + '=')
+                         for option in diagnostic_options) for value in arguments)
     parser = _parser()
     try:
         args = parser.parse_args(arguments)
-        if args.check_runtime is not None and (args.profile_db is not None or args.enable_query_explain
-                                              or args.help or args.version):
+        launch_options = (args.profile_db is not None or args.enable_query_explain or args.help or args.version)
+        if args.check_runtime is not None and (launch_options or args.check_jdbc_runtime is not None
+                                              or args.jdbc_check_config is not None):
+            raise _ArgumentError
+        if ((args.check_jdbc_runtime is None) != (args.jdbc_check_config is None)
+                or (args.check_jdbc_runtime is not None and launch_options)):
             raise _ArgumentError
     except (_ArgumentError, TypeError, ValueError):
         if diagnostic:
@@ -265,23 +274,28 @@ def main(argv=None):
         except Exception:
             _write_message(RUNTIME_ERROR, error=True)
             return 1
+    if args.check_jdbc_runtime is not None:
+        try:
+            from .studio_jdbc_runtime_check import check_jdbc_runtime
+            return check_jdbc_runtime(Path(args.check_jdbc_runtime), Path(args.jdbc_check_config))
+        except Exception:
+            _write_message(RUNTIME_ERROR, error=True)
+            return 1
     if args.help:
         _inform(parser.format_help())
         return 0
     if args.version:
         _inform(f'DBNavi Studio v{display_version()} (spec {VERSION})')
         return 0
-    sqlite_only = bool(getattr(sys, 'frozen', False))
     try:
         if args.profile_db is not None:
             store = ProfileStore(Path(args.profile_db))
             explain = args.enable_query_explain
         else:
-            store, explain = _choose_store(enable_explain=args.enable_query_explain, sqlite_only=sqlite_only)
+            store, explain = _choose_store(enable_explain=args.enable_query_explain, sqlite_only=False)
         if store is None:
             return 0
-        return launch_manager(store, enable_explain=explain,
-                              supported_engines=('sqlite',) if sqlite_only else ('sqlite', 'jdbc'))
+        return launch_manager(store, enable_explain=explain, supported_engines=('sqlite', 'jdbc'))
     except Exception:
         _inform(STARTUP_ERROR, error=True)
         return 1

@@ -63,8 +63,8 @@ jobs:
           }
 
   studio-windows-portable:
-    runs-on: windows-latest
-    timeout-minutes: 15
+    runs-on: windows-2025
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
@@ -75,18 +75,22 @@ jobs:
         with:
           python-version: '3.12'
           architecture: x64
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
       - name: Install the pinned portable build dependency
         run: python -m pip install --disable-pip-version-check pyinstaller==6.22.3
-      - name: Build and verify the exact Windows portable ZIP
+      - name: Build and verify the exact Windows portable ZIP with disposable PostgreSQL
         id: bundle
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $taskOutput = Join-Path $env:RUNNER_TEMP ('dbnavi-portable-' + [guid]::NewGuid().ToString('N'))
-          python -m scripts.build_studio_windows --output-directory $taskOutput
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & '.\scripts\verify_studio_windows_postgres.ps1' -OutputDirectory $taskOutput
           $taskResult = Get-Content -LiteralPath (Join-Path $taskOutput 'build-result.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-          if ($taskResult.status -ne 'passed' -or $taskResult.source_revision -ne $env:GITHUB_SHA) {
+          if ($taskResult.status -ne 'passed' -or $taskResult.source_revision -ne $env:GITHUB_SHA -or
+              $taskResult.scope -ne 'sqlite_jdbc_external_portable') {
             throw 'Portable verification or checkout provenance did not match.'
           }
           if ($taskResult.archive.sha256 -notmatch '\A[0-9a-f]{64}\z') {
@@ -110,11 +114,13 @@ jobs:
           DBNAVI_ARTIFACT_DIGEST: ${{ steps.artifact.outputs.artifact-digest }}
         run: |
           @(
-            '## Windows x64 SQLite portable preview'
+            '## Windows x64 SQLite and external JDBC portable preview'
             ('Source commit: ' + $env:GITHUB_SHA)
             ('[Download the verified ZIP](' + $env:DBNAVI_PORTABLE_URL + ')')
             ('ZIP SHA-256: ' + $env:DBNAVI_PORTABLE_SHA)
             ('Actions artifact digest: ' + $env:DBNAVI_ARTIFACT_DIGEST)
-            'Includes Python and Tcl/Tk. Unsigned portable preview; no installer or release tag.'
+            'Includes Python and Tcl/Tk. PostgreSQL uses separately installed Java 21 and operator-selected JARs.'
+            'The copied bundle and final archived EXE both passed live PostgreSQL checks. Java, JARs and databases are not bundled.'
+            'Unsigned portable preview; no installer or release tag.'
             'Artifact retention: 14 days. GitHub sign-in and repository read access are required.'
           ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding UTF8

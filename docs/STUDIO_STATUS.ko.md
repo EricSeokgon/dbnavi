@@ -21,7 +21,7 @@ P0 통합 기준은 [PR #81](https://github.com/EricSeokgon/dbnavi/pull/81)을
 이 결과는 P0 통합 기준의 근거이며, 이후 RFC-0031 SQL 파일 및 RFC-0032 CSV
 기능의 검증을 대신하지 않습니다. SQL 파일 통합 기준과 새 CSV 상태는 각각
 7절과 8절에 기록하며, 시작 화면·Windows 포터블은 9절에 기록합니다.
-키보드 탐색은 10절, 배율 대응 구현과 정확한 기능 커밋의 실제 Tk·CI 검증은 11절에 기록합니다.
+키보드 탐색은 10절, 배율 대응은 11절, 포터블 외부 Java/PostgreSQL 증분은 12절에 기록합니다.
 새 변경은 해당 커밋의 두 필수 workflow와 실제 실행
 단계를 다시 확인합니다. 이전 원격 기준은
 `fbac5152439d8265c504f1978600c8f4cdc3f503`이며 당시
@@ -55,7 +55,7 @@ Windows 설치 패키지를 생성한 결과도 아닙니다.
 | 합성 변경 창 · alpha.6 | 별도 `studio-change`, `write_items.amount` 단일 행 후보·미리보기·승인·최종 적용·증적 확인 | 기준 CI, 운영자 Windows Tk SQLite smoke, [변경 테스트](../tests/test_studio_change.py) | 고정 합성 정책만 지원. 운영 쓰기·독립 승인자 인증·보상 변경 없음 |
 | 성능 분석 · alpha.7 | 비실행 구조화 Explain, 계획 트리·진단·메모리 비교, 선택적 로컬 감사 통계 | 기준 CI, 운영자 Windows Tk SQLite smoke, [성능 패널 테스트](../tests/test_studio_performance.py) | 실제 실행 성능이나 향상률을 보장하지 않음. ANALYZE·자동 튜닝 없음 |
 | 이력·증적 · alpha.8 | 조회 메타데이터, 세션 범위의 변경 이력, 원본 초안과 선택 기록 대조 후 증적 확인 | 기준 CI, 운영자 Windows Tk SQLite smoke, #76 종료, [이력 테스트](../tests/test_studio_history.py) | SQL·바인드·결과 행을 저장/재실행하지 않음. 중앙 감사·내보내기·삭제 없음 |
-| 시작·포터블 · RFC-0033 | 명시적 프로필 선택/생성, GUI 진입점, Windows x64 SQLite 폴더형 ZIP, 내장 합성 진단·manifest | PR #84 기능 커밋의 실제 Windows EXE·최종 ZIP 재실행 및 소스 Tk CI 통과. 다운로드 ZIP 1008개 파일의 해시 검증. 상세 근거는 9절 | 설치·서명·자동 업데이트 없음. frozen JDBC, 사용자 장비 DPI·네이티브 대화상자 검증은 별도 |
+| 시작·포터블 · RFC-0033/0036 | 명시적 프로필 선택/생성, GUI 진입점, Windows x64 폴더형 ZIP, SQLite 자체 진단과 외부 Java/PostgreSQL 진단·manifest | 최초 SQLite 포터블 근거는 9절. 새 외부 JDBC 구현과 실제 검증은 12절에 별도 기록 | 설치·서명·자동 업데이트 없음. Java/JAR 외부 설치 필요. 사용자 장비 DPI·네이티브 대화상자 검증은 별도 |
 | 배율 대응 · RFC-0035 | 글꼴을 측정한 표 행 높이, 작업 버튼 줄바꿈, 로컬 스크롤과 포커스 표시, 화면 크기에 맞춘 시작 창·연결 폼·일반 작업공간 | 기능 커밋 `be25e983`의 실제 Linux/Windows Tk·소스/frozen/최종 ZIP과 필수 `tk_layout_100/125/150` 통과. 두 CI workflow 성공. 상세 근거는 11절 | 새 Tk 창의 합성 배율 조건. 실제 OS DPI·모니터 전환·네이티브 대화상자·접근성 검증은 별도. ERD 캔버스 카드 글꼴과 합성 변경 창 제외 |
 
 설계와 사용법은 [기본 가이드](STUDIO.ko.md), [연결](STUDIO_CONNECTIONS.ko.md),
@@ -558,7 +558,75 @@ RFC-0035 배율 대응이 포함된 새 빌드가 아닙니다.**
 카드의 글꼴 배치와 별도 합성 변경 운영자 창은 이번 범위에서 제외**하며,
 일반 ERD의 관계 표와 탐색 컨트롤은 포함합니다.
 
-## 12. 후속 후보
+## 12. 포터블 외부 Java/PostgreSQL — RFC-0036
+
+**상태: 구현, 정확한 기능 커밋의 실제 Windows 포터블/PostgreSQL 및 전체 CI 검증 완료.**
+[설계](rfcs/0036-studio-portable-jdbc.md)의 기반은 PR #87을 통합한 main
+`8916e39086e262c32dd15af527a3a6122ad0634b`입니다. 제품·명세 버전은 유지합니다.
+
+JDBC 프로필에 선택적인 `java_executable` 경로와 Browse를 추가합니다. 항목을
+생략한 기존 프로필은 외부 PATH의 Java를 사용하며 저장 형식을 자동 변경하지
+않습니다. 실행 파일은 프로필·감사 파일과 분리하고 SQL/CSV 저장의 보호 대상에
+포함합니다. 비밀번호는 검사·열기마다 요청하고 프로필에 저장하지 않습니다.
+
+frozen Windows는 번들 PATH를 자식 환경에서 제거하고 외부 native EXE의 절대
+경로를 확정합니다. Java를 생성할 때만 번들 DLL 디렉터리를 잠시 해제하고
+자식 응답을 기다리기 전에 원래 값을 복원합니다. 잠금은 DBNavi의 Java 생성
+경로끼리 동기화하며, 다른 스레드의 무관한 native DLL 로딩을 통제하지 않습니다.
+소스 실행의 기존 전송 경로와 프로필별 reader 환경 분리는 유지합니다.
+
+SQLite의 기존 `--check-runtime`은 Java·모델을 호출하지 않습니다. 별도의
+`--check-jdbc-runtime REPORT --jdbc-check-config CONFIG`는 명시한 폐기용
+loopback fixture에서 실제 Tk 프로필 저장·검사·열기, 메타데이터, 제한된 바인딩
+조회, 범위 거부, 비공개 로컬 감사·이력·통계, 종료와 환경 보존을 검사합니다.
+설정·보고서는 제한된 JSON이며 비밀번호는 전용 환경 변수로만 전달합니다.
+
+Windows CI는 기존 설치 서비스와 분리한 새 PostgreSQL 17 임시 클러스터,
+외부 Java 21과 SHA-256을 고정한 pgJDBC 42.7.15를 사용합니다. 영문·공백 경로의
+외부 Java/JAR와 checkout 밖의 한글·공백 경로 포터블 EXE로 검사하며 최종 ZIP을 다시 풀어
+두 진단을 재실행해야 업로드합니다. 설정·EXE/JAR·번들 파일과 기존 보고서를
+보존하는지도 확인합니다. Java/JAR·DB·비밀번호·모델은 ZIP에 포함하지 않습니다.
+
+초기 실제 Windows 실행에서 Java 자체의 한글 설치 경로 DLL 로딩 실패와
+한글 JAR 클래스 경로의 `jdbc_java_main_class_unavailable`을 확인했습니다.
+Java 21 Windows 실행기는 인자를 시스템 코드 페이지로 변환하므로, 외부
+Java/JAR 경로는 해당 문자 집합에서 표현 가능해야 합니다. 호환성을 위해
+영문 경로를 권장하며 공백은 허용합니다. 앱·설정·프로필·감사·SQL/CSV의 한글
+경로 검사는 유지합니다. OS 문자 설정이나 Java 바이너리를 변경하지 않습니다.
+진단은 실행 실패·클래스 로딩·Wire 응답을 고정 분류로만 보고하며 원본 예외,
+표준 오류, 명령, 비밀번호나 SQL을 보고서에 추가하지 않습니다.
+
+기능 커밋 [`42ba4b021be3d2bcdd12b23d912d809733e81338`](https://github.com/EricSeokgon/dbnavi/commit/42ba4b021be3d2bcdd12b23d912d809733e81338)의
+[Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/runs/48535833121)와
+[Java/PostgreSQL integration](https://github.com/EricSeokgon/dbnavi/actions/runs/48535833126)이 모두 성공했습니다.
+동일한 head의 [PR Reference](https://github.com/EricSeokgon/dbnavi/actions/runs/48535846571)와
+[PR Java/PostgreSQL](https://github.com/EricSeokgon/dbnavi/actions/runs/48535846684)도 통과했습니다.
+변경 검토는 [PR #88](https://github.com/EricSeokgon/dbnavi/pull/88)에 있습니다.
+
+| 검사 | 해당 기능 커밋의 결과 |
+|---|---|
+| Windows Studio 회귀 | 361개 중 359개 통과·2개 건너뜀, 33.953초. POSIX 실행 권한·대소문자 구분 디렉터리는 Linux 검사에서 확인 |
+| Java 환경 전체 회귀 | 599개 중 594개 통과·Windows 전용 5개 건너뜀, 23.333초 |
+| 실제 Tk·기존 연동 | Linux/Windows 소스 화면, 키보드·100/125/150% 배율, SQLite/PostgreSQL SQL/CSV·AI·감사·성능·이력·별도 합성 변경 통과 |
+| 실제 frozen JDBC | 프로필 저장·검사·열기, 메타데이터, 바인딩 조회·행 제한, 허용 범위 거부, 감사·이력·통계·종료·환경 보존 등 11개 필수 검사 통과 |
+| 최종 ZIP | 실제 EXE와 최종 ZIP 재추출 후 SQLite 13개·JDBC 11개 검사 통과. 최종 검증 12개, 파일별 manifest·설정·외부 의존성 보존, 임시 PostgreSQL 정상 종료 |
+
+[검증 ZIP](https://github.com/EricSeokgon/dbnavi/actions/runs/48535833121/artifacts/16401445326)은
+**14,325,960바이트·1,008개 파일**이며 SHA-256은
+`0fee245a69731d87c70018feeb6aca6a50673e8782997382ec0d00219d08e393`입니다.
+빌드 로그와 산출물 API의 소스 SHA·크기·digest가 일치합니다. 보관 만료는
+**2026-12-24 20:30:40 KST**입니다. 실제 EXE 런타임은 Python 3.12.10 64비트,
+Tcl/Tk 8.6.15, SQLite 3.49.1이며 검증 scope는 `sqlite_jdbc_external_portable`입니다.
+이 근거는 해당 기능 커밋에 귀속됩니다. 이후 문서·main 커밋은 각각의 CI와
+산출물로 확인하며 **9~11절의 이전 SQLite ZIP은 이 증분의 JDBC 근거가 아닙니다.**
+
+로컬 전체 회귀는 **599개 중 584개 통과·15개 환경 건너뜀·실패 0개**,
+22.236초입니다. 새 44개 검사는 외부 실행 14개, JDBC 진단 18개, 포터블 통합
+8개, Windows fixture 2개와 프로필·런처 각 1개입니다. 15개 건너뜀에는 기존
+환경 검사 13개와 새 Windows 전용 2개가 포함됩니다. 이 로컬 수치는 실제
+Windows/native API·Tk/PostgreSQL 실행 결과를 대신하지 않습니다.
+
+## 13. 후속 후보
 
 1. **개발 기준점과 배포 준비:** 검증된 로컬 변경·문서·결과를 정리하고,
    원격 반영 시 해당 커밋의 필수 CI를 확인합니다. 현재 릴리스 workflow는

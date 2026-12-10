@@ -126,5 +126,8 @@ Windows x64 SQLite 폴더형 포터블을 다룹니다. 새 파일의 배타적 
 기능 커밋에서 실제 Windows EXE·최종 ZIP 재실행 및 기존 SQLite/PostgreSQL CI를
 통과했습니다. 새 기능 63개를 포함한 로컬 전체 검사는 501개 중 488개 통과·13개
 환경 건너뜀이며, 정확한 커밋·산출물은 [Studio 개발 현황](STUDIO_STATUS.ko.md)에
-기록합니다. 설치 프로그램·코드 서명·frozen PostgreSQL과 사용자 장비의
-네이티브 파일 선택창·DPI 수동 확인은 별도 단계로 유지합니다.
+기록합니다. 후속 [RFC-0036](rfcs/0036-studio-portable-jdbc.md)은 선택적인 Java
+실행 경로, frozen Windows의 외부 Java 환경 분리, 실제 PostgreSQL 진단과 최종 ZIP
+재검증을 구현합니다. 해당 기능 커밋의 CI 근거는 [개발 현황 12절](STUDIO_STATUS.ko.md)에
+기록합니다. Java/JAR는 외부 설치이며 비밀번호를 저장하지 않습니다. 설치 프로그램·
+코드 서명과 사용자 장비의 네이티브 파일 선택창·DPI 수동 확인은 별도 단계로 유지합니다.

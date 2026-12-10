@@ -18,6 +18,7 @@ import tempfile
 import zipfile
 
 from dbnavi import display_version
+from dbnavi.studio_jdbc_runtime_check import load_jdbc_check_config
 from scripts.verify_studio_windows import (
     PortableVerificationError, file_sha256, snapshot_bundle, verify_bundle,
 )
@@ -202,14 +203,16 @@ def manifest_files(bundle):
     return files
 
 
-def create_manifest(bundle, revision, *, metadata=None):
+def create_manifest(bundle, revision, *, metadata=None, scope='sqlite_portable'):
     if re.fullmatch(r'[0-9a-f]{40}', revision) is None:
         raise WindowsBuildError('Manifest source revision is invalid.')
+    if scope not in ('sqlite_portable', 'sqlite_jdbc_external_portable'):
+        raise WindowsBuildError('Manifest verification scope is invalid.')
     files = manifest_files(bundle)
     manifest = {
         'schema_version': 1, 'product': 'DBNavi Studio', 'product_version': display_version(),
         'source_revision': revision, 'source_tree_clean': True,
-        'scope': 'sqlite_portable', 'format': 'onedir',
+        'scope': scope, 'format': 'onedir',
         'executable': 'DBNaviStudio.exe', 'signed': False, 'byte_reproducible': False,
         'created_at_utc': datetime.now(timezone.utc).isoformat(),
         'build': metadata or {
@@ -265,9 +268,15 @@ def validate_archive(path, expected_files):
                 raise WindowsBuildError('Archive file bytes differ from the tested bundle.')
 
 
-def build(output_directory):
+def build(output_directory, *, jdbc_check_config=None):
     validate_build_runtime()
     revision = source_revision(ROOT)
+    if jdbc_check_config is not None:
+        load_jdbc_check_config(jdbc_check_config)
+        password = os.environ.get('DBNAVI_STUDIO_CHECK_PASSWORD', '')
+        if not 1 <= len(password) <= 4096 or '\x00' in password:
+            raise WindowsBuildError('The explicit JDBC diagnostic password is missing or invalid.')
+    scope = 'sqlite_jdbc_external_portable' if jdbc_check_config is not None else 'sqlite_portable'
     output = reserve_output(output_directory)
     environment = dict(os.environ)
     environment['PYINSTALLER_CONFIG_DIR'] = str(output / 'pyinstaller-cache')
@@ -284,11 +293,11 @@ def build(output_directory):
         raise WindowsBuildError('PyInstaller failed; the fresh build directory is preserved for inspection.')
     bundle = output / 'dist' / BUNDLE_NAME
     collect_notices(bundle)
-    initial_verification = verify_bundle(bundle, source_directory=ROOT)
+    initial_verification = verify_bundle(bundle, source_directory=ROOT, jdbc_check_config=jdbc_check_config)
     _write_json(bundle / 'verification.json', initial_verification)
     if source_revision(ROOT) != revision:
         raise WindowsBuildError('The source checkout changed during the build.')
-    manifest = create_manifest(bundle, revision)
+    manifest = create_manifest(bundle, revision, scope=scope)
     archive_path = output / ARCHIVE_NAME
     expected = create_archive(bundle, archive_path, manifest)
     # Verify the final archived files, including their manifest and first verification report.
@@ -301,7 +310,7 @@ def build(output_directory):
         extracted = destination / BUNDLE_NAME
         if snapshot_bundle(extracted) != expected:
             raise WindowsBuildError('Extracted archive differs from the tested bundle.')
-        final_verification = verify_bundle(extracted, source_directory=ROOT)
+        final_verification = verify_bundle(extracted, source_directory=ROOT, jdbc_check_config=jdbc_check_config)
         if snapshot_bundle(extracted) != expected:
             raise WindowsBuildError('Frozen verification changed the archive contents.')
     if snapshot_bundle(bundle) != expected:
@@ -311,7 +320,7 @@ def build(output_directory):
         stream.write(digest + '  ' + ARCHIVE_NAME + '\n')
     result = {
         'schema_version': 1, 'status': 'passed', 'source_revision': revision,
-        'product_version': display_version(), 'scope': 'sqlite_portable',
+        'product_version': display_version(), 'scope': scope,
         'archive': {'path': str(archive_path), 'bytes': archive_path.stat().st_size, 'sha256': digest},
         'archive_members': len(expected), 'verification': final_verification,
     }
@@ -323,9 +332,11 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output-directory', type=Path, required=True,
                         help='New output directory beneath an existing parent; never reused or deleted')
+    parser.add_argument('--jdbc-check-config', type=Path,
+                        help='Explicit disposable PostgreSQL fixture; verify external Java in the final EXE')
     args = parser.parse_args(argv)
     try:
-        result = build(args.output_directory)
+        result = build(args.output_directory, jdbc_check_config=args.jdbc_check_config)
     except (WindowsBuildError, PortableVerificationError) as error:
         print('Windows portable build failed: ' + str(error), file=sys.stderr)
         return 1

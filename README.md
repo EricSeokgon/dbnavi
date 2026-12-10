@@ -13,7 +13,8 @@
 DBNavi is an experimental open-source interface for AI agents and operators to
 inspect database metadata, plan bounded reads and review exact requests before
 execution. It includes SQLite and Java 21/JDBC PostgreSQL adapters, CLI/MCP access,
-a Python/Tk desktop Studio and a Windows x64 SQLite portable preview. Ordinary
+a Python/Tk desktop Studio and a Windows x64 portable preview. The verified
+portable build supports SQLite and local PostgreSQL through external Java/JDBC. Ordinary
 Studio and Core Read/MCP remain read-only; synthetic changes use a separate,
 policy-bound operator workflow. This project is an interface proposal rather than
 an approved industry standard. The source version above is independent of published releases.
@@ -21,34 +22,41 @@ an approved industry standard. The source version above is independent of publis
 ## Current development baseline — 2026-12-10
 
 The integrated implementation baseline used for this increment is main
-[`78e645be3350a89b9f7be8b75abe822ebc072cb5`](https://github.com/EricSeokgon/dbnavi/commit/78e645be3350a89b9f7be8b75abe822ebc072cb5).
+[`8916e39086e262c32dd15af527a3a6122ad0634b`](https://github.com/EricSeokgon/dbnavi/commit/8916e39086e262c32dd15af527a3a6122ad0634b).
 It includes model/input/profile-audit integration in [PR #81](https://github.com/EricSeokgon/dbnavi/pull/81),
 SQL files in [PR #82](https://github.com/EricSeokgon/dbnavi/pull/82), displayed CSV in
 [PR #83](https://github.com/EricSeokgon/dbnavi/pull/83), the desktop launcher and
 Windows portable build in [PR #84](https://github.com/EricSeokgon/dbnavi/pull/84),
 and keyboard navigation/help with guarded profile file selection in
-[PR #86](https://github.com/EricSeokgon/dbnavi/pull/86). Historical validation below
+[PR #86](https://github.com/EricSeokgon/dbnavi/pull/86), and scaled layout in
+[PR #87](https://github.com/EricSeokgon/dbnavi/pull/87). Historical validation below
 retains the exact source revisions to which each result belongs.
 
 The latest work keeps the product and Core Read versions unchanged. SQL files,
 CSV, portable distribution and keyboard navigation are integrated under
 [Unreleased](CHANGELOG.md); this work did not create a release tag or signed installer.
 
-The current source increment, [RFC-0035](docs/rfcs/0035-studio-scaled-layout.md) in
-[PR #87](https://github.com/EricSeokgon/dbnavi/pull/87), adds font-aware table rows,
-wrapping action groups and local scrolling that reveals focused controls in
-startup, profile management and the ordinary read workspace. It preserves
-keyboard navigation, edited fields, SQL/result/file state and AI consent/review;
-resize and focus changes do not start source, model or file actions.
+The current source increment, [RFC-0036](docs/rfcs/0036-studio-portable-jdbc.md) in
+[PR #88](https://github.com/EricSeokgon/dbnavi/pull/88),
+adds an optional explicit Java executable to JDBC profiles, isolates external Java
+from the frozen application's DLL/PATH settings, and enables loopback PostgreSQL
+connections in the portable manager. It also adds a separate, explicitly selected
+JDBC runtime diagnostic and a disposable Windows PostgreSQL build gate. Java,
+the DBNavi wire JAR and the PostgreSQL driver remain external dependencies.
 
 **Feature-commit validation complete:**
-[`be25e983fad5fa5a10df33a878b5b0f814734a7e`](https://github.com/EricSeokgon/dbnavi/commit/be25e983fad5fa5a10df33a878b5b0f814734a7e)
-passed [Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/runs/48506033083)
-and [Java/PostgreSQL CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48506033293),
-including actual Tk, Windows source/frozen and final-ZIP checks. The download
-below was built from that exact feature commit. Later documentation revisions
-and main builds require their own CI and artifact evidence; these results do not
-claim they are already tested. [Detailed scope](docs/STUDIO_STATUS.ko.md)
+[`42ba4b021be3d2bcdd12b23d912d809733e81338`](https://github.com/EricSeokgon/dbnavi/commit/42ba4b021be3d2bcdd12b23d912d809733e81338)
+passed [Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/runs/48535833121)
+and [Java/PostgreSQL CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48535833126),
+including all 13 SQLite and 11 JDBC checks in the actual frozen EXE and final
+extracted ZIP. The same feature head's pull-request workflows also passed.
+The SQLite runtime check stays independent and does not launch Java or contact
+a model. Existing source profiles without an explicit Java path retain their
+Java-on-PATH behavior.
+
+The download below belongs to that exact feature commit. Later documentation
+revisions and main builds require their own CI and artifact evidence.
+[Detailed scope and earlier results](docs/STUDIO_STATUS.ko.md)
 
 ## What is in this source snapshot?
 
@@ -56,7 +64,7 @@ claim they are already tested. [Detailed scope](docs/STUDIO_STATUS.ko.md)
 |---|---|---|
 | Core Read and adapters | Capability discovery, schema/table metadata, bounded parameterized reads, JSON schemas/fixtures; SQLite and Java 21/JDBC local PostgreSQL | [Specification](spec/README.md), [Java module](java-core/README.md). Restricted queries and allowlisted objects |
 | Metadata and query extensions | Declared FK metadata, PostgreSQL canonical result values, business glossary, structured FK joins/aggregates, non-executing Explain, audit and diagnostics | [Extension specifications](spec/README.md). Explicit capability/opt-in and source-specific limits |
-| Studio connections | Local profile create/edit/delete/test/open, workspace switching, optional separate Audit DB | [Connections](docs/STUDIO_CONNECTIONS.ko.md). No saved passwords; portable supports SQLite only |
+| Studio connections | Local profile create/edit/delete/test/open, workspace switching, optional separate Audit DB and explicit Java executable | [Connections](docs/STUDIO_CONNECTIONS.ko.md). No saved passwords; actual frozen loopback PostgreSQL read/audit/history paths verified |
 | Explorer and ERD | Visible table filtering, column/PK/FK details, declared relation diagrams and drill-down | [ERD](docs/STUDIO_ERD.ko.md). No inferred relationships or schema editing |
 | SQL workspace and files | Up to five tabs, formatting/completion, bind values, local result search/sort, Open SQL / Save SQL / Save SQL as | [SQL guide](docs/STUDIO_SQL.ko.md). UTF-8 SQL text only, 16 KiB; no automatic session restore |
 | Keyboard and file selection | F6 focus movement, Ctrl+F6 workspace views, SQL-only Ctrl+PageUp/Down query tabs, F1 help; guarded profile Browse and fixed error guidance | [Windows guide](docs/STUDIO_WINDOWS.ko.md). Navigation does not dispatch reads or model requests |
@@ -64,7 +72,7 @@ claim they are already tested. [Detailed scope](docs/STUDIO_STATUS.ko.md)
 | Displayed CSV | Export the current tab's returned display cells in their filtered/sorted order | [SQL guide](docs/STUDIO_SQL.ko.md). Bounded display copy, up to 16 MiB; preserves display escaping/clipping |
 | AI reads | Explicit question/metadata consent, proposal, exact request review, separate read action, model controls and one explicit correction | [AI guide](docs/STUDIO_AI.ko.md). Studio uses single-table SELECT/COUNT; model quality has a separate evaluation scope |
 | Performance and History | Non-executing plans, FK templates, in-memory comparison, optional local audit statistics and metadata history | [Performance](docs/STUDIO_PERFORMANCE.ko.md), [History](docs/STUDIO_HISTORY.ko.md). No ANALYZE or automatic tuning; audit file scope is explicit |
-| Windows portable | Start window, bundled Python/Tk/SQLite, isolated runtime diagnostic, actual EXE/ZIP verification, manifests and licenses | [Windows guide](docs/STUDIO_WINDOWS.ko.md). Windows x64 SQLite preview; signing, installer and frozen JDBC are pending |
+| Windows portable | Start window, bundled Python/Tk/SQLite, isolated SQLite and explicit external-JDBC diagnostics, EXE/ZIP verification, manifests and licenses | [Windows guide](docs/STUDIO_WINDOWS.ko.md), [RFC-0036](docs/rfcs/0036-studio-portable-jdbc.md). Verified Windows x64 SQLite/local PostgreSQL preview; Java/JARs are external. Signing and installer remain planned |
 | Governed synthetic changes | Separate candidate/preview/local review/single-row apply/receipt workflow for fixed SQLite/PostgreSQL sandboxes | [Change guide](docs/STUDIO_CHANGE.ko.md), [Recovery](docs/WRITE_RECOVERY.ko.md). No general production writes or independently authenticated approval |
 
 Detailed implementation boundaries and historical evidence are recorded in
@@ -75,38 +83,43 @@ and the [changelog](CHANGELOG.md). Discover source capabilities before enabling 
 
 | Route | Requirements | Connection scope |
 |---|---|---|
-| Windows portable ZIP | Windows x64 desktop; Python/Tk are included | SQLite read workspace |
+| Windows portable ZIP | Windows x64 desktop; Python/Tk are included; external Java 21+ and JARs for JDBC | SQLite and loopback PostgreSQL read workspaces |
 | Studio from source | Python 3.11+, Tk and a desktop display | SQLite; existing local JDBC PostgreSQL settings with Java/JAR prerequisites |
 | CLI | Python 3.11+; standard library for the SQLite CLI | Bounded SQLite/JDBC operations and explicit optional profiles |
 | MCP stdio | Python plus the optional official MCP SDK v2 dependency | Read-only tools through a compatible host |
 
 ## Windows portable quick start
 
-[Download the verified RFC-0035 feature ZIP](https://github.com/EricSeokgon/dbnavi/actions/runs/48506033083/artifacts/16384935229)
-— **14,301,298 bytes**, built from feature commit `be25e983fad5fa5a10df33a878b5b0f814734a7e`
-in [PR #87](https://github.com/EricSeokgon/dbnavi/pull/87), including scaled layout,
-keyboard navigation and guarded profile file selection.
+[Download the verified RFC-0036 feature ZIP](https://github.com/EricSeokgon/dbnavi/actions/runs/48535833121/artifacts/16401445326)
+— **14,325,960 bytes**, built from feature commit `42ba4b021be3d2bcdd12b23d912d809733e81338`
+in [PR #88](https://github.com/EricSeokgon/dbnavi/pull/88), including external JDBC,
+scaled layout, keyboard navigation and guarded profile file selection.
 It contains **1,008 files**, including `DBNaviStudio.exe`, `_internal`, runtime
 licenses, `manifest.json` and `verification.json`.
 
-The CI build verified the actual frozen EXE and the final extracted ZIP. Its
-runtime report includes `tk_layout_100`, `tk_layout_125`, `tk_layout_150` and
-`tk_keyboard_navigation`. This is the exact PR feature build, not an artifact of
-later documentation or main commits. Earlier portable builds retain their own
+The CI build verified the actual frozen EXE and the final extracted ZIP against
+SQLite and a disposable PostgreSQL 17 fixture. Its independent SQLite report
+includes `tk_layout_100`, `tk_layout_125`, `tk_layout_150` and
+`tk_keyboard_navigation`; its separate JDBC report contains all 11 required
+connection/read/audit/history/lifecycle checks. This is the exact PR feature
+build; later documentation and main commits have separate artifacts. Earlier portable builds retain their own
 provenance in [Studio status](docs/STUDIO_STATUS.ko.md).
 
 1. Extract the entire ZIP into a new folder and keep `_internal` alongside the EXE.
 2. Run `DBNaviStudio/DBNaviStudio.exe`.
 3. Choose **Open profile store** for an existing Studio connection-settings file,
    or **Create profile store** to create a new file in an existing writable folder.
-4. Select a saved SQLite profile, or choose **New** and enter its name, existing
-   **SQLite file** and **Allowed tables**. Use **Save profile → Test connection → Open workspace**.
+4. Select a saved profile, or choose **New**. For SQLite, enter its name, existing
+   **SQLite file** and **Allowed tables**. For JDBC, configure the external
+   prerequisites described below.
+5. Use **Save profile → Test connection → Open workspace**. JDBC asks for the
+   reader password separately at each Test/Open action.
 
 A profile store holds connection settings; the SQLite source file holds the data.
 Creating a profile store does not create a source database. **Audit DB (optional)**
-is a third, separately initialized file; leave it empty when unused. Existing
-JDBC profiles remain preserved and cannot be connected or modified by this
-SQLite portable preview. Source Studio keeps its existing JDBC support.
+is a third, separately initialized file; leave it empty when unused. The manager
+supports both SQLite and JDBC profiles. The ZIP does not include Java, a DBNavi
+wire JAR, a PostgreSQL driver or a PostgreSQL server.
 
 The ZIP is an **unsigned portable preview** with no installer or automatic update.
 Java/JARs, Ollama and models are separate prerequisites where applicable.
@@ -116,15 +129,55 @@ See the [Windows guide](docs/STUDIO_WINDOWS.ko.md) for startup options,
 ZIP SHA-256:
 
 ```text
-d137716ae1a40866e72e55f285acdd74e9b6a64739da8667a691ff3a5defe86b
+0fee245a69731d87c70018feeb6aca6a50673e8782997382ec0d00219d08e393
 ```
 
 GitHub requires sign-in and repository read access for the artifact. This build
-has a **14-day retention period**, expiring **2026-12-24 17:36:52 KST (08:36:52 UTC)**.
+has a **14-day retention period**, expiring **2026-12-24 20:30:40 KST (11:30:40 UTC)**.
 After expiry, select the artifact from a successful **main** run of
 [Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/workflows/ci.yml)
 or follow the build guide. Check that build's manifest/source SHA and checksum;
 a later build will have its own digest.
+
+### External PostgreSQL connections
+
+The current portable manager accepts both SQLite and JDBC profiles. For JDBC,
+select a loopback PostgreSQL URL, reader user, schema, allowed tables, the DBNavi
+wire JAR and the PostgreSQL driver JAR. **Java executable (optional)** can select
+an installed Java 21+ `java.exe`; leaving it blank uses external Java on PATH.
+Save settings before **Test connection** or **Open workspace**. Each action asks
+for the reader password again; the profile stores no password. Source Studio
+retains the same profile format and existing Java-on-PATH behavior.
+
+Use ASCII paths, with spaces permitted, for the **external Java installation and
+both JARs** on Windows. Java 21's native launcher converts command-line arguments
+through the Windows ANSI codepage, so characters outside that codepage can be
+lost before classpath processing. The CI fixture uses separate ASCII dependency
+paths while retaining Korean/spaced application, configuration, profile and audit
+paths. Studio does not change Java binaries or the OS locale, and does not
+generally reject non-ASCII profile paths. This increment does not claim arbitrary
+Unicode Java/classpath support. See the
+[documented launcher boundary](docs/rfcs/0036-studio-portable-jdbc.md#windows-postgresql-fixture-and-archive-gate).
+
+The new diagnostic is an explicit operation:
+
+```text
+DBNaviStudio.exe --check-jdbc-runtime REPORT.json --jdbc-check-config CONFIG.json
+```
+
+It requires an operator-selected disposable fixture, a bounded non-secret config
+with an explicit Java executable, and the reader password in the process variable
+`DBNAVI_STUDIO_CHECK_PASSWORD`. It writes a new report and temporary local
+profile/audit files, exercises managed Tk connection/read/history paths, and does
+not contact a model. It does not provision a source database. Nine fixed
+process/wire failure stages distinguish launch, classpath, response and source
+failures without writing commands, paths, raw stderr or response data into the
+report. See
+[RFC-0036](docs/rfcs/0036-studio-portable-jdbc.md) and the
+[Windows guide](docs/STUDIO_WINDOWS.ko.md) for the configuration and CI contract.
+The existing `--check-runtime REPORT.json` continues to use only its synthetic
+SQLite fixture and never launches Java. Both diagnostic paths passed in the
+linked feature build and its final extracted archive.
 
 ## Quick start (Python 3.11+, standard-library SQLite CLI)
 
@@ -162,23 +215,34 @@ can create one explicitly. See the [Studio guide](docs/STUDIO.ko.md),
 
 ## Validation and evidence scope
 
-### Current scaled-layout feature commit
+### Current external-JDBC increment
 
-The CI rows below belong to feature commit
-`be25e983fad5fa5a10df33a878b5b0f814734a7e` in PR #87. Local regression is separate
-evidence. Neither table counts nor repeated runs are added together, and skipped
-checks are not counted as passes.
+The CI results below belong to feature commit
+`42ba4b021be3d2bcdd12b23d912d809733e81338` in PR #88. The Windows 2025 job
+prepared a fresh loopback PostgreSQL 17 cluster, used external Java 21 and a
+digest-pinned PostgreSQL JDBC 42.7.15 driver, and passed both SQLite and JDBC
+diagnostics in the copied EXE and final extracted ZIP. Local regression is
+separate evidence. Repeated runs and skipped checks are not added to pass counts.
+
+The current local full regression ran **599 tests: 584 passed, 15 environment
+skips, no failures**, in **22.236 seconds**. The **44 added checks** cover external
+process isolation, JDBC diagnostics and their private-data-safe observer,
+packaging, the Windows fixture, profile compatibility and launcher dispatch.
+The skips include two new Windows-only checks; they are not counted as passes.
+See the
+[RFC verification record](docs/rfcs/0036-studio-portable-jdbc.md#verification-and-remaining-limits).
 
 | Check | Result | Evidence |
 |---|---|---|
-| Local full Python regression | **555 run: 542 passed, 13 environment skips, no failures**, 22.028 seconds | [Development record](docs/STUDIO_STATUS.ko.md) |
-| Python 3.11 / 3.12 / 3.13 | **All three jobs passed** | [Feature Reference CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48506033083) |
-| Windows Studio | **317 run: 316 passed, 1 filesystem-specific skip**, 43.411 seconds | Windows source job in the same Reference run; its actual Tk launcher/keyboard/scaled-layout diagnostic also passed |
-| Java-enabled full Python suite | **555 run: 552 passed, 3 Windows-only skips**, 20.728 seconds | [Feature Java/PostgreSQL CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48506033293) |
+| Local full Python regression | **599 run: 584 passed, 15 environment skips, no failures**, 22.236 seconds | [Development record](docs/STUDIO_STATUS.ko.md) |
+| Python 3.11 / 3.12 / 3.13 | **All three jobs passed** | [Feature Reference CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48535833121) |
+| Windows Studio | **361 run: 359 passed, 2 platform-specific skips**, 33.953 seconds | Windows source job in the same Reference run; skips cover POSIX executable mode and case-colliding file names. Actual Tk launcher/keyboard/scaled-layout diagnostics also passed |
+| Java-enabled full Python suite | **599 run: 594 passed, 5 Windows-only skips**, 23.333 seconds | [Feature Java/PostgreSQL CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48535833126) |
 | Actual Tk source paths | **Passed** | Linux and Windows runtime diagnostics; SQLite/PostgreSQL SQL/CSV, connection/audit, AI, Performance, History and existing synthetic-change regression in the workflows above |
-| Actual frozen Windows EXE and final ZIP | **Passed** | The Reference portable job verifies isolated execution outside the checkout, Korean/spaced paths, separate CWD, Python removed from PATH, startup/manager lifecycle and final-ZIP re-execution |
+| Actual frozen Windows EXE and final ZIP | **13 SQLite checks, 11 JDBC checks and 12 packaging checks passed** | Copied EXE and final archive re-execution outside the checkout; Korean/spaced app/config/profile/audit paths, ASCII/spaced external Java/JAR paths, separate CWD, no Python on PATH and preserved inputs |
 | Required layout and keyboard cases | **Passed in source and frozen diagnostics** | `tk_layout_100`, `tk_layout_125`, `tk_layout_150` and `tk_keyboard_navigation`; the portable verifier rejects reports missing a required case |
-| Feature portable artifact | **14,301,298 bytes, 1,008 members** | [Artifact 16384935229](https://github.com/EricSeokgon/dbnavi/actions/runs/48506033083/artifacts/16384935229). CI archive SHA-256 and uploaded artifact digest match the checksum above |
+| Same-head pull-request gates | **Both passed** | [Reference PR run](https://github.com/EricSeokgon/dbnavi/actions/runs/48535846571), [Java/PostgreSQL PR run](https://github.com/EricSeokgon/dbnavi/actions/runs/48535846684) |
+| Feature portable artifact | **14,325,960 bytes, 1,008 members** | [Artifact 16401445326](https://github.com/EricSeokgon/dbnavi/actions/runs/48535833121/artifacts/16401445326). CI archive SHA-256 and uploaded artifact digest match the checksum above |
 
 Layout diagnostics create a fresh Tk root for each window at each scale and set
 `96/72`, `120/72` or `144/72` pixels per point before creating fonts/widgets.
@@ -189,7 +253,7 @@ state preservation while guarding source/model/probe/save/picker dispatch.
 Product code only reads the existing Tk scale; the diagnostics do not establish
 that Windows OS DPI settings or mixed-DPI monitor transitions were tested.
 
-Historical RFC-0033 portable and RFC-0034 keyboard results, including their exact
+Historical RFC-0033 portable, RFC-0034 keyboard and RFC-0035 layout results, including their exact
 commits and earlier artifact checksums, remain in [Studio status](docs/STUDIO_STATUS.ko.md).
 The new feature evidence above does not imply that a later documentation commit
 or main build has already passed verification.
@@ -262,9 +326,14 @@ are not provided. SQL files save the SQL body, including user-written literals a
 comments; they do not separately serialize binds, limits, results or credentials.
 CSV saves bounded display cells with their formatting and clipping limitations.
 
-Source Studio needs Tk and a display; the Windows preview bundles Tk. The portable
-scope is SQLite on x64, with no installer, signing, automatic update or frozen JDBC
-support. OS isolation and least privilege remain necessary. See [SECURITY.md](SECURITY.md)
+Source Studio needs Tk and a display; the Windows preview bundles Tk. The current
+portable build supports SQLite and external Java/JDBC on x64, with actual frozen
+PostgreSQL verification scoped to the linked feature artifact and disposable
+fixture. There is no installer, signing or automatic update. Java and both
+JARs are neither bundled nor downloaded by the application. The Java launcher's
+Windows codepage constraints still apply; prefer ASCII paths
+for the external Java installation and both JARs. OS isolation and
+least privilege remain necessary. See [SECURITY.md](SECURITY.md)
 and [Studio status](docs/STUDIO_STATUS.ko.md). The project name and distribution
 rights must be verified before publishing; Apache-2.0 is the proposed initial
 license and the license text is included.
@@ -272,7 +341,7 @@ license and the license text is included.
 ## Next development priorities
 
 1. Validate native Windows 125%/150% DPI, mixed-monitor movement, file dialogs, physical keyboard focus and accessibility beyond the passed synthetic Tk scaling checks.
-2. Isolate the Java process environment for portable JDBC and verify actual frozen PostgreSQL workflows.
+2. Improve portable connection lifecycle and prerequisite guidance, including repeated open/disconnect/switch behavior with external Java installations.
 3. Define versioned distribution, signing, installer/uninstaller and update procedures.
 4. Expand real-model evaluation to broader questions, repeats and PostgreSQL scenarios.
 
@@ -435,9 +504,9 @@ back to an unaudited session. Connection checks do not create audit events.
 Choose an existing profile store or create a new one without overwriting a file;
 opening the start window does not connect a source or initialize a guessed path.
 
-The Windows x64 one-folder preview bundles Python/Tk/SQLite and opens the same
-read workspace. Frozen scope is SQLite: saved JDBC profiles remain visible and
-preserved, while source Studio retains existing SQLite/JDBC support. The package
+The initial Windows x64 one-folder preview bundles Python/Tk/SQLite and opens the same
+read workspace. RFC-0033 through RFC-0035 frozen scope is SQLite: saved JDBC profiles
+remain visible and preserved in those builds. The package
 has a separate disposable runtime check and actual frozen-executable CI, archive
 hashes and provenance. Model servers stay separately configured.
 
@@ -447,10 +516,30 @@ hashes and provenance. Model servers stay separately configured.
 and [Java/PostgreSQL CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48477312909),
 including the actual EXE and final extracted ZIP. Historical main/feature evidence
 remains in [Studio status](docs/STUDIO_STATUS.ko.md); the download above is the
-separate RFC-0035 feature artifact with its own revision and checksum.
+separate RFC-0036 feature artifact with its own revision and checksum.
 See the [Windows guide](docs/STUDIO_WINDOWS.ko.md)
 for startup, diagnostics and artifact scope. Native file-dialog/DPI manual checks,
-installer/signing and frozen PostgreSQL support remain separate work.
+installer/signing remain separate work. The current source's external-JDBC
+increment is specified below and has its own verification gate.
+
+#### Unreleased: external Java/JDBC in the Windows portable app
+
+[RFC-0036](docs/rfcs/0036-studio-portable-jdbc.md) adds the optional
+`java_executable` profile field and a guarded file picker, preserves legacy
+Java-on-PATH source profiles, and enables the portable manager's JDBC workflow.
+Only the Java child's environment is sanitized. The Windows DLL search-directory
+reset is limited to process creation and restored before waiting for the child;
+the lock coordinates DBNavi's launch sites, not unrelated native loading in other
+threads. Passwords remain in memory for each requested connection, and normal
+read policy, optional local audit, AI consent and exact review stay in place.
+
+The independent `--check-jdbc-runtime` command requires an explicit disposable
+configuration and an environment-supplied reader password. The Windows build gate
+uses a fresh loopback PostgreSQL cluster, external Java 21 and a pinned driver,
+then repeats the actual frozen checks after ZIP extraction. Both Java and JARs
+remain outside the deliverable. Feature commit `42ba4b021be3d2bcdd12b23d912d809733e81338`
+passed the exact-head source and frozen workflows linked above; no new release
+tag or real-model quality result is claimed.
 
 ### v0.5.0-alpha.3: filtered explorer and declared FK diagram
 Search visible tables by name/schema and build a metadata-only ERD for 1–12 filtered tables. Inspect ordered declared FK pairs, including composite and self references; implicit target columns remain unnamed. Select an edge or drill into table details. No inferred cardinality, row reads or writes. See [RFC-0021](docs/rfcs/0021-studio-erd.md) and [Korean guide](docs/STUDIO_ERD.ko.md).
