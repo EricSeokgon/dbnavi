@@ -145,7 +145,7 @@ class ProfileTests(unittest.TestCase):
             self.assertNotIn(env['DBNAVI_DB_PASSWORD'],' '.join(command))
         self.assertEqual([e[0]['DBNAVI_DB_PASSWORD'] for e in seen],
                          ['first-session-secret']*2+['second-session-secret']*2+['first-session-secret'])
-        self.assertEqual([item[2][0] for item in seen], [str(java)]*2+['java']*2+[str(java)])
+        self.assertEqual([item[2][0] for item in seen], [str(java.resolve())]*2+['java']*2+[str(java.resolve())])
         for secret in (b'first-session-secret',b'second-session-secret',b'writer-secret'):
             self.assertNotIn(secret,self.path.read_bytes())
 
@@ -154,7 +154,7 @@ class ProfileTests(unittest.TestCase):
         self.assertNotIn('java_executable',ProfileStore(self.path).current(original).config)
         missing=self.root/'missing java.exe'
         updated=self.store.save({**self.pg,'java_executable':str(missing)},original)
-        self.assertEqual(ProfileStore(self.path).current(updated).config['java_executable'],str(missing))
+        self.assertEqual(ProfileStore(self.path).current(updated).config['java_executable'],str(missing.resolve()))
         with patch('dbnavi.studio_profiles.JdbcService') as jdbc, \
                 patch('dbnavi.studio_profiles.AuditStore') as audit:
             with self.assertRaises((OSError,NaviError)):

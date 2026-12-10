@@ -70,7 +70,7 @@ Explain 선택은 기존 관리형 프로필의 별도 opt-in입니다. 켜지 �
 3. **DBNavi wire JAR**와 **PostgreSQL driver JAR**의 Browse로 각각의 기존 JAR를 선택합니다.
 4. **Java executable (optional)**의 Browse로 별도 Java 설치의 `bin/java.exe`를
    선택합니다. 예를 들어 `C:\Program Files\Java\jdk-21\bin\java.exe`이며 실제 설치
-   경로를 사용합니다. 공백·한글이 포함된 절대 경로도 사용할 수 있습니다.
+   경로를 사용합니다. Java 설치 경로는 영문·숫자 중심의 경로를 사용하고 공백은 허용합니다.
 5. **Save profile → Test connection → Open workspace** 순서로 진행합니다.
    검사와 열기마다 읽기 계정의 비밀번호를 입력하며 프로필에는 저장하지 않습니다.
 
@@ -79,6 +79,14 @@ Java 필드를 비우면 기존처럼 PATH를 사용합니다. frozen Windows에
 실행하지 않습니다. 기존 Java 필드 없는 JDBC 프로필을 자동 변환하지 않습니다.
 연결이 실패하면 먼저 Browse로 실제 Java 실행 파일을 지정해 저장합니다.
 프로필 필드·감사 파일 분리·비밀번호 범위는 [연결 관리 가이드](STUDIO_CONNECTIONS.ko.md)에 있습니다.
+
+Java 21의 Windows 실행기는 자체 DLL을 찾을 때 시스템 코드 페이지의 영향을
+받습니다. 해당 코드 페이지로 표현할 수 없는 문자가 Java 설치 경로에 있으면
+Studio 실행 전 `java -version`에서도 `could not find java.dll`로 실패할 수 있습니다.
+이 경우 Java를 영문 경로에 설치한 뒤 그 `java.exe`를 지정합니다. Studio·프로필·
+JAR 경로의 한글 검사와 Java 설치 경로의 지원 범위는 구분합니다.
+[OpenJDK 21 실행기 소스](https://github.com/openjdk/jdk21u/blob/44be5c6faa2608aa81e9bf95d7aeb669a5308e1c/src/java.base/windows/native/libjli/java_md.c),
+[Adoptium의 동일 오류 보고](https://github.com/adoptium/adoptium-support/issues/1066).
 
 ## 키보드 사용
 
@@ -295,7 +303,9 @@ RFC-0036의 CI 경로는 `scripts/verify_studio_windows_postgres.ps1`을 사용�
 이 스크립트는 Windows CI의 `PGBIN`, `JAVA_HOME`, `RUNNER_TEMP`를 전제로 하며 일반
 사용자의 DB 초기화 명령이 아닙니다. runner의 PostgreSQL 17 실행 파일로 새 임시
 클러스터를 만들고, 기존 설치 서비스나 PGDATA는 변경하지 않습니다. Java 21을 외부
-공백·한글 경로로 복사하고 소스에서 wire JAR를 빌드하며 고정한 공식 pgJDBC 릴리스의
+영문·공백 경로로 복사한 뒤 전체 파일 수·크기·SHA-256과 필수 DLL을 확인합니다.
+별도 한글·공백 경로의 포터블 EXE·JAR·프로필 검사는 유지합니다.
+소스에서 wire JAR를 빌드하며 고정한 공식 pgJDBC 릴리스의
 크기·SHA-256을 확인합니다. 원천 fixture는 검사 후 종료·정리하고 외부 Java·JAR·DB는
 배포 ZIP에 넣지 않습니다.
 

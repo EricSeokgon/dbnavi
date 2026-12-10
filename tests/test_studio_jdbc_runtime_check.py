@@ -38,6 +38,9 @@ class StudioJdbcRuntimeCheckTests(unittest.TestCase):
                        'user': 'dbnavi_reader', 'schema': 'dbnavi_demo',
                        'wire_jar': str(self.wire), 'driver_jar': str(self.driver),
                        'java_executable': str(self.java)}
+        # Windows TEMP may use an 8.3 alias; the loader returns resolved paths.
+        self.expected_config = {**self.config, **{name: str(Path(self.config[name]).resolve())
+                                for name in ('wire_jar', 'driver_jar', 'java_executable')}}
         self.config_path = self.directory / 'fixture.json'
         self.save_config(self.config)
         self.password = patch.dict(os.environ, {diagnostics.PASSWORD_VARIABLE: PASSWORD})
@@ -63,7 +66,7 @@ class StudioJdbcRuntimeCheckTests(unittest.TestCase):
                 patch.object(diagnostics, '_exercise_runtime') as exercise, \
                 patch.dict(os.environ, {}, clear=True):
             actual = diagnostics.load_jdbc_check_config(self.config_path)
-        self.assertEqual(actual, self.config)
+        self.assertEqual(actual, self.expected_config)
         self.assertNotIn('password', actual)
         self.assertEqual(self.config_path.read_bytes(), original)
         source.assert_not_called()
@@ -177,7 +180,7 @@ class StudioJdbcRuntimeCheckTests(unittest.TestCase):
         self.assertIsNone(report['failure'])
         self.assertEqual(report['checks'], list(diagnostics.JDBC_CHECKS))
         self.assertEqual(set(report['runtime']), {'python', 'architecture_bits', 'tk', 'tcl', 'sqlite'})
-        self.assertEqual(exercise.call_args.args[1:], (self.config, PASSWORD))
+        self.assertEqual(exercise.call_args.args[1:], (self.expected_config, PASSWORD))
         self.assertNotIn(PASSWORD, path.read_text())
         self.assertNotIn(str(self.directory), path.read_text())
         self.assertNotIn(self.config['jdbc_url'], path.read_text())

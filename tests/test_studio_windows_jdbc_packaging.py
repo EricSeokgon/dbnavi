@@ -71,7 +71,11 @@ class WindowsJdbcPackagingTests(unittest.TestCase):
                 copied_config_path = Path(arguments[3])
                 copied = json.loads(copied_config_path.read_text(encoding='utf-8'))
                 self.assertNotIn(self.password, copied_config_path.read_text(encoding='utf-8'))
-                self.assertEqual(copied['java_executable'], self.config['java_executable'])
+                # Keep raw fixture input (which may use a Windows 8.3 temp
+                # alias); the validated child config must contain its canonical
+                # absolute spelling, not preserve that input alias.
+                self.assertEqual(copied['java_executable'],
+                                 str(Path(self.config['java_executable']).resolve(strict=True)))
                 for key in ('wire_jar', 'driver_jar'):
                     dependency = Path(copied[key])
                     self.assertFalse(dependency.is_relative_to(self.source))

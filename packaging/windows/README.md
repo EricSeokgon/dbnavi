@@ -31,7 +31,7 @@ loopback 주소에서 실행 중인 PostgreSQL, 조회 권한만 가진 계정, 
 2. 실제 **JDBC URL (loopback)**, **Reader user**, **Schema**, **Allowed tables**를 입력합니다.
 3. **DBNavi wire JAR**, **PostgreSQL driver JAR**의 Browse로 기존 JAR 파일을 선택합니다.
 4. **Java executable (optional)**의 Browse로 별도 Java 설치의 `bin/java.exe`를 선택합니다.
-   공백·한글이 포함된 절대 경로도 사용할 수 있습니다.
+   영문·숫자 중심의 Java 설치 경로를 사용하며 공백이 포함된 절대 경로도 가능합니다.
 5. **Save profile → Test connection → Open workspace** 순서로 진행합니다.
    읽기 계정 비밀번호는 검사·열기마다 입력하고 프로필에는 저장하지 않습니다.
 
@@ -40,6 +40,12 @@ Java 필드를 비우면 번들 경로를 제외한 PATH에서 외부 `java.exe`
 기존 JDBC 프로필도 사용할 수 있으며, 연결 실패 시 실제 Java 실행 파일을 직접
 지정해 저장하십시오. 설정을 수정한 뒤에는 다시 Save profile을 눌러야 합니다.
 연결 검사 자체는 메타데이터만 확인하며 데이터 조회는 작업공간에서 별도로 실행합니다.
+
+Java 21의 Windows 실행기는 시스템 코드 페이지로 표현할 수 없는 설치 경로에서
+자체 `java.dll`을 찾지 못할 수 있습니다. Java 경로에 한글 등이 포함되고 별도
+`java -version`도 실패하면 영문 경로에 설치한 Java 실행 파일을 선택하십시오.
+Studio·프로필·JAR의 한글 경로 검사와 Java 설치 경로 범위는 구분합니다.
+[관련 Adoptium 보고](https://github.com/adoptium/adoptium-support/issues/1066).
 
 ## 명시적 실행과 진단
 

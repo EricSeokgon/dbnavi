@@ -46,7 +46,7 @@ $taskPgLog = Join-Path $taskFixture 'postgres.log'
 $taskAdminFile = Join-Path $taskFixture 'bootstrap-password.txt'
 $taskConfig = Join-Path $taskFixture 'jdbc-check-config.json'
 $taskExternal = Join-Path $taskFixture 'external JDBC files'
-$taskJavaCopy = Join-Path $taskExternal '외부 Java runtime'
+$taskJavaCopy = Join-Path $taskExternal 'external Java runtime'
 $taskDriver = Join-Path $taskExternal 'postgresql-42.7.15.jar'
 $taskWire = Join-Path $taskExternal 'dbnavi-wire.jar'
 $taskPort = 55432
@@ -68,9 +68,14 @@ try {
     New-Item -ItemType Directory -Path $taskFixture | Out-Null
     $taskFixtureOwned = $true
     New-Item -ItemType Directory -Path $taskExternal | Out-Null
-    # Exercise the real external Java executable through a Unicode/spaced path.
-    # Bound the copy and reject reparse points before following any external tree.
+    # Java 21's Windows launcher uses native code-page paths for its own DLLs.
+    # Keep this external runtime at an ASCII/spaced path. The portable EXE,
+    # selected JARs and temporary profiles still exercise Unicode/spaced paths.
+    # https://github.com/adoptium/adoptium-support/issues/1066
     $taskStage = 'java'
+    if ($taskJavaCopy -match '[^\x00-\x7F]') {
+        throw 'The fixture requires an ASCII runner temporary path for external Java.'
+    }
     $taskJavaInventory = @(Get-ChildItem -LiteralPath $taskJavaRoot -Recurse -Force)
     $taskJavaFiles = @($taskJavaInventory | Where-Object { -not $_.PSIsContainer })
     $taskJavaBytes = ($taskJavaFiles | Measure-Object -Property Length -Sum).Sum
@@ -78,10 +83,26 @@ try {
         ($taskJavaInventory | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint })) {
         throw 'The external Java runtime exceeds the fixture copy limits or contains links.'
     }
-    Copy-Item -LiteralPath $taskJavaRoot -Destination $taskJavaCopy -Recurse
+    Copy-Item -LiteralPath $taskJavaRoot -Destination $taskJavaCopy -Recurse -Force
     $taskJava = Join-Path $taskJavaCopy 'bin/java.exe'
-    if (-not (Test-Path -LiteralPath $taskJava -PathType Leaf)) {
-        throw 'The copied external Java runtime is incomplete.'
+    foreach ($taskRuntimeFile in @('bin/java.exe', 'bin/java.dll', 'bin/server/jvm.dll', 'lib/modules')) {
+        if (-not (Test-Path -LiteralPath (Join-Path $taskJavaCopy $taskRuntimeFile) -PathType Leaf)) {
+            throw 'The copied external Java runtime is incomplete.'
+        }
+    }
+    $taskCopiedJavaFiles = @(Get-ChildItem -LiteralPath $taskJavaCopy -File -Recurse -Force)
+    if ($taskCopiedJavaFiles.Count -ne $taskJavaFiles.Count) {
+        throw 'The copied external Java runtime file count did not match.'
+    }
+    foreach ($taskRuntimeFile in $taskJavaFiles) {
+        $taskRelative = [IO.Path]::GetRelativePath($taskJavaRoot, $taskRuntimeFile.FullName)
+        $taskCopiedFile = Join-Path $taskJavaCopy $taskRelative
+        if (-not (Test-Path -LiteralPath $taskCopiedFile -PathType Leaf) -or
+            (Get-Item -LiteralPath $taskCopiedFile).Length -ne $taskRuntimeFile.Length -or
+            (Get-FileHash -LiteralPath $taskCopiedFile -Algorithm SHA256).Hash -ne
+            (Get-FileHash -LiteralPath $taskRuntimeFile.FullName -Algorithm SHA256).Hash) {
+            throw 'The copied external Java runtime file bytes did not match.'
+        }
     }
     & $taskJava -version
     if ($LASTEXITCODE -ne 0) { throw 'The copied external Java runtime could not start.' }

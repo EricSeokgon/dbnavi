@@ -127,9 +127,17 @@ Restore process environment variables and remove owned fixture files after stop.
 
 Download only the official PostgreSQL JDBC 42.7.15 fixture dependency and require
 its recorded byte size and SHA-256 before use. Build the DBNavi wire JAR from the
-same checkout. Copy the external Java runtime to a bounded Korean/spaced path
-to exercise explicit executable selection. These files belong to the build
-fixture and must not enter the delivered archive.
+same checkout. Copy the external Java runtime to a bounded ASCII path with spaces,
+comparing every source/copy file before executing it. The application, JAR and
+temporary profile paths still contain Korean characters and spaces. These files
+belong to the build fixture and must not enter the delivered archive.
+
+The first Windows fixture found that Temurin 21 could not find its own `java.dll`
+from a Korean installation path, before Studio started. Its native launcher uses
+narrow Windows path APIs. Prefer an ASCII Java installation path; spaces are
+supported. Studio does not modify Java binaries or OS locale, and does not reject
+all non-ASCII operator paths. This native-runtime limitation is distinct from
+the Korean application/JAR/profile paths covered by the JDBC verification gate.
 
 Extend `scripts.build_studio_windows` with explicit `--jdbc-check-config` input.
 The CI gate requires combined scope `sqlite_jdbc_external_portable`; a build

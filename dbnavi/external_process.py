@@ -74,7 +74,7 @@ def _executable(command, environment, bundle):
     if not isinstance(name, str) or not name or '\x00' in name:
         raise OSError(_FAILURE)
     if ntpath.dirname(name):
-        if not ntpath.isabs(name):
+        if not Path(name).is_absolute():
             raise OSError(_FAILURE)
         candidates = (name,)
     else:
@@ -85,7 +85,7 @@ def _executable(command, environment, bundle):
         candidates = tuple(str(Path(entry.strip().strip('"')) / native)
                            for entry in path.split(';')
                            if entry.strip().strip('"')
-                           and ntpath.isabs(entry.strip().strip('"')))
+                           and Path(entry.strip().strip('"')).is_absolute())
     for candidate in candidates:
         if ntpath.splitext(candidate)[1].lower() != '.exe' or _under_bundle(candidate, bundle):
             continue
@@ -159,7 +159,10 @@ def _spawn(command, environment, bundle):
 def run_external(command, *, input, env, timeout):
     """Capture one frozen Windows Java call using a separate child environment."""
     bundle = getattr(sys, '_MEIPASS', None)
-    if not is_frozen_windows() or not isinstance(bundle, str) or not ntpath.isabs(bundle):
+    # Use the actual filesystem's path rules. WindowsPath requires a drive and
+    # root consistently across supported Python versions; lexical ntpath.isabs
+    # changed its handling of a single leading slash in Python 3.13.
+    if not is_frozen_windows() or not isinstance(bundle, str) or not Path(bundle).is_absolute():
         raise OSError(_FAILURE)
     environment = _external_environment(env, bundle)
     arguments = [_executable(command[0], environment, bundle), *command[1:]]
