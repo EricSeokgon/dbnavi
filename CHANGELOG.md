@@ -34,6 +34,16 @@ Source snapshots are recorded here; published releases are listed separately on 
 - Local regression: 401 tests, 388 passed and 13 existing platform/runtime skips; Studio selection 163 passed, including the separate 33/33 file/UI selection. Compile and whitespace checks passed. Actual Tk/live PostgreSQL were not run in this development environment.
 - [PR #82](https://github.com/EricSeokgon/dbnavi/pull/82) feature commit `8c2a642c5c6e23bc52d0af2dd471a76cba56f1cc` passed [Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/runs/48433824207) and [Java/PostgreSQL CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48433824283): Windows Studio 163/163, Java job 398/401 with 3 Windows-only skips, and actual Tk SQL-file SQLite/PostgreSQL plus existing connection/audit/performance/history/synthetic-write regression. Do not add overlapping selections or push/PR reruns together. Later documentation-only revisions are rechecked separately; these links identify the tested feature commit.
 
+### Studio displayed-result CSV (RFC-0032, locally verified; remote CI pending)
+
+- Add explicit Export displayed CSV for the current SQL tab's existing display cells in current search/sort order. Include matching returned rows outside the scroll viewport; do not refetch rows, rerun SQL, recover clipped raw values or dispatch model/audit operations.
+- Specify UTF-8 BOM, comma separators, all-field CSV quoting and CRLF records. Preserve JSON display quotes, null/typed tags, escaped controls and clipped markers; prefix formula-looking headers/cells with an apostrophe, with a narrow exact-negative-number exception for data cells.
+- Confirm displayed/returned counts and display-text limits before choosing a destination. Show truncation and prefixed-field counts when applicable. Permit header-only output for a valid zero-match view and retained-result export while disconnected.
+- Bound output and existing-target snapshots to 16 MiB; protect configured source/audit/profile/glossary/JAR files and every open SQL file path. Require explicit existing-target overwrite, reject changed/link/nonregular destinations, and use same-directory atomic replacement.
+- Preserve SQL dirty/file state, binds, limits, results, filters and AI consent. Recheck tab/view/busy/closed state after dialogs before file I/O.
+- Add serializer/filesystem, headless UI and actual Tk SQLite/PostgreSQL coverage. Local regression ran 438 tests: 425 passed and 13 existing environment checks were skipped. Studio selection passed 200 tests, including all 24 new CSV helper and 13 UI tests; these counts overlap. Compile and whitespace checks passed.
+- The changed commit's remote CI and actual Tk/live PostgreSQL verification are pending; prior RFC-0031 success is not CSV evidence. Source and Core Read versions remain unchanged.
+
 ### Prior validation and release scope
 
 - Before RFC-0031, the integrated local regression ran 366 tests: 353 passed and 13 skipped (3 Windows PowerShell and 10 Java wire checks). These local counts do not validate the new SQL-file feature.

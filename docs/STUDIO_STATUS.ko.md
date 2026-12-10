@@ -18,8 +18,9 @@ P0 통합 기준은 [PR #81](https://github.com/EricSeokgon/dbnavi/pull/81)을
 | [Python·Studio CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48426799703) | Python 3.11/3.12/3.13, Linux Tk 작업공간·연결·변경·성능·이력, Windows Studio 128개 검사와 모의 HTTP 도구 검증 |
 | [Java·PostgreSQL CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48426799025) | 전체 366개 중 363개 통과·Windows 전용 3개 건너뜀. 실제 합성 SQLite/PostgreSQL Tk와 새 PostgreSQL 관리형 감사 경로 통과 |
 
-이 결과는 P0 통합 기준의 근거이며, 이후 RFC-0031 SQL 파일 기능의 검증을
-대신하지 않습니다. 새 변경은 해당 커밋의 두 필수 workflow와 실제 실행
+이 결과는 P0 통합 기준의 근거이며, 이후 RFC-0031 SQL 파일 및 RFC-0032 CSV
+기능의 검증을 대신하지 않습니다. SQL 파일 통합 기준과 새 CSV 상태는 각각
+7절과 8절에 기록합니다. 새 변경은 해당 커밋의 두 필수 workflow와 실제 실행
 단계를 다시 확인합니다. 이전 원격 기준은
 `fbac5152439d8265c504f1978600c8f4cdc3f503`이며 당시
 [Python·Studio](https://github.com/EricSeokgon/dbnavi/actions/runs/48315230587)와
@@ -46,7 +47,8 @@ Windows 설치 패키지를 생성한 결과도 아닙니다.
 | 연결 관리 · alpha.2 및 로컬 보완 | 로컬 프로필 CRUD, 접속 검사, SQLite/로컬 PostgreSQL 작업공간 전환, 선택형 감사 파일 | P0 기준 CI의 실제 PostgreSQL 감사 조합, 감사 확장을 포함한 운영자 Windows Tk SQLite 검사, [컨트롤러 테스트](../tests/test_studio_profiles.py)·[프로필 감사 테스트](../tests/test_studio_profile_audit.py) | 단일 작업공간. 비밀번호 저장·자격증명 관리 없음. 관리형 글로서리 설정과 사용자 Windows PostgreSQL 검증은 별도 |
 | 탐색기 · alpha.1~3 | 허용 테이블 목록·검색, 컬럼·PK·FK 상세, SELECT 템플릿 | 기준 CI, 운영자 Windows Tk SQLite smoke, [작업공간 테스트](../tests/test_studio.py) | 허용된 객체만 표시. 여러 원천 동시 탐색 없음 |
 | ERD · alpha.3 | 선언 FK, 복합·자기참조 관계, 선택 관계 상세와 테이블 이동 | 기준 CI, 운영자 Windows Tk SQLite smoke, [ERD 테스트](../tests/test_studio_erd.py) | 최대 12테이블. 관계 추론·모델링 편집·내보내기 없음 |
-| SQL 작업공간 · alpha.4 및 새 증분 | 최대 5개 탭, 키워드 강조·정리, 명시적 메타데이터 완성, 반환 결과 검색·정렬. RFC-0031 명시적 SQL 파일 열기·저장 구현 | 아래 PR #82 기능 커밋의 로컬·Windows·실제 Tk SQLite/PostgreSQL CI 통과. [파일 검사](../tests/test_studio_sql_files.py)·[UI 검사](../tests/test_studio_sql_files_ui.py); 사용자 Windows 수동 확인은 별도 | 자동 탭 복원·원문 이력 재실행·전체 SQL 파서·결과 내보내기 없음 |
+| SQL 작업공간 · alpha.4 및 SQL 파일 증분 | 최대 5개 탭, 키워드 강조·정리, 명시적 메타데이터 완성, 반환 결과 검색·정렬. RFC-0031 명시적 SQL 파일 열기·저장 구현 | 아래 PR #82 및 SQL 파일 통합 기준의 로컬·Windows·실제 Tk SQLite/PostgreSQL CI 통과. [파일 검사](../tests/test_studio_sql_files.py)·[UI 검사](../tests/test_studio_sql_files_ui.py); 사용자 Windows 수동 확인은 별도 | 자동 탭 복원·원문 이력 재실행·전체 SQL 파서 없음 |
+| 표시 결과 CSV · RFC-0032, 구현·로컬 검증 완료 | 현재 SQL 탭의 검색·정렬된 반환 표시 셀만 명시적으로 CSV 저장 | 새 CSV 37개 및 전체 로컬 회귀 통과. 해당 커밋의 원격 CI·실제 Tk 검증 대기. 이전 SQL 파일 CI 성공과 구분 | 최대 200행·128컬럼, 16 MiB. 화면의 JSON 표현·이스케이프·잘림을 유지하며 DB 전체·원본 값 내보내기 없음 |
 | AI 조회 · alpha.5 및 로컬 보완 | 선택 메타데이터·동의, 제안과 정확한 검토 후 1회 조회, 명시적 1회 수정, 모델 timeout/reasoning 설정, 입력 준비 안내 | 기준 CI의 모의 모델 경로, [AI 테스트](../tests/test_studio_ai.py)·[입력 안내 테스트](../tests/test_studio_ai_readiness.py), 새 입력 안내의 운영자 Windows Tk 확인, 아래 실제 모델 확인 | GUI는 단일 테이블 SELECT/COUNT. 일반 업무 질의·PostgreSQL 모델 평가는 별도 |
 | 합성 변경 창 · alpha.6 | 별도 `studio-change`, `write_items.amount` 단일 행 후보·미리보기·승인·최종 적용·증적 확인 | 기준 CI, 운영자 Windows Tk SQLite smoke, [변경 테스트](../tests/test_studio_change.py) | 고정 합성 정책만 지원. 운영 쓰기·독립 승인자 인증·보상 변경 없음 |
 | 성능 분석 · alpha.7 | 비실행 구조화 Explain, 계획 트리·진단·메모리 비교, 선택적 로컬 감사 통계 | 기준 CI, 운영자 Windows Tk SQLite smoke, [성능 패널 테스트](../tests/test_studio_performance.py) | 실제 실행 성능이나 향상률을 보장하지 않음. ANALYZE·자동 튜닝 없음 |
@@ -228,7 +230,7 @@ Tk SQLite 결과와 구분하며, Windows PostgreSQL 수동 사용성을 확인�
 
 ## 7. 이번 증분: SQL 파일 열기·저장
 
-**상태: 구현·로컬 회귀·기능 커밋의 원격 CI 검증 완료 (Unreleased).**
+**상태: 구현·로컬 회귀·원격 CI 검증 및 PR #82 병합 완료 (Unreleased).**
 [RFC-0031](rfcs/0031-studio-sql-files.md) · [사용 가이드](STUDIO_SQL.ko.md)
 
 작업은 위 원격 main `b11d82ba94105f40c466d790228fb5b6f8803912`와 파일 내용이
@@ -279,12 +281,65 @@ PR workflow가 모두 성공했습니다.
 [Reference](https://github.com/EricSeokgon/dbnavi/actions/runs/48433865890)와
 [Java/PostgreSQL](https://github.com/EricSeokgon/dbnavi/actions/runs/48433865966)에서
 성공했습니다. 각 선택 검사와 push/PR 반복 실행을 독립 테스트 개수로 합산하지 않습니다.
-이후 문서만 정리한 리비전은 원격에서 다시 확인하며, 위 링크는 명시한 기능
-커밋의 근거로 유지합니다. 이전 P0 근거나 사용자 Windows Tk 결과를 새 기능
-검증으로 대체하지 않았습니다. 사용자 Windows의 실제 파일 선택창·화면 배율·
-키보드 조작 등 수동 사용성은 별도 확인 범위입니다.
+위 링크는 명시한 기능 커밋의 근거로 유지합니다. 문서 보완 뒤 PR #82를 병합한
+**SQL 파일 통합 기준 main `f1725023`**도
+[Reference](https://github.com/EricSeokgon/dbnavi/actions/runs/48435586941)와
+[Java/PostgreSQL](https://github.com/EricSeokgon/dbnavi/actions/runs/48435586919)
+CI에 성공했습니다. 이 통합 기준의 Windows Studio는 **163/163 통과**, Java job은
+**401개 중 398개 통과·Windows 전용 3개 건너뜀**이며 실제 Tk SQLite/PostgreSQL
+경로도 통과했습니다. 이후 변경이 검증됐다는 뜻으로 확대하지 않습니다.
+이전 P0 근거나 사용자 Windows Tk 결과를 새 기능 검증으로 대체하지 않았습니다.
+사용자 Windows의 실제 파일 선택창·화면 배율·키보드 조작 등 수동 사용성은 별도
+확인 범위입니다.
 
-## 8. 후속 후보
+## 8. 이번 증분: 현재 표시 결과 CSV
+
+**상태: 구현·로컬 회귀 완료. 해당 커밋의 원격 CI 및 실제 Tk 검증 대기 (Unreleased).**
+[RFC-0032](rfcs/0032-studio-csv-export.md) · [사용 가이드](STUDIO_SQL.ko.md)
+
+SQL 파일 통합 기준에서 시작한 별도 증분입니다. **Export displayed CSV**는 현재
+SQL 탭의 이미 반환된 표시 셀을 현재 검색·정렬 순서대로 저장합니다. 화면 밖의
+일치 행도 포함하되 DB를 다시 조회하거나 추가 행·잘린 원문을 가져오지 않습니다.
+결과가 있고 기존 검색·정렬 입력 검사를 통과하면 연결 없이 사용할 수 있고, 작업 중·
+닫힌 창·결과 없음·입력 검사 실패에서는 시작하지 않습니다. 버튼 준비 상태와 별개로
+결과 전체 형태·표시 문자열·CSV 용량을 첫 확인창 전에 다시 검증합니다. 유효한
+검색 결과 0행은 헤더만 내보낼 수 있습니다.
+
+UTF-8 BOM, 쉼표 구분, 모든 필드 따옴표 처리와 CRLF 줄 끝을 사용합니다.
+JSON 문자열의 따옴표·`null`·타입 태그·제어 문자 이스케이프·잘림 표시를 유지합니다.
+수식처럼 보이는 필드는 앞에 작은따옴표를 추가하고, 정확한 ASCII JSON 음수
+숫자는 데이터 셀에만 예외를 둡니다. 모든 스프레드시트의 해석·재저장 안전성이나
+원본 DB 값 복원을 보장하는 형식이 아닙니다.
+
+표시/반환 행 수와 표시 형식의 한계를 먼저 확인하고, 해당할 때만 잘림 및
+접두 문자 필드 수를 안내합니다. 이후 `.csv` 경로를 선택하고 기존 대상은 별도
+덮어쓰기를 확인합니다. 대화상자 뒤 탭·결과·검색·정렬·작업/종료 상태가 바뀌면
+파일 I/O 전에 중단합니다. SQL 본문·미저장 상태·SQL 파일 경로·바인딩·제한값·
+결과·필터·AI 동의는 그대로 유지합니다.
+
+반환 행 최대 200개·128컬럼이라는 기존 화면 한계에 별도로 출력 및 기존 대상의
+원본 바이트에 16 MiB 제한을 적용합니다. 설정된 원천·감사·프로필·용어 사전·JAR와
+모든 열린 SQL 파일 경로를 보호하고 링크·일반 파일이 아닌 대상·외부 변경 충돌을
+거부합니다. 같은 디렉터리의 임시 파일을 완성한 뒤 교체하며 적대적인 파일시스템
+교체나 네트워크 마운트에 대한 OS 수준의 보장은 하지 않습니다.
+
+새 serializer/파일 검사, headless UI 검사와 실제 Tk SQLite/PostgreSQL smoke를
+이 증분에 맞추어 추가했습니다. 로컬 검증 결과는 다음과 같습니다.
+
+| 로컬 검사 | 결과와 범위 |
+|---|---|
+| 전체 Python 회귀 | **438개 중 425개 통과·13개 건너뜀·실패 0개**, 26.316초. 기존 Windows PowerShell 3개와 Java wire 10개가 환경 조건으로 건너뛰어짐 |
+| Studio 선택 검사 | **200개 통과**. 기존 163개 + CSV helper 24개 + headless UI 13개 |
+| CSV 표적 검사 | 새 helper/UI **37/37 통과**. 전체 및 Studio 선택과 겹치므로 합산하지 않음 |
+| 구문·공백 검사 | Python 컴파일과 `git diff --check` 통과 |
+
+현재 개발 환경에서 실제 Tk/live PostgreSQL을 실행하지 않았습니다. 확장한 화면
+smoke와 원격 CI는 변경 커밋에서 별도 확인할 예정입니다. 이전 SQL 파일의 401개
+회귀·Windows 163개 및 성공한 CI를 CSV 검증 수나 결과로 사용하지 않습니다.
+소스 `v0.5.0-alpha.8`과 Core Read `0.1.0-draft`는 유지하며 릴리스·태그를 생성하는
+작업이 아닙니다.
+
+## 9. 후속 후보
 
 1. **개발 기준점과 배포 준비:** 검증된 로컬 변경·문서·결과를 정리하고,
    원격 반영 시 해당 커밋의 필수 CI를 확인합니다. 현재 릴리스 workflow는
@@ -295,8 +350,9 @@ PR workflow가 모두 성공했습니다.
    사용성을 별도로 확인합니다.
 3. **추가 원천 환경:** PostgreSQL 감사 연결은 위 통합 검증으로 확인하며,
    사용자 Windows의 해당 조합과 실제 모델의 PostgreSQL 평가는 별도입니다.
-   현재 모델 평가 도구는 합성 SQLite 전용입니다. SQL 파일은 위 RFC-0031로
-   별도 검증하며 결과 내보내기·자동 세션 복원은 이번 범위에 포함하지 않습니다.
+   현재 모델 평가 도구는 합성 SQLite 전용입니다. SQL 파일은 RFC-0031로
+   통합 검증했으며 표시 CSV는 RFC-0032로 별도 검증합니다. DB 전체·원본 값
+   내보내기와 자동 세션 복원은 이번 범위에 포함하지 않습니다.
 
 독립 승인 인증, 운영 DB 쓰기, 폭넓은 모델 품질 검증은 위 화면 검증 및
 프로필 감사 설정과 분리하여 다룹니다. 부모 이슈 #9와 #24를 자동 완료 처리하지 않습니다.

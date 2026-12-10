@@ -11,11 +11,12 @@ from pathlib import Path
 
 from . import display_version
 from .core import NaviError
-from .studio_client import StudioClient, display_text, public_error
+from .studio_client import StudioClient, QueryGrid, display_text, public_error
 from .studio_erd import filter_objects, build_diagram, layout_diagram, MAX_TABLES
 from .studio_editor import (EditorTabs, MAX_TABS, lex, normalize_keywords, completion_options,
                             validate_input, visible_rows)
 from .studio_sql_files import SqlFileError, read_sql_file, save_sql_file
+from .studio_csv import CsvExportError, build_csv_export, inspect_csv_target, write_csv_file
 
 
 def launch(service, *, protected_paths=()):
@@ -237,9 +238,13 @@ class StudioApp:
         self.result_search_entry=ttk.Entry(result_bar,textvariable=self.result_search)
         self.result_search_entry.grid(row=1,column=1,sticky='ew',padx=(0,8))
         ttk.Label(result_bar,textvariable=self.filtered_count).grid(row=1,column=2,sticky='e')
+        self.export_csv_button=ttk.Button(result_bar,text='Export displayed CSV',command=self.export_csv)
+        self.export_csv_button.grid(row=2,column=0,sticky='w',pady=(5,0))
+        ttk.Label(result_bar,text='Current filtered and sorted display rows',wraplength=400).grid(
+            row=2,column=1,columnspan=2,sticky='w',padx=(0,8),pady=(5,0))
         self.result_search.trace_add('write',self._filter_grid)
         self.results = self._tree(q, (), (), (), 5)
-        ttk.Label(q, text='Last executed read per tab. Search/sort returned display cells only; not a new database query. No export or edits.',
+        ttk.Label(q, text='Last executed read per tab. Search, sort and CSV use returned display cells only. No result editing.',
                   wraplength=780).grid(row=6, column=0, sticky='ew', pady=(6, 0))
         footer = ttk.Label(self.root, textvariable=self.status, anchor='w', padding=(14, 7))
         footer.grid(row=2, column=0, sticky='ew')
@@ -281,6 +286,7 @@ class StudioApp:
                 (self.complete_button, not self.busy and connected),
                 (self.validate_button, not self.busy),
                 (self.result_search_entry, not self.busy and self.active_editor.grid is not None),
+                (self.export_csv_button, self._csv_export_ready()),
                 (self.search_entry, not self.busy),
                 (self.erd_button, not self.busy and connected and 1<=len(self.names)<=MAX_TABLES),
                 (self.describe_button, not self.busy and self.selected is not None and connected),
@@ -355,6 +361,7 @@ class StudioApp:
         self.result_status.set('No result to display.')
         self.result_search.set('')
         self.filtered_count.set('')
+        self._csv_controls()
 
     def refresh(self):
         if self.busy or self.closed:
@@ -900,6 +907,93 @@ class StudioApp:
         state.sort_column=index
         self._render_grid()
 
+    def _csv_export_ready(self):
+        if self.busy or self.closed or self.active_editor is None:
+            return False
+        state=self.active_editor
+        if not isinstance(state.grid,QueryGrid):
+            return False
+        try:
+            visible_rows(state.grid,self.result_search.get(),state.sort_column,state.descending)
+        except Exception:
+            return False
+        return True
+
+    def _csv_controls(self):
+        self.export_csv_button.configure(state='normal' if self._csv_export_ready() else 'disabled')
+
+    def _csv_export_unchanged(self,state,grid,search,column,descending):
+        return (not self.closed and not self.busy and self.active_editor is state
+                and state.grid is grid and self.result_search.get()==search
+                and state.sort_column==column and state.descending==descending)
+
+    def _csv_protected_paths(self):
+        return (*self.client.protected_paths,
+                *(state.file_snapshot.path for state in self.editor_tabs.tabs if state.file_snapshot is not None))
+
+    def export_csv(self):
+        if self.busy or self.closed:
+            return False
+        if not self._csv_export_ready():
+            self.status.set('Export needs a returned result and a valid result search. No query was run.')
+            return False
+        from tkinter import filedialog, messagebox
+        state=self.active_editor
+        grid=state.grid
+        search,column,descending=self.result_search.get(),state.sort_column,state.descending
+        try:
+            exported=build_csv_export(grid,search=search,column=column,descending=descending)
+            summary=(f'Export {exported.row_count} displayed rows from {exported.returned_count} returned rows?\n\n'
+                     'Current search and sort are included. CSV keeps displayed text, including '
+                     'string quotes, null, typed values, escaped controls and clipped markers.\n'
+                     'SQL text, bind values and connection settings are not included.\n')
+            if exported.row_count==0:
+                summary+='Only column headings will be written.\n'
+            if exported.truncated:
+                summary+='The service limited this result. Additional database rows are not exported.\n'
+            if exported.escaped_cells:
+                summary+=f'Formula-like fields receiving a leading apostrophe: {exported.escaped_cells}.\n'
+            summary+='\nNo query will be run.'
+            confirmed=messagebox.askokcancel('Export displayed CSV?',summary,parent=self.root)
+            if not self._csv_export_unchanged(state,grid,search,column,descending):
+                if not self.closed:
+                    self.status.set('The displayed result changed. Start CSV export again.')
+                return False
+            if not confirmed:
+                self.status.set('CSV export cancelled. The result and editor were kept.')
+                return False
+            selected=filedialog.asksaveasfilename(parent=self.root,title='Export displayed CSV',
+                defaultextension='.csv',filetypes=(('CSV files','*.csv'),),confirmoverwrite=False,
+                initialfile=state.name.replace(' ','_')+'_display.csv')
+            if not self._csv_export_unchanged(state,grid,search,column,descending):
+                if not self.closed:
+                    self.status.set('The displayed result changed. Start CSV export again.')
+                return False
+            if not selected:
+                self.status.set('CSV export cancelled. The result and editor were kept.')
+                return False
+            observed=inspect_csv_target(selected,protected_paths=self._csv_protected_paths())
+            overwrite=(observed is None or messagebox.askyesno('Replace CSV file?',
+                'Replace the existing CSV file '+display_text(observed.path,512)+'?',parent=self.root))
+            if not self._csv_export_unchanged(state,grid,search,column,descending):
+                if not self.closed:
+                    self.status.set('The displayed result changed. Start CSV export again.')
+                return False
+            if not overwrite:
+                self.status.set('CSV export cancelled. The existing file and result were kept.')
+                return False
+            write_csv_file(selected,exported,expected_snapshot=observed,protected_paths=self._csv_protected_paths())
+        except CsvExportError as exc:
+            if not self.closed:
+                self.status.set(exc.message)
+            return False
+        except Exception:
+            if not self.closed:
+                self.status.set('Displayed CSV could not be saved. Check the file and directory permissions.')
+            return False
+        self.status.set(f'Exported {exported.row_count} displayed rows to CSV. No query was run.')
+        return True
+
     def _render_grid(self):
         self._clear(self.results)
         self.results.configure(columns=())
@@ -907,11 +1001,13 @@ class StudioApp:
         grid=state.grid
         if grid is None:
             self.filtered_count.set('')
+            self._csv_controls()
             return
         try:
             rows=visible_rows(grid,state.search,state.sort_column,state.descending)
         except NaviError:
             self.filtered_count.set('Invalid display filter')
+            self._csv_controls()
             return
         ids=tuple('c'+str(i) for i in range(len(grid.columns)))
         self.results.configure(columns=ids)
@@ -922,6 +1018,7 @@ class StudioApp:
         for row in rows:
             self.results.insert('','end',values=row)
         self.filtered_count.set(str(len(rows))+' / '+str(grid.row_count)+' returned')
+        self._csv_controls()
 
     def close(self):
         if self.closed:

@@ -2,6 +2,8 @@
 from __future__ import annotations
 import argparse
 from contextlib import closing
+import csv
+import io
 import json
 import os
 from pathlib import Path
@@ -28,6 +30,77 @@ def pump(root,app,timeout=45):
             raise AssertionError('Studio worker exceeded smoke-test budget')
         time.sleep(.01)
     root.update()
+
+
+def verify_csv_export(root,app,directory,name,expected_rows,*,exercise_errors=False):
+    """Export actual returned widgets without another source/model/audit call."""
+    state=app.active_editor;grid=state.grid
+    path=directory/(name+'.csv')
+    assert app.export_csv_button.instate(('!disabled',)),app.export_csv_button.state()
+    def contents():
+        assistant=app.ai_panel.assistant
+        return (app.active_editor,dict(vars(state)),app.sql.get('1.0','end-1c'),app.parameters.get(),
+                app.max_rows.get(),app.timeout.get(),app.result_status.get(),app.result_search.get(),
+                app.sql_file_status.get(),app.filtered_count.get(),
+                [app.results.item(i,'values') for i in app.results.get_children()],
+                [app.results.heading(key,'text') for key in app.results['columns']],
+                assistant.state,assistant.settings,assistant.review_text,assistant.can_run,assistant.can_repair,
+                app.ai_panel.consent.get())
+    before=contents()
+    with patch.object(app.client.service,'call',side_effect=AssertionError(
+            'CSV export must not call the source')) as source_calls, \
+            patch('dbnavi.llm.LocalChatModel.complete',side_effect=AssertionError(
+                'CSV export must not call a model')) as model_calls, \
+            patch('dbnavi.audit.AuditStore.start',side_effect=AssertionError(
+                'CSV export must not append audit events')) as audit_calls:
+        with patch('tkinter.messagebox.askokcancel',return_value=True) as summary, \
+                patch('tkinter.filedialog.asksaveasfilename',return_value=str(path)), \
+                patch('tkinter.messagebox.askyesno') as overwrite:
+            app.export_csv_button.invoke()
+        root.update();summary.assert_called_once();overwrite.assert_not_called()
+        raw=path.read_bytes()
+        assert raw.startswith(b'\xef\xbb\xbf') and raw.endswith(b'\r\n')
+        actual=list(csv.reader(io.StringIO(raw.decode('utf-8-sig'),newline='')))
+        assert actual==expected_rows,(actual,expected_rows)
+        notice=summary.call_args.args[1]
+        assert f'{len(expected_rows)-1} displayed rows from {grid.row_count} returned rows' in notice
+        assert 'clipped' in notice and 'escaped' in notice
+        if grid.truncated:assert 'service limited' in notice
+        assert state.grid is grid and contents()==before
+        if exercise_errors:
+            with patch('tkinter.messagebox.askokcancel',return_value=False), \
+                    patch('tkinter.filedialog.asksaveasfilename') as choose:
+                app.export_csv_button.invoke()
+            choose.assert_not_called();assert contents()==before
+            with patch('tkinter.messagebox.askokcancel',return_value=True), \
+                    patch('tkinter.filedialog.asksaveasfilename',return_value=''):
+                app.export_csv_button.invoke()
+            assert contents()==before
+            with patch('tkinter.messagebox.askokcancel',return_value=True), \
+                    patch('tkinter.filedialog.asksaveasfilename',return_value=str(path)), \
+                    patch('tkinter.messagebox.askyesno',return_value=False) as overwrite:
+                app.export_csv_button.invoke()
+            overwrite.assert_called_once()
+            assert path.read_bytes()==raw and contents()==before
+            invalid=directory/'not-created'/'invalid.csv'
+            with patch('tkinter.messagebox.askokcancel',return_value=True), \
+                    patch('tkinter.filedialog.asksaveasfilename',return_value=str(invalid)), \
+                    patch('tkinter.messagebox.askyesno') as overwrite:
+                app.export_csv_button.invoke()
+            overwrite.assert_not_called()
+            assert not invalid.exists() and contents()==before
+            assert 'not-created' not in app.status.get()
+            original_search=app.result_search.get()
+            app.result_search.set('x'*513);root.update()
+            assert app.export_csv_button.instate(('disabled',))
+            with patch('tkinter.messagebox.askokcancel') as summary, \
+                    patch('tkinter.filedialog.asksaveasfilename') as choose:
+                app.export_csv_button.invoke()
+                assert app.export_csv() is False
+            summary.assert_not_called();choose.assert_not_called()
+            app.result_search.set(original_search);root.update()
+            assert app.export_csv_button.instate(('!disabled',)) and contents()==before
+        source_calls.assert_not_called();model_calls.assert_not_called();audit_calls.assert_not_called()
 
 
 def verify_sql_files(root,app,directory,expected_amount):
@@ -148,6 +221,7 @@ def verify(service,dialect):
     try:
         pump(root,app)
         assert not app.active_editor.dirty and app.active_editor.file_snapshot is None
+        assert app.export_csv_button.instate(('disabled',))
         assert dialect in app.connection.get(),app.status.get()
         assert 'read only' in app.connection.get()
         assert len(app.objects.get_children())==2
@@ -202,6 +276,7 @@ def verify(service,dialect):
         app.parameters.set('[1]')
         app.max_rows.set('1')
         app.run_button.invoke()
+        assert app.busy and app.export_csv_button.instate(('disabled',))
         pump(root,app)
         assert '1 returned rows' in app.result_status.get(),app.status.get()
         assert 'truncated' in app.result_status.get()
@@ -210,6 +285,8 @@ def verify(service,dialect):
         expected=12000 if dialect=='sqlite' else 20000
         row=app.results.item(children[0],'values')
         assert list(map(str,row))==['1',str(expected)],row
+        verify_csv_export(root,app,Path(sql_directory.name),'truncated-display',
+                          [['id','amount'],['1',str(expected)]],exercise_errors=True)
         verify_sql_files(root,app,Path(sql_directory.name),expected)
         first=app.active_editor
         first_sql=app.sql.get('1.0','end-1c')
@@ -220,6 +297,7 @@ def verify(service,dialect):
         assert first is not second and len(app.editor_tabs.tabs)==2
         assert app.sql.get('1.0','end-1c')=='' and app.parameters.get()=='[]'
         assert not app.results.get_children()
+        assert app.export_csv_button.instate(('disabled',))
         app.sql.insert('1.0','select id from orders order by id')
         root.update()
         assert app.sql.tag_ranges('keyword'),app.sql.get('1.0','end-1c')
@@ -234,10 +312,16 @@ def verify(service,dialect):
         app._sort_grid(0)
         vals=[str(app.results.item(i,'values')[0]) for i in app.results.get_children()]
         assert vals==['3','2','1'],vals
+        verify_csv_export(root,app,Path(sql_directory.name),'sorted-display',[['id'],['3'],['2'],['1']])
         app.result_search.set('2')
         root.update()
         assert len(app.results.get_children())==1
         assert str(app.results.item(app.results.get_children()[0],'values')[0])=='2'
+        verify_csv_export(root,app,Path(sql_directory.name),'filtered-display',[['id'],['2']])
+        app.result_search.set('not-a-returned-cell');root.update()
+        assert not app.results.get_children()
+        verify_csv_export(root,app,Path(sql_directory.name),'header-only',[['id']])
+        app.result_search.set('2');root.update()
         app.query_tabs.select(app.editor_frames[first])
         root.update()
         assert app.active_editor is first
@@ -253,6 +337,7 @@ def verify(service,dialect):
         pump(root,app)
         assert all(t.grid is None for t in app.editor_tabs.tabs)
         assert not app.results.get_children()
+        assert app.export_csv_button.instate(('disabled',))
         assert app.sql.get('1.0','end-1c')=='SELECT id FROM orders ORDER BY id'
         assert first.file_snapshot==first_file and first.saved_sql==first_sql and not first.dirty
         assert first_file.path.read_text(encoding='utf-8')==first_sql
@@ -287,7 +372,7 @@ def verify(service,dialect):
         if scheduled is not None:
             root.after_cancel(scheduled)
         assert app.sql.get('1.0','end-1c')==('select id from "orders"' if dialect=='sqlite' else 'select id from orders')
-        print('PASS actual Tk Studio SQL files, query tabs, formatting, completion and local result navigation ('+dialect+')')
+        print('PASS actual Tk Studio displayed CSV, SQL files, query tabs, formatting, completion and result navigation ('+dialect+')')
         app.sql.delete('1.0','end')
         app.sql.insert('1.0','UPDATE orders SET amount=0')
         app.parameters.set('[]')
