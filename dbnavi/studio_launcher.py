@@ -139,6 +139,7 @@ class StartupWindow:
             button.pack(side='left', padx=(0, 8))
         ttk.Label(frame, textvariable=self.status, wraplength=570, justify='left').grid(
             row=5, column=0, sticky='ew', pady=(16, 0))
+        self.open_button.focus_set()
 
     def _accept(self, path, *, create=False):
         if self.closed:

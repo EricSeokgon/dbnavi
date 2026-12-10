@@ -42,6 +42,8 @@ jobs:
         run: |
           python -c "import tkinter; print(tkinter.TkVersion)"
           python -m unittest discover -s tests -p 'test_studio*.py' -v
+      - name: Actual Windows Tk keyboard and isolated launcher diagnostics
+        run: python -m scripts.verify_studio_launcher
       - name: Windows local model tooling conformance (fake HTTP only)
         run: |
           python -m unittest discover -s tests -p 'test_llm.py' -v

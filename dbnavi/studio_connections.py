@@ -14,6 +14,7 @@ FIELDS=('name','engine','allow_tables','db','jdbc_url','user','schema','wire_jar
 SUPPORTED_ENGINES=('sqlite','jdbc')
 SQLITE_SCOPE_TEXT=('This portable preview supports SQLite only. Existing JDBC profiles are preserved. '
                    'Use New for a SQLite profile or source Studio for JDBC.')
+FILE_PICKER_ERROR='File selection failed. Choose an existing file that you can access.'
 
 
 def _supported_engines(value):
@@ -63,6 +64,7 @@ class ProfileManager:
         self._build()
         self.reload()
         self.new()
+        self.entries['name'].focus_set()
 
     def _build(self):
         tk,ttk=self.tk,self.ttk
@@ -169,12 +171,40 @@ class ProfileManager:
         self._controls()
         return True
 
+    def _browse_allowed(self,name):
+        if (type(name) is not str or name not in ('db','wire_jar','driver_jar','audit_db')
+                or self.busy or self.closed or self.workspace is not None or not self._scope_allowed()):
+            return False
+        engine=self.variables['engine'].get()
+        return name=='audit_db' or (name=='db' if engine=='sqlite' else name in ('wire_jar','driver_jar'))
+
     def _browse(self,name):
+        if not self._browse_allowed(name):
+            return False
+        selected,scope=self.selected,self.supported_engines
+        values=tuple(self.variables[field].get() for field in FIELDS)
+
+        def unchanged():
+            return (self._browse_allowed(name) and self.selected is selected and self.supported_engines==scope
+                    and tuple(self.variables[field].get() for field in FIELDS)==values)
+
         from tkinter import filedialog
-        path=filedialog.askopenfilename(parent=self.root,title='Choose existing file',
-                filetypes=[('JAR files','*.jar'),('All files','*')] if name in ('wire_jar','driver_jar') else [('All files','*')])
-        if path:
-            self.variables[name].set(str(Path(path).resolve()))
+        try:
+            path=filedialog.askopenfilename(parent=self.root,title='Choose existing file',
+                    filetypes=[('JAR files','*.jar'),('All files','*')] if name in ('wire_jar','driver_jar') else [('All files','*')])
+            # Native pickers run a modal event loop. A returned path belongs only
+            # to the form and selected profile that originally opened it.
+            if not unchanged() or not path:
+                return False
+            value=str(Path(path).resolve())
+            if not unchanged():
+                return False
+            self.variables[name].set(value)
+        except Exception:
+            if unchanged():
+                self.status.set(FILE_PICKER_ERROR)
+            return False
+        return True
 
     def reload(self):
         if self.busy or self.workspace is not None:

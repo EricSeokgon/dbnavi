@@ -33,6 +33,11 @@ The latest work keeps the product and Core Read versions unchanged. SQL files,
 CSV and portable distribution are integrated under [Unreleased](CHANGELOG.md);
 this work did not create a release tag or signed installer.
 
+The next source increment, [RFC-0034](docs/rfcs/0034-studio-keyboard-file-picker.md),
+adds keyboard navigation/help and guarded profile file selection. Its verification
+is recorded separately in [Studio status](docs/STUDIO_STATUS.ko.md). The portable
+below is the verified RFC-0034 feature build, with its own source revision.
+
 ## What is in this source snapshot?
 
 | Area | Implemented scope | Guide and limits |
@@ -42,6 +47,7 @@ this work did not create a release tag or signed installer.
 | Studio connections | Local profile create/edit/delete/test/open, workspace switching, optional separate Audit DB | [Connections](docs/STUDIO_CONNECTIONS.ko.md). No saved passwords; portable supports SQLite only |
 | Explorer and ERD | Visible table filtering, column/PK/FK details, declared relation diagrams and drill-down | [ERD](docs/STUDIO_ERD.ko.md). No inferred relationships or schema editing |
 | SQL workspace and files | Up to five tabs, formatting/completion, bind values, local result search/sort, Open SQL / Save SQL / Save SQL as | [SQL guide](docs/STUDIO_SQL.ko.md). UTF-8 SQL text only, 16 KiB; no automatic session restore |
+| Keyboard and file selection | F6 focus movement, Ctrl+F6 workspace views, SQL-only Ctrl+PageUp/Down query tabs, F1 help; guarded profile Browse and fixed error guidance | [Windows guide](docs/STUDIO_WINDOWS.ko.md). Navigation does not dispatch reads or model requests |
 | Displayed CSV | Export the current tab's returned display cells in their filtered/sorted order | [SQL guide](docs/STUDIO_SQL.ko.md). Bounded display copy, up to 16 MiB; preserves display escaping/clipping |
 | AI reads | Explicit question/metadata consent, proposal, exact request review, separate read action, model controls and one explicit correction | [AI guide](docs/STUDIO_AI.ko.md). Studio uses single-table SELECT/COUNT; model quality has a separate evaluation scope |
 | Performance and History | Non-executing plans, FK templates, in-memory comparison, optional local audit statistics and metadata history | [Performance](docs/STUDIO_PERFORMANCE.ko.md), [History](docs/STUDIO_HISTORY.ko.md). No ANALYZE or automatic tuning; audit file scope is explicit |
@@ -63,8 +69,9 @@ and the [changelog](CHANGELOG.md). Discover source capabilities before enabling 
 
 ## Windows portable quick start
 
-[Download the verified main ZIP](https://github.com/EricSeokgon/dbnavi/actions/runs/48477312864/artifacts/16368188416)
-— **14,250,545 bytes**, built from main `99c29f52e5b31e610ea6927568bb51eeef7e8cab`.
+[Download the verified RFC-0034 feature ZIP](https://github.com/EricSeokgon/dbnavi/actions/runs/48492405725/artifacts/16374299354)
+— **14,260,179 bytes**, built from feature commit `c002693f197516fe9b7c307f6cf82a3446b8c02a`
+in [PR #86](https://github.com/EricSeokgon/dbnavi/pull/86), including keyboard navigation and profile-picker fixes.
 It contains **1,008 files**, including `DBNaviStudio.exe`, `_internal`, runtime
 licenses, `manifest.json` and `verification.json`.
 
@@ -89,11 +96,11 @@ See the [Windows guide](docs/STUDIO_WINDOWS.ko.md) for startup options,
 ZIP SHA-256:
 
 ```text
-eadc572052f48a7f2c2fa22094243286ea9e25c2dc77ab20819d25f01e17cefb
+43dd17050c9e01ca22109ba83fac50e58255f81f1946a9e201af144156b27108
 ```
 
 GitHub requires sign-in and repository read access for the artifact. This build
-has a **14-day retention period**, expiring **2026-12-24 14:10 KST (05:10 UTC)**.
+has a **14-day retention period**, expiring **2026-12-24 16:04 KST (07:04 UTC)**.
 After expiry, select the artifact from a successful **main** run of
 [Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/workflows/ci.yml)
 or follow the build guide. Check that build's manifest/source SHA and checksum;

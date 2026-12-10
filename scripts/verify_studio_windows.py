@@ -21,7 +21,7 @@ from dbnavi.studio_profiles import init_profile_store
 REPORT_LIMIT = 16 * 1024
 RUNTIME_CHECKS = (
     'tk_startup_create', 'tk_startup_open', 'tk_profile_manager', 'sqlite_read',
-    'sql_file_roundtrip', 'csv_export', 'sqlite_source_unchanged',
+    'sql_file_roundtrip', 'csv_export', 'tk_keyboard_navigation', 'sqlite_source_unchanged',
     'closed_cleanly', 'no_external_dispatch',
 )
 START_TITLE = 'DBNavi Studio — Start'
