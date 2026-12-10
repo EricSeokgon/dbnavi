@@ -22,7 +22,8 @@ class PerformancePanel:
         p.rowconfigure(6,weight=2)
         self.status=tk.StringVar(master=app.root,value='Explain disabled by default.')
         self.baseline_label=tk.StringVar(master=app.root,value='No pinned baseline.')
-        ttk.Label(p,text='Non-executing structured query explain',style='Title.TLabel').grid(row=0,column=0,sticky='w')
+        ttk.Label(p,text='Non-executing structured query explain',style='Title.TLabel',
+                  wraplength=740).grid(row=0,column=0,sticky='ew')
         ttk.Label(p,text='Structured relational parameters only. No raw SQL or ANALYZE. Plan text may contain identifiers and filter values.',
                   wraplength=740).grid(row=1,column=0,sticky='ew',pady=(4,6))
         inp=ttk.Frame(p)

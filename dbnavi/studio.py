@@ -169,13 +169,15 @@ class StudioApp:
         d.columnconfigure(0, weight=1)
         d.rowconfigure(2, weight=3)
         d.rowconfigure(4, weight=2)
-        ttk.Label(d, textvariable=self.table_title, style='Title.TLabel').grid(row=0, column=0, sticky='w')
+        ttk.Label(d, textvariable=self.table_title, style='Title.TLabel',
+                  wraplength=740).grid(row=0, column=0, sticky='ew')
         self.template_button = ttk.Button(d, text='Insert SELECT template', command=self.template)
         self.template_button.grid(row=1, column=0, sticky='w', pady=(8, 8))
         self.columns = self._tree(d, ('name','type','null','pk','comment'),
                                   ('Column','Native type','Nullable','PK','Description'),
                                   (145,125,75,55,200), 2)
-        ttk.Label(d, text='Visible declared foreign keys', style='Title.TLabel').grid(row=3, column=0, sticky='w', pady=(12, 4))
+        ttk.Label(d, text='Visible declared foreign keys', style='Title.TLabel',
+                  wraplength=740).grid(row=3, column=0, sticky='ew', pady=(12, 4))
         self.foreign = self._tree(d, ('id','pos','from','table','to'),
                                   ('Constraint','Position','From column','To table','To column'),
                                   (90,70,130,130,130), 4)
@@ -281,8 +283,11 @@ class StudioApp:
                     wrap_label(widget, padding=0)
 
     def _scroll_view(self, parent, *, padding=10):
+        # Let forms follow a constrained physical viewport even when fonts are
+        # large. Scaling this floor would stretch entries wider than that view;
+        # controls already measure their fonts and action rows wrap separately.
         area = ScrollArea(parent, self.tk, self.ttk, padding=padding,
-                          min_width=pixels(self.root,480))
+                          min_width=480)
         self.scroll_areas.append(area)
         return area
 
@@ -470,7 +475,8 @@ class StudioApp:
         x.grid(row=1,column=0,sticky='ew')
         y.grid(row=0,column=1,sticky='ns')
         self.canvas.configure(xscrollcommand=x.set,yscrollcommand=y.set)
-        ttk.Label(tab,text='Declared FK constraints — child → referenced table',style='Title.TLabel').grid(row=2,column=0,sticky='w',pady=(9,4))
+        ttk.Label(tab,text='Declared FK constraints — child → referenced table',style='Title.TLabel',
+                  wraplength=740).grid(row=2,column=0,sticky='ew',pady=(9,4))
         self.relations=self._tree(tab,('child','parent','constraint','pairs'),('Child','Referenced','Constraint','Pairs'),(150,150,100,80),3)
         self.relations.configure(height=3)
         self.relations.bind('<<TreeviewSelect>>',self._select_relation)

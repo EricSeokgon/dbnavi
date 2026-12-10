@@ -14,6 +14,7 @@ from unittest.mock import patch
 SECTIONS = (
     'setup', 'startup', 'manager', 'workspace', 'workspace_fit', 'workspace_resize',
     'workspace_header', 'workspace_sidebar', 'details', 'sql', 'erd', 'ai',
+    'ai_settings', 'ai_consent', 'ai_actions', 'ai_text',
     'performance', 'history', 'rows', 'state', 'dispatch', 'cleanup',
 )
 
@@ -449,9 +450,16 @@ def _workspace(tk, ttk, dpi):
             for section, page, actions, text_widgets, trees in views:
                 app.tabs.select(page)
                 _settle(root, section)
-                _controls(root, actions, section)
+                if section == 'ai':
+                    _controls(root, (*ai.entries, ai.reasoning_effort_box), 'ai_settings')
+                    _controls(root, (ai.consent_box,), 'ai_consent')
+                    _controls(root, (ai.generate_button, ai.repair_button,
+                                    ai.clear_button, ai.run_button), 'ai_actions')
+                else:
+                    _controls(root, actions, section)
                 for widget in text_widgets:
-                    _focus(root, widget, section, complete=False)
+                    _focus(root, widget, 'ai_text' if section == 'ai' else section,
+                           complete=False)
                 for tree in trees:
                     _tree_rows(root, ttk, tree)
                 _require(_workspace_state(app) == before

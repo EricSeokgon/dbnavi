@@ -121,7 +121,8 @@ class AIQueryPanel:
         review_frame.grid(row=3,column=0,sticky='nsew')
         review_frame.rowconfigure(1,weight=1)
         review_frame.columnconfigure(0,weight=1)
-        ttk.Label(review_frame,text='Review exact request (model rationale is untrusted)',style='Title.TLabel').grid(row=0,column=0,sticky='w')
+        ttk.Label(review_frame,text='Review exact request (model rationale is untrusted)',
+                  style='Title.TLabel',wraplength=740).grid(row=0,column=0,sticky='ew')
         self.review=tk.Text(review_frame,wrap='none',height=7,state='disabled',font=('TkFixedFont',10))
         self.review.grid(row=1,column=0,sticky='nsew')
         sy=ttk.Scrollbar(review_frame,orient='vertical',command=self.review.yview)
