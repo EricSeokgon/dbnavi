@@ -267,7 +267,7 @@ class StudioApp:
             widget = pending.pop()
             pending.extend(widget.winfo_children())
             if (widget.winfo_class() in ('TLabel', 'Label')
-                    and int(float(widget.cget('wraplength'))) > 0):
+                    and widget.winfo_pixels(widget.cget('wraplength') or 0) > 0):
                 if widget.winfo_manager() == 'grid':
                     widget.grid_configure(sticky='ew')
                     wrap_label(widget, padding=0)
