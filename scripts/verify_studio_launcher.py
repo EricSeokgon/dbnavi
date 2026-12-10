@@ -15,7 +15,7 @@ def main():
         result = json.loads(report.read_text(encoding='utf-8')) if report.exists() else {}
         if code != 0 or result.get('status') != 'passed' or result.get('checks') != list(CHECKS):
             raise AssertionError('Studio launcher/runtime smoke failed: ' + json.dumps(result))
-        print('PASS actual Tk Studio launcher create/open, SQLite-only manager, read, SQL files, CSV and keyboard navigation runtime check')
+        print('PASS actual Tk Studio launcher create/open, SQLite-only manager, read, SQL files, CSV, keyboard navigation and 100/125/150% scaled layout runtime check')
 
 
 if __name__ == '__main__':

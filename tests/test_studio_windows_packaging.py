@@ -281,6 +281,20 @@ class WindowsPackagingTests(unittest.TestCase):
         with self.assertRaises(verify.PortableVerificationError):
             verify.validate_runtime_report(self.encode_report(report), display_version())
 
+    def test_frozen_report_requires_each_scale_and_bounds_layout_failures(self):
+        for check in ('tk_layout_100', 'tk_layout_125', 'tk_layout_150'):
+            with self.subTest(check=check):
+                report = self.report()
+                report['checks'].remove(check)
+                with self.assertRaises(verify.PortableVerificationError):
+                    verify.validate_runtime_report(self.encode_report(report), display_version())
+                failure = {'code': 'CHECK_FAILED', 'check': check + '_rows'}
+                self.assertEqual(verify.runtime_failure_summary(json.dumps({'failure': failure}).encode()),
+                                 'CHECK_FAILED/' + check + '_rows')
+                failure['check'] = check + '_private_widget_text'
+                self.assertEqual(verify.runtime_failure_summary(json.dumps({'failure': failure}).encode()),
+                                 'no valid failure report')
+
     def test_frozen_report_rejects_wrong_architecture_or_missing_tk(self):
         for field, value in (('architecture_bits', 32), ('architecture_bits', True),
                              ('python', '3.13.1'), ('tk', None), ('tcl', ''), ('sqlite', 3)):

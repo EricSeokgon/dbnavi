@@ -16,17 +16,21 @@ AI 시대의 범용 데이터베이스 인터페이스를 지향하는 오픈소
 
 ## 현재 개발 상태
 
-**2026-12-10 통합 검증 기준:** [main `99c29f52e5b31`](https://github.com/EricSeokgon/dbnavi/commit/99c29f52e5b31e610ea6927568bb51eeef7e8cab).
+**2026-12-10 이번 증분의 기반:** [main `78e645be3350`](https://github.com/EricSeokgon/dbnavi/commit/78e645be3350a89b9f7be8b75abe822ebc072cb5).
 연결·AI 입력·감사 보완([#81](https://github.com/EricSeokgon/dbnavi/pull/81)),
 SQL 파일([#82](https://github.com/EricSeokgon/dbnavi/pull/82)),
 표시 CSV([#83](https://github.com/EricSeokgon/dbnavi/pull/83)),
-시작 화면·Windows 포터블([#84](https://github.com/EricSeokgon/dbnavi/pull/84))을 main에 통합했습니다.
+시작 화면·Windows 포터블([#84](https://github.com/EricSeokgon/dbnavi/pull/84)),
+키보드 탐색·프로필 파일 선택([#86](https://github.com/EricSeokgon/dbnavi/pull/86))을 main에 통합했습니다.
 제품 표시 버전은 `0.5.0-alpha.8`로 유지하며, 이 개발 내용은 [Unreleased](CHANGELOG.md)에 기록합니다.
 
-후속 소스 증분 [RFC-0034](docs/rfcs/0034-studio-keyboard-file-picker.md)는 키보드
-탐색·도움말과 프로필 파일 선택 처리를 보완합니다. 검증은
-[Studio 개발 현황](docs/STUDIO_STATUS.ko.md)에 별도로 기록하며, 아래 포터블은
-고유 소스 리비전을 명시한 RFC-0034 기능 검증 빌드입니다.
+이번 증분 [RFC-0035](docs/rfcs/0035-studio-scaled-layout.md)와
+[PR #87](https://github.com/EricSeokgon/dbnavi/pull/87)은 글꼴에 맞춘 표 행,
+버튼 줄바꿈, 로컬 스크롤과 포커스 표시를 추가합니다. 검증은
+[Studio 개발 현황](docs/STUDIO_STATUS.ko.md)에 정확한 기능 커밋별로 기록합니다.
+기능 커밋 [`be25e983fad5`](https://github.com/EricSeokgon/dbnavi/commit/be25e983fad5fa5a10df33a878b5b0f814734a7e)의
+실제 Linux/Windows Tk, 소스/frozen·최종 ZIP과 두 CI workflow 검증을 완료했습니다.
+아래 다운로드와 근거는 이 기능 커밋에 귀속되며 이후 문서 커밋·main 빌드의 결과와 구분합니다.
 
 | 영역 | 구현·검증한 범위 | 상세 안내 |
 |---|---|---|
@@ -35,6 +39,7 @@ SQL 파일([#82](https://github.com/EricSeokgon/dbnavi/pull/82)),
 | Studio 연결·탐색·ERD | 로컬 프로필 CRUD·접속 검사·작업공간 전환, 허용 객체 탐색, 선언 FK 관계도, 선택형 감사 파일 | [연결](docs/STUDIO_CONNECTIONS.ko.md) · [ERD](docs/STUDIO_ERD.ko.md) |
 | SQL 편집·파일 | 최대 5개 탭, 강조·정리·메타데이터 완성, 결과 검색·정렬, SQL 본문 열기·저장·다른 이름 저장, 미저장 변경 확인 | [SQL 가이드](docs/STUDIO_SQL.ko.md) |
 | 키보드·파일 선택 | F6 포커스 이동, Ctrl+F6 화면 전환, SQL 안의 Ctrl+PageUp/Down 쿼리 탭 전환, F1 도움말. 프로필 Browse 상태 검사·고정 오류 안내 | [Windows 가이드](docs/STUDIO_WINDOWS.ko.md) |
+| 배율·화면 접근 | 글꼴을 측정한 표 행 높이, 작업 버튼 줄바꿈, 시작·연결 폼·일반 작업공간의 로컬 스크롤과 포커스 표시 | [배율 대응 RFC](docs/rfcs/0035-studio-scaled-layout.md). 새 창의 합성 Tk 배율 검사이며 실제 OS DPI 전환은 별도 |
 | 표시 결과 CSV | 현재 탭에 반환된 표시 셀을 현재 검색·정렬 순서로 저장. DB 전체나 잘린 원문을 추가 조회하지 않음 | [CSV 계약](docs/rfcs/0032-studio-csv-export.md) |
 | AI 조회 | 입력 준비 안내·모델 timeout/reasoning 설정, 선택 메타데이터 전송 동의, 정확한 요청 검토 후 1회 조회·명시적 1회 수정 제안. GUI는 단일 테이블 SELECT/COUNT | [AI 가이드](docs/STUDIO_AI.ko.md) |
 | 성능·이력 | 비실행 계획 트리·진단·기준 계획 비교, 별도 감사 파일 기반 조회 메타데이터·통계 | [성능](docs/STUDIO_PERFORMANCE.ko.md) · [이력](docs/STUDIO_HISTORY.ko.md) |
@@ -54,10 +59,10 @@ SQL 파일([#82](https://github.com/EricSeokgon/dbnavi/pull/82)),
 
 ### Windows 포터블 빠른 실행
 
-[검증된 RFC-0034 기능 빌드 ZIP 다운로드](https://github.com/EricSeokgon/dbnavi/actions/runs/48492405725/artifacts/16374299354)
-— `DBNaviStudio-windows-x64.zip`, **14,260,179바이트**.
-[PR #86](https://github.com/EricSeokgon/dbnavi/pull/86)의 기능 커밋
-`c002693f197516fe9b7c307f6cf82a3446b8c02a`로 빌드했으며 키보드·파일 선택 보완을 포함합니다.
+[검증된 RFC-0035 기능 빌드 ZIP 다운로드](https://github.com/EricSeokgon/dbnavi/actions/runs/48506033083/artifacts/16384935229)
+— `DBNaviStudio-windows-x64.zip`, **14,301,298바이트·1,008개 파일**.
+[PR #87](https://github.com/EricSeokgon/dbnavi/pull/87)의 기능 커밋
+`be25e983fad5fa5a10df33a878b5b0f814734a7e`로 빌드했으며 키보드·파일 선택과 배율 대응을 포함합니다.
 
 1. ZIP **전체**를 새 폴더에 풉니다. `DBNaviStudio.exe`와 `_internal` 폴더를 함께 유지합니다.
 2. `DBNaviStudio/DBNaviStudio.exe`를 실행합니다.
@@ -74,13 +79,13 @@ SQL 파일([#82](https://github.com/EricSeokgon/dbnavi/pull/82)),
 서명 없는 포터블 미리보기이며 설치 프로그램이나 자동 업데이트는 제공하지 않습니다.
 
 다운로드에는 GitHub 로그인과 저장소 읽기 권한이 필요합니다. 이 CI 산출물은 **14일 보관**하며,
-위 파일의 만료 시각은 **2026-12-24 16:04 KST**입니다. 만료된 경우
+위 파일의 만료 시각은 **2026-12-24 17:36:52 KST**입니다. 만료된 경우
 [Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/workflows/ci.yml)의 성공한 **main** 실행에서
 산출물과 해당 소스 SHA를 확인하거나 [Windows 빌드 가이드](docs/STUDIO_WINDOWS.ko.md)를 따릅니다.
 고정된 위 ZIP의 SHA-256은 다음과 같으며 다른 커밋의 빌드에 재사용하지 않습니다.
 
 ```text
-43dd17050c9e01ca22109ba83fac50e58255f81f1946a9e201af144156b27108
+d137716ae1a40866e72e55f285acdd74e9b6a64739da8667a691ff3a5defe86b
 ```
 
 `--check-runtime REPORT.json`을 사용하는 내장 진단, GUI EXE의 종료 코드 확인,
@@ -130,20 +135,25 @@ SQLite 데이터에 한국어·영어 질문을 실행합니다. 모델 다운�
 
 ## 검증 현황
 
-아래는 로컬 개발 회귀와 **2026-12-10 통합 검증 커밋 `99c29f52e5b31`**의 CI를
-구분한 결과입니다. 이후 README 수정이나 다른 커밋의 CI·산출물과도 구분합니다.
+아래는 로컬 개발 회귀와 **기능 커밋 `be25e983fad5`**의 CI를 구분한 결과입니다.
+이후 README 수정이나 다른 커밋의 CI·산출물과도 구분합니다. 이전 증분의 근거는
+[Studio 개발 현황](docs/STUDIO_STATUS.ko.md)에 보존합니다.
 
 | 검사 | 확인 결과 | 근거 |
 |---|---|---|
-| 개발 환경 전체 회귀 | **501개 중 488개 통과·13개 환경 건너뜀**. 신규 시작/진단/패키징 63개 포함 | [개발 현황](docs/STUDIO_STATUS.ko.md) |
-| Windows Studio | **263개 중 262개 통과·1개 건너뜀**. 대소문자 충돌 디렉터리 검사는 Windows 조건으로 제외하고 Linux에서 실행 | [Reference CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48477312864) |
-| Java 환경 전체 회귀 | **501개 중 498개 통과·Windows 전용 3개 건너뜀**. 같은 CI의 별도 SQLite/PostgreSQL Tk·감사·성능·이력·합성 변경 단계도 통과 | [Java/PostgreSQL CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48477312909) |
-| 실제 Windows EXE·최종 ZIP | 시작/연결 관리자 창, 합성 조회·SQL 파일·CSV·종료, 최종 ZIP 재추출·실행 통과. 내려받은 1,008파일의 크기·해시 확인 | [포터블 빌드·검증](https://github.com/EricSeokgon/dbnavi/actions/runs/48477312864) |
+| 개발 환경 전체 회귀 | **555개 중 542개 통과·13개 환경 건너뜀·실패 0개**, 22.028초 | [개발 현황](docs/STUDIO_STATUS.ko.md) |
+| Windows Studio | **317개 중 316개 통과·1개 건너뜀**, 43.411초. 대소문자 충돌 디렉터리 검사는 Linux에서 실행 | [Reference CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48506033083) |
+| Java 환경 전체 회귀 | **555개 중 552개 통과·Windows 전용 3개 건너뜀**, 20.728초. SQLite/PostgreSQL Tk·감사·성능·이력·합성 변경 단계도 통과 | [Java/PostgreSQL CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48506033293) |
+| 실제 Tk·Windows EXE·최종 ZIP | 소스와 frozen의 `tk_layout_100/125/150`, 키보드, 합성 조회·SQL 파일·CSV·종료 통과. 최종 ZIP 재추출·실행 및 파일별 manifest 대조 | [포터블 빌드·검증](https://github.com/EricSeokgon/dbnavi/actions/runs/48506033083) |
+| 배포 ZIP 출처 | 빌드 로그와 산출물 API의 소스 커밋·크기·SHA-256 일치. 위 다운로드는 해당 기능 커밋의 산출물 | [산출물](https://github.com/EricSeokgon/dbnavi/actions/runs/48506033083/artifacts/16384935229) |
 
 검사 집합은 서로 겹치므로 합산하지 않으며, 건너뛴 검사를 통과 수에 넣지 않았습니다.
 EXE는 checkout 밖의 공백·한글 경로와 다른 작업 디렉터리에서, Python 명령 경로와
 Python/Tcl 환경 재정의를 제거하고 실행했습니다. CI 호스트에는 빌드용 Python이 있습니다.
-모든 Windows 장비의 호환성이나 실제 모델 품질을 입증하는 검사는 아닙니다.
+배율 진단은 **새 Tk 창마다** 위젯 생성 전에 96/120/144 DPI에 해당하는 배율을
+설정하고, 창 관리자의 최대 크기 안에서 주요 컨트롤의 가려짐·표 행·상태 보존을
+확인합니다. 실제 Windows 표시 설정 변경이나 혼합 DPI 모니터 이동을 검사한
+결과는 아니며, 실제 모델 품질과 사용자 장비의 접근성 확인도 별도입니다.
 
 직접 전체 회귀를 실행하려면 저장소 루트에서 다음을 사용합니다.
 

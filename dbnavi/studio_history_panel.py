@@ -6,6 +6,7 @@ from pathlib import Path
 
 from .studio_client import display_text, public_error
 from .studio_history import StudioHistory
+from .studio_layout import FlowRow
 
 
 def _table(app, parent, columns, row):
@@ -14,7 +15,8 @@ def _table(app, parent, columns, row):
     holder.columnconfigure(0, weight=1)
     holder.rowconfigure(0, weight=1)
     tree = app.ttk.Treeview(holder, columns=tuple(c[0] for c in columns),
-                           show='headings', selectmode='browse', height=9)
+                           show='headings', selectmode='browse', height=9,
+                           style=getattr(app,'tree_style','Treeview'))
     tree.grid(row=0, column=0, sticky='nsew')
     for key, label, width in columns:
         tree.heading(key, text=label)
@@ -67,8 +69,9 @@ class HistoryPanel:
         self.controller = StudioHistory(app.client)
         self.snapshot = None
         self.rows = {}
-        self.frame = app.ttk.Frame(parent, padding=10)
-        p, tk, ttk = self.frame, app.tk, app.ttk
+        self.scroll_area = app._scroll_view(parent,padding=10)
+        self.frame = self.scroll_area.frame
+        p, tk, ttk = self.scroll_area.content, app.tk, app.ttk
         p.columnconfigure(0, weight=1)
         p.rowconfigure(3, weight=3)
         p.rowconfigure(5, weight=2)
@@ -81,15 +84,17 @@ class HistoryPanel:
         bar = ttk.Frame(p)
         bar.grid(row=2, column=0, sticky='ew', pady=(0, 7))
         self.refresh_button = ttk.Button(bar, text='Refresh local history', command=self.refresh)
-        self.refresh_button.pack(side='left', padx=(0, 12))
-        ttk.Label(bar, text='Operation').pack(side='left')
-        self.operation_filter = ttk.Combobox(bar, textvariable=self.operation, width=18,
+        operation_group = ttk.Frame(bar)
+        ttk.Label(operation_group, text='Operation').pack(side='left')
+        self.operation_filter = ttk.Combobox(operation_group, textvariable=self.operation, width=18,
             values=('All', 'query.read', 'query.relational', 'query.explain'), state='readonly')
         self.operation_filter.pack(side='left', padx=(5, 12))
-        ttk.Label(bar, text='Status').pack(side='left')
-        self.state_filter = ttk.Combobox(bar, textvariable=self.state, width=12,
+        state_group = ttk.Frame(bar)
+        ttk.Label(state_group, text='Status').pack(side='left')
+        self.state_filter = ttk.Combobox(state_group, textvariable=self.state, width=12,
             values=('All', 'started', 'succeeded', 'denied', 'failed', 'cancelled', 'unknown'), state='readonly')
         self.state_filter.pack(side='left', padx=(5, 0))
+        FlowRow(bar, (self.refresh_button,operation_group,state_group), gap=5)
         self.events = _table(app, p, (
             ('seq', 'Sequence', 75), ('started_at', 'Started (UTC)', 195),
             ('operation', 'Operation', 135), ('status', 'Stored status', 100),

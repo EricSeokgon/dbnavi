@@ -9,6 +9,8 @@ from .core import NaviError
 from .studio import StudioApp
 from .studio_client import display_text,public_error
 from .studio_profiles import validate_config,probe_profile
+from .studio_layout import FlowRow, configure_tree_style, fit_window, pixels, wrap_label
+from .studio_scroll import ScrollArea
 
 FIELDS=('name','engine','allow_tables','db','jdbc_url','user','schema','wire_jar','driver_jar','audit_db')
 SUPPORTED_ENGINES=('sqlite','jdbc')
@@ -58,8 +60,7 @@ class ProfileManager:
         self.entries={}
         self.pick_buttons={}
         root.title('DBNavi Studio — Connection Manager')
-        root.geometry('980x740')
-        root.minsize(820,660)
+        fit_window(root,preferred=(980,740),minimum=(820,660))
         root.protocol('WM_DELETE_WINDOW',self.close)
         self._build()
         self.reload()
@@ -68,6 +69,7 @@ class ProfileManager:
 
     def _build(self):
         tk,ttk=self.tk,self.ttk
+        tree_style=configure_tree_style(self.root,ttk)
         self.root.columnconfigure(0,weight=1)
         self.root.rowconfigure(1,weight=1)
         header=tk.Frame(self.root,bg='#182b42',padx=16,pady=12)
@@ -85,10 +87,11 @@ class ProfileManager:
         left.columnconfigure(0,weight=1)
         left.rowconfigure(1,weight=1)
         ttk.Label(left,text='Saved profiles').grid(row=0,column=0,sticky='w',pady=(0,6))
-        self.listbox=ttk.Treeview(left,columns=('name','engine'),show='headings',selectmode='browse',height=12)
+        self.listbox=ttk.Treeview(left,columns=('name','engine'),show='headings',selectmode='browse',
+                                height=12,style=tree_style)
         for key,label,width in [('name','Name',165),('engine','Engine',95)]:
             self.listbox.heading(key,text=label)
-            self.listbox.column(key,width=width,stretch=False)
+            self.listbox.column(key,width=pixels(self.root,width),stretch=False)
         self.listbox.grid(row=1,column=0,sticky='nsew')
         scroll=ttk.Scrollbar(left,orient='vertical',command=self.listbox.yview)
         scroll.grid(row=1,column=1,sticky='ns')
@@ -97,12 +100,12 @@ class ProfileManager:
         buttons=ttk.Frame(left)
         buttons.grid(row=2,column=0,columnspan=2,sticky='ew',pady=8)
         self.new_button=ttk.Button(buttons,text='New',command=self.new)
-        self.new_button.pack(side='left',padx=(0,6))
         self.reload_button=ttk.Button(buttons,text='Reload',command=self.reload)
-        self.reload_button.pack(side='left')
+        self._profile_flow=FlowRow(buttons,(self.new_button,self.reload_button),gap=6)
 
-        form=ttk.Frame(main)
-        form.grid(row=0,column=1,sticky='nsew')
+        self.form_scroll=ScrollArea(main,tk,ttk,min_width=pixels(self.root,440))
+        self.form_scroll.frame.grid(row=0,column=1,sticky='nsew')
+        form=self.form_scroll.content
         form.columnconfigure(1,weight=1)
         labels={'name':'Profile name','engine':'Engine','allow_tables':'Allowed tables',
                 'db':'SQLite file','jdbc_url':'JDBC URL (loopback)','user':'Reader user',
@@ -128,17 +131,21 @@ class ProfileManager:
               'Passwords are requested for each test/open, never saved. '
               'Optional Audit DB enables History and statistics; shared files may include other sessions. '
               'Save settings before testing or opening.')
-        ttk.Label(form,text=note,wraplength=520,justify='left').grid(row=len(FIELDS),column=0,columnspan=3,sticky='ew',pady=(10,12))
+        note_label=ttk.Label(form,text=note,wraplength=pixels(self.root,520),justify='left')
+        note_label.grid(row=len(FIELDS),column=0,columnspan=3,sticky='ew',pady=(10,12))
         bar=ttk.Frame(form)
         bar.grid(row=len(FIELDS)+1,column=0,columnspan=3,sticky='ew')
         self.save_button=ttk.Button(bar,text='Save profile',command=self.save)
         self.delete_button=ttk.Button(bar,text='Delete',command=self.delete)
         self.test_button=ttk.Button(bar,text='Test connection',command=lambda:self.start(False))
         self.open_button=ttk.Button(bar,text='Open workspace',command=lambda:self.start(True))
-        for button in (self.save_button,self.delete_button,self.test_button,self.open_button):
-            button.pack(side='left',padx=(0,7))
-        ttk.Label(self.root,textvariable=self.status,anchor='w',padding=(12,8),
-                  wraplength=900).grid(row=2,column=0,sticky='ew')
+        self._action_flow=FlowRow(bar,(self.save_button,self.delete_button,self.test_button,self.open_button),
+                                 gap=7)
+        status_label=ttk.Label(self.root,textvariable=self.status,anchor='w',padding=(12,8),
+                               wraplength=pixels(self.root,900))
+        status_label.grid(row=2,column=0,sticky='ew')
+        self._layout_wraps=[wrap_label(label,padding=0) for label in (note_label,status_label)]
+        self.form_scroll.bind_focus()
 
     def _controls(self):
         blocked=self.busy or self.workspace is not None or self.closed

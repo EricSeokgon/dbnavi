@@ -23,14 +23,19 @@ import time
 from unittest.mock import patch
 
 from . import display_version
+from .studio_layout_check import LayoutCheckError, SECTIONS as _LAYOUT_SECTIONS, verify_scaled_layout
 
 MAX_REPORT_BYTES = 16384
+_LAYOUT_CASES = ((96, 'tk_layout_100'), (120, 'tk_layout_125'), (144, 'tk_layout_150'))
 CHECKS = (
     'tk_startup_create', 'tk_startup_open', 'tk_profile_manager', 'sqlite_read',
     'sql_file_roundtrip', 'csv_export', 'tk_keyboard_navigation', 'sqlite_source_unchanged',
-    'closed_cleanly', 'no_external_dispatch',
+    'closed_cleanly', 'tk_layout_100', 'tk_layout_125', 'tk_layout_150',
+    'no_external_dispatch',
 )
-_STAGES = frozenset((*CHECKS, 'synthetic_setup', 'temporary_cleanup', 'runtime'))
+_STAGES = frozenset((*CHECKS, 'synthetic_setup', 'temporary_cleanup', 'runtime',
+                    *(name + '_' + section for _, name in _LAYOUT_CASES
+                      for section in _LAYOUT_SECTIONS)))
 
 
 class _CheckFailure(Exception):
@@ -391,6 +396,16 @@ def _exercise_runtime(report):
                 manager.close()
                 _require(manager.closed, stage)
                 report['checks'].append(stage)
+
+                # Earlier roots have closed. Tk only promises the new scaling
+                # for subsequently created widgets, so each case owns fresh
+                # disposable windows and restores their scale before cleanup.
+                for dpi, stage in _LAYOUT_CASES:
+                    try:
+                        verify_scaled_layout(tk, ttk, dpi=dpi)
+                    except LayoutCheckError as failure:
+                        raise _CheckFailure(stage + '_' + failure.section) from None
+                    report['checks'].append(stage)
 
                 stage = 'no_external_dispatch'
                 _require(model.call_count == 0 and java.call_count == 0, stage)
