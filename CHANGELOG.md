@@ -30,7 +30,15 @@ Source snapshots are recorded here; published releases are listed separately on 
 - Run portable CI on Windows 2025 with a fresh owned PostgreSQL cluster, external
   Java 21 and digest-pinned pgJDBC 42.7.15. Stop the owned server in cleanup and
   upload only after the integrated scope passes. No Java, JAR, database, password
-  or model is bundled. Exact feature-CI evidence is recorded after execution.
+  or model is bundled.
+- Feature commit `42ba4b021be3d2bcdd12b23d912d809733e81338` passed both
+  [Reference](https://github.com/EricSeokgon/dbnavi/actions/runs/48535833121) and
+  [Java/PostgreSQL](https://github.com/EricSeokgon/dbnavi/actions/runs/48535833126)
+  workflows, plus both exact-head PR workflows. Windows Studio: 361 run, 359
+  passed, 2 skips (33.953 s). Java-enabled full suite: 599 run, 594 passed,
+  5 Windows-only skips (23.333 s). Actual frozen SQLite/JDBC and final ZIP passed;
+  the README records that feature artifact's exact source, size, checksum and
+  expiration. Later documentation/main commits require their own CI gates.
 - Local full regression: 599 run, 584 passed, 15 environment skips, no failures
   (22.236 seconds). The new 44 tests are included, not added to that total.
 

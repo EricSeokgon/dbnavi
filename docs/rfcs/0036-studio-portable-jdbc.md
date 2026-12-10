@@ -1,6 +1,6 @@
 # RFC-0036 — External Java/JDBC in the Windows Studio portable app
 
-Status: implemented; exact-commit CI and frozen PostgreSQL verification pending · 2026-12-10
+Status: implemented; exact feature-commit CI and frozen PostgreSQL verification passed · 2026-12-10
 
 ## Problem and increment
 
@@ -190,10 +190,32 @@ hashes. Upload only after the final archive repeats the checks successfully.
 
 ## Verification and remaining limits
 
-Implementation is present; exact feature-commit CI, actual Windows frozen
-PostgreSQL execution and a matching uploaded artifact are pending. Existing
-RFC-0035 SQLite artifact links retain their own source SHA, checksum and scope;
-they do not establish RFC-0036 support.
+Feature commit
+[`42ba4b021be3d2bcdd12b23d912d809733e81338`](https://github.com/EricSeokgon/dbnavi/commit/42ba4b021be3d2bcdd12b23d912d809733e81338)
+in [PR #88](https://github.com/EricSeokgon/dbnavi/pull/88) passed
+[Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/runs/48535833121)
+and [Java/PostgreSQL CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48535833126).
+Its same-head [Reference PR run](https://github.com/EricSeokgon/dbnavi/actions/runs/48535846571)
+and [Java PR run](https://github.com/EricSeokgon/dbnavi/actions/runs/48535846684)
+also completed successfully. These results identify that feature revision;
+later documentation and main revisions need their own gates and artifacts.
+
+The actual Windows EXE and final extracted ZIP passed all **13 independent
+SQLite checks, 11 JDBC checks and 12 packaging checks**. The disposable fixture
+used PostgreSQL 17, external Java 21 and the pinned 42.7.15 driver. Windows source
+ran **361 tests: 359 passed, 2 platform-specific skips**, in 33.953 seconds
+(POSIX executable mode and case-colliding file names).
+The Java-enabled full suite ran **599 tests: 594 passed, 5 Windows-only skips**,
+in 23.333 seconds. Actual source Tk SQLite/PostgreSQL, managed audit,
+Performance/History and existing synthetic-change regressions also passed.
+
+The matching [Windows ZIP artifact](https://github.com/EricSeokgon/dbnavi/actions/runs/48535833121/artifacts/16401445326)
+contains **1,008 files**, is **14,325,960 bytes**, and has SHA-256
+`0fee245a69731d87c70018feeb6aca6a50673e8782997382ec0d00219d08e393`.
+Its archive digest matches the uploaded artifact metadata. It expires on
+**2026-12-24 20:30:40 KST (11:30:40 UTC)** under the 14-day retention policy.
+The frozen runtime reports Python 3.12.10 x64, Tcl/Tk 8.6.15 and SQLite 3.49.1.
+Earlier RFC-0035 SQLite artifacts retain their own source SHA, checksum and scope.
 
 The current local full regression ran **599 tests: 584 passed, 15 environment
 skips, 0 failures**, in 22.236 seconds. This is **44 additions** over the prior

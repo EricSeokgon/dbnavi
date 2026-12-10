@@ -1,10 +1,8 @@
 # Studio Windows 포터블 실행 가이드
 
-상태: RFC-0033 구현·로컬 회귀와 기능 커밋의 실제 Windows EXE 검증 완료.
-RFC-0035 배율 대응도 기능 커밋 `be25e983`의 실제 Linux/Windows Tk·소스/frozen·최종
-ZIP 검증을 통과했습니다. README의 RFC-0035 기능 빌드는 아래 배율 대응을 포함합니다.
-RFC-0036의 외부 JDBC 지원은 이번 소스에 추가했으며 실제 frozen PostgreSQL CI 검증을
-진행 중입니다. 아래의 기존 RFC-0035 ZIP 링크는 SQLite 검증 산출물입니다.
+상태: RFC-0036 외부 JDBC 지원은 기능 커밋 `42ba4b02`의 실제 Windows 포터블 EXE와
+최종 ZIP에서 SQLite·PostgreSQL 진단을 모두 통과했습니다. RFC-0035의 배율 대응도
+이 빌드에 포함합니다. 아래 최신 기능 ZIP과 기존 RFC-0035 SQLite 산출물을 구분합니다.
 정확한 커밋·CI·산출물 근거는 [Studio 개발 현황](STUDIO_STATUS.ko.md)에 기록합니다.
 
 ## 실행 범위
@@ -337,13 +335,45 @@ RFC-0034의 생성된 Tk 키 이벤트 검사는 소스 Windows와 frozen EXE에
 이는 사용자 장비의 실제 키 입력·네이티브 파일 선택창·화면 배율/DPI·스크린리더를
 수동 확인한 근거와 구분합니다. 실제 Ollama 품질 평가도 별도로 기록합니다.
 
+### RFC-0036 검증 산출물
+
+[PR #88](https://github.com/EricSeokgon/dbnavi/pull/88)의 기능 커밋
+`42ba4b021be3d2bcdd12b23d912d809733e81338`은
+[Windows 포터블 job](https://github.com/EricSeokgon/dbnavi/actions/runs/48535833121/job/149114828154)에서
+복사한 번들과 최종 ZIP의 실제 EXE 실행을 모두 통과했습니다. 두 실행에서 SQLite
+필수 검사 13개와 JDBC 필수 검사 11개가 모두 포함되며 최종 번들 검증 항목 12개도
+통과했습니다. 검사에 사용한 별도 PostgreSQL 클러스터의 종료·정리까지 확인했습니다.
+
+| 항목 | 확인한 값 |
+|---|---|
+| 다운로드 | [DBNaviStudio-windows-x64.zip](https://github.com/EricSeokgon/dbnavi/actions/runs/48535833121/artifacts/16401445326) |
+| 검증 범위 | `sqlite_jdbc_external_portable` |
+| 소스 커밋 | `42ba4b021be3d2bcdd12b23d912d809733e81338` |
+| ZIP 크기 / 파일 수 | 14,325,960 bytes / 1,008개 |
+| ZIP SHA-256 | `0fee245a69731d87c70018feeb6aca6a50673e8782997382ec0d00219d08e393` |
+| 산출물 만료 | 2026-12-24 20:30:40 KST |
+
+GitHub 산출물의 소스 커밋·파일 크기·digest를 빌드 결과의 커밋·ZIP 크기·SHA-256과
+대조했습니다. 같은 [Reference 실행](https://github.com/EricSeokgon/dbnavi/actions/runs/48535833121)의
+Windows 소스 테스트는 **361개 실행 / 359개 통과 / 2개 skip**, 33.953초입니다.
+이 링크는 검증한 기능 커밋의 결과이며 이후 문서 커밋이나 main 통합 결과는 각각의
+CI 근거로 확인합니다.
+
+실제 통과한 외부 Java·JAR 경로는 영문·공백 경로입니다. 포터블 EXE·설정·프로필·
+감사 파일은 한글·공백 경로에서 확인했습니다. Java/JAR의 네이티브 코드 페이지
+제약을 해결한 것으로 표시하지 않으며 위 PostgreSQL 설정 안내를 따릅니다.
+
+### 이전 RFC-0035 근거
+
 RFC-0035의 소스/frozen 배율 진단과 최종 ZIP 실행 검증은 기능 커밋
 `be25e983fad5fa5a10df33a878b5b0f814734a7e`의
 [Reference CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48506033083)에서 통과했습니다.
-새 [기능 ZIP](https://github.com/EricSeokgon/dbnavi/actions/runs/48506033083/artifacts/16384935229)은
+당시 [SQLite 기능 ZIP](https://github.com/EricSeokgon/dbnavi/actions/runs/48506033083/artifacts/16384935229)은
 `tk_layout_100`, `tk_layout_125`, `tk_layout_150`을 모두 포함합니다. 이전 RFC-0033/0034
 ZIP과 이후 커밋의 빌드는 각각의 보고서·manifest·ZIP 해시로 확인합니다. 이 세 검사를
 통과해도 Windows OS 배율 변경이나 혼합 DPI 모니터 전환의 수동 검증을 대신하지 않습니다.
+
+### 배포 자료와 보관
 
 프로젝트와 수집한 런타임 라이선스, 사용 설명, 검증 보고서 및 manifest를 동봉합니다.
 도구 버전과 파일 해시는 빌드 출처와 파일 확인을 위한 값이며 바이트 단위 재현 빌드를

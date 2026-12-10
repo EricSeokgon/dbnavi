@@ -560,7 +560,7 @@ RFC-0035 배율 대응이 포함된 새 빌드가 아닙니다.**
 
 ## 12. 포터블 외부 Java/PostgreSQL — RFC-0036
 
-**상태: 구현 및 로컬 검사 완료, 정확한 기능 커밋의 실제 Windows CI 확인 중.**
+**상태: 구현, 정확한 기능 커밋의 실제 Windows 포터블/PostgreSQL 및 전체 CI 검증 완료.**
 [설계](rfcs/0036-studio-portable-jdbc.md)의 기반은 PR #87을 통합한 main
 `8916e39086e262c32dd15af527a3a6122ad0634b`입니다. 제품·명세 버전은 유지합니다.
 
@@ -596,8 +596,29 @@ Java/JAR 경로는 해당 문자 집합에서 표현 가능해야 합니다. 호
 진단은 실행 실패·클래스 로딩·Wire 응답을 고정 분류로만 보고하며 원본 예외,
 표준 오류, 명령, 비밀번호나 SQL을 보고서에 추가하지 않습니다.
 
-새 코드의 실제 frozen PostgreSQL 근거와 ZIP은 CI 성공 후 이 절에 기록합니다.
-**9~11절의 이전 SQLite ZIP은 이 증분의 JDBC 검증 근거가 아닙니다.**
+기능 커밋 [`42ba4b021be3d2bcdd12b23d912d809733e81338`](https://github.com/EricSeokgon/dbnavi/commit/42ba4b021be3d2bcdd12b23d912d809733e81338)의
+[Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/runs/48535833121)와
+[Java/PostgreSQL integration](https://github.com/EricSeokgon/dbnavi/actions/runs/48535833126)이 모두 성공했습니다.
+동일한 head의 [PR Reference](https://github.com/EricSeokgon/dbnavi/actions/runs/48535846571)와
+[PR Java/PostgreSQL](https://github.com/EricSeokgon/dbnavi/actions/runs/48535846684)도 통과했습니다.
+변경 검토는 [PR #88](https://github.com/EricSeokgon/dbnavi/pull/88)에 있습니다.
+
+| 검사 | 해당 기능 커밋의 결과 |
+|---|---|
+| Windows Studio 회귀 | 361개 중 359개 통과·2개 건너뜀, 33.953초. POSIX 실행 권한·대소문자 구분 디렉터리는 Linux 검사에서 확인 |
+| Java 환경 전체 회귀 | 599개 중 594개 통과·Windows 전용 5개 건너뜀, 23.333초 |
+| 실제 Tk·기존 연동 | Linux/Windows 소스 화면, 키보드·100/125/150% 배율, SQLite/PostgreSQL SQL/CSV·AI·감사·성능·이력·별도 합성 변경 통과 |
+| 실제 frozen JDBC | 프로필 저장·검사·열기, 메타데이터, 바인딩 조회·행 제한, 허용 범위 거부, 감사·이력·통계·종료·환경 보존 등 11개 필수 검사 통과 |
+| 최종 ZIP | 실제 EXE와 최종 ZIP 재추출 후 SQLite 13개·JDBC 11개 검사 통과. 최종 검증 12개, 파일별 manifest·설정·외부 의존성 보존, 임시 PostgreSQL 정상 종료 |
+
+[검증 ZIP](https://github.com/EricSeokgon/dbnavi/actions/runs/48535833121/artifacts/16401445326)은
+**14,325,960바이트·1,008개 파일**이며 SHA-256은
+`0fee245a69731d87c70018feeb6aca6a50673e8782997382ec0d00219d08e393`입니다.
+빌드 로그와 산출물 API의 소스 SHA·크기·digest가 일치합니다. 보관 만료는
+**2026-12-24 20:30:40 KST**입니다. 실제 EXE 런타임은 Python 3.12.10 64비트,
+Tcl/Tk 8.6.15, SQLite 3.49.1이며 검증 scope는 `sqlite_jdbc_external_portable`입니다.
+이 근거는 해당 기능 커밋에 귀속됩니다. 이후 문서·main 커밋은 각각의 CI와
+산출물로 확인하며 **9~11절의 이전 SQLite ZIP은 이 증분의 JDBC 근거가 아닙니다.**
 
 로컬 전체 회귀는 **599개 중 584개 통과·15개 환경 건너뜀·실패 0개**,
 22.236초입니다. 새 44개 검사는 외부 실행 14개, JDBC 진단 18개, 포터블 통합

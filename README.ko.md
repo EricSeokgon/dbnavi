@@ -25,12 +25,13 @@ SQL 파일([#82](https://github.com/EricSeokgon/dbnavi/pull/82)),
 배율 대응([#87](https://github.com/EricSeokgon/dbnavi/pull/87))을 main에 통합했습니다.
 제품 표시 버전은 `0.5.0-alpha.8`로 유지하며, 이 개발 내용은 [Unreleased](CHANGELOG.md)에 기록합니다.
 
-이번 증분 [RFC-0036](docs/rfcs/0036-studio-portable-jdbc.md)은 포터블의 외부 Java
-실행 환경을 분리하고, 선택적인 Java 실행 파일 프로필 항목과 실제 frozen
-PostgreSQL 진단을 추가합니다. 소스 구현과 로컬 검사를 마쳤으며 실제 Windows
-CI 결과는 확인 후 [Studio 개발 현황](docs/STUDIO_STATUS.ko.md)에 기록합니다.
-아래 다운로드와 검증 표는 아직 **이전 RFC-0035 기능 커밋 `be25e983fad5`**의
-SQLite 포터블 근거입니다. 새 JDBC 기능의 실행 증거로 사용하지 않습니다.
+이번 증분 [RFC-0036](docs/rfcs/0036-studio-portable-jdbc.md)과
+[PR #88](https://github.com/EricSeokgon/dbnavi/pull/88)은 포터블의 외부 Java 실행
+환경을 분리하고, 선택적인 Java 실행 경로와 실제 frozen PostgreSQL 진단을 추가합니다.
+기능 커밋 [`42ba4b021be3`](https://github.com/EricSeokgon/dbnavi/commit/42ba4b021be3d2bcdd12b23d912d809733e81338)의
+실제 Windows EXE와 최종 ZIP에서 SQLite·PostgreSQL 검증을 완료했습니다.
+아래 다운로드와 근거는 이 정확한 기능 커밋에 귀속되며, 이후 문서·main 빌드는
+각각의 CI·체크섬으로 확인합니다. 자세한 범위는 [개발 현황 12절](docs/STUDIO_STATUS.ko.md)에 기록합니다.
 
 | 영역 | 구현·검증한 범위 | 상세 안내 |
 |---|---|---|
@@ -44,7 +45,7 @@ SQLite 포터블 근거입니다. 새 JDBC 기능의 실행 증거로 사용하�
 | AI 조회 | 입력 준비 안내·모델 timeout/reasoning 설정, 선택 메타데이터 전송 동의, 정확한 요청 검토 후 1회 조회·명시적 1회 수정 제안. GUI는 단일 테이블 SELECT/COUNT | [AI 가이드](docs/STUDIO_AI.ko.md) |
 | 성능·이력 | 비실행 계획 트리·진단·기준 계획 비교, 별도 감사 파일 기반 조회 메타데이터·통계 | [성능](docs/STUDIO_PERFORMANCE.ko.md) · [이력](docs/STUDIO_HISTORY.ko.md) |
 | 합성 변경 | 별도 운영자 창과 정책으로 후보·이전 값 검증·로컬 검토·단일 행 적용·커밋 증적·복구. 일반 Studio와 Core Read/MCP는 읽기 전용 | [합성 변경](docs/STUDIO_CHANGE.ko.md) · [복구](docs/WRITE_RECOVERY.ko.md) |
-| 시작 화면·Windows 배포 | 명시적인 프로필 저장소 열기/생성, Windows x64 포터블, SQLite 자체 진단과 별도 외부 Java/PostgreSQL 진단, manifest·해시·라이선스 | [Windows 가이드](docs/STUDIO_WINDOWS.ko.md). 새 JDBC의 실제 CI 근거는 12절에 기록 |
+| 시작 화면·Windows 배포 | 명시적인 프로필 저장소 열기/생성, Windows x64 포터블, SQLite 자체 진단과 별도 외부 Java/PostgreSQL 진단, manifest·해시·라이선스 | [Windows 가이드](docs/STUDIO_WINDOWS.ko.md). 외부 Java/JAR 설치가 필요하며 실제 근거는 개발 현황 12절에 기록 |
 
 구현 범위와 검증 환경은 [Studio 개발 현황](docs/STUDIO_STATUS.ko.md)에 기록합니다.
 운영 DB 적합성, 전체 기능 완료율 또는 일반 업무 질의 정확도를 뜻하는 표는 아닙니다.
@@ -53,42 +54,42 @@ SQLite 포터블 근거입니다. 새 JDBC 기능의 실행 증거로 사용하�
 
 | 사용 방법 | 지원 범위·준비물 |
 |---|---|
-| **Windows 포터블 Studio** | Windows x64, Python/Tk 런타임 동봉. 현재 소스는 SQLite와 외부 Java/JAR 기반 로컬 PostgreSQL 지원. 아래 고정 ZIP은 이전 SQLite 빌드 |
+| **Windows 포터블 Studio** | Windows x64, Python/Tk 런타임 동봉. SQLite와 외부 Java/JAR 기반 로컬 PostgreSQL 지원. 아래 검증 ZIP 안내 참고 |
 | **Python 소스 Studio** | Python 3.11 이상, Tk와 화면 환경. 기존 SQLite/JDBC 지원. JDBC는 Java 21과 PostgreSQL 드라이버·wire JAR 등 별도 설정 필요 |
 | **CLI·선택형 MCP** | Python 소스의 기존 읽기 계약 사용. SQLite CLI는 별도 런타임 라이브러리 없이 시작하고 MCP는 선택 의존성 설치 |
 
 ### Windows 포터블 빠른 실행
 
-[검증된 RFC-0035 기능 빌드 ZIP 다운로드](https://github.com/EricSeokgon/dbnavi/actions/runs/48506033083/artifacts/16384935229)
-— `DBNaviStudio-windows-x64.zip`, **14,301,298바이트·1,008개 파일**.
-[PR #87](https://github.com/EricSeokgon/dbnavi/pull/87)의 기능 커밋
-`be25e983fad5fa5a10df33a878b5b0f814734a7e`로 빌드했으며 키보드·파일 선택과 배율 대응을 포함합니다.
+[검증된 RFC-0036 기능 빌드 ZIP 다운로드](https://github.com/EricSeokgon/dbnavi/actions/runs/48535833121/artifacts/16401445326)
+— `DBNaviStudio-windows-x64.zip`, **14,325,960바이트·1,008개 파일**.
+[PR #88](https://github.com/EricSeokgon/dbnavi/pull/88)의 기능 커밋
+`42ba4b021be3d2bcdd12b23d912d809733e81338`로 빌드했으며 외부 JDBC·키보드·배율 대응을 포함합니다.
 
 1. ZIP **전체**를 새 폴더에 풉니다. `DBNaviStudio.exe`와 `_internal` 폴더를 함께 유지합니다.
 2. `DBNaviStudio/DBNaviStudio.exe`를 실행합니다.
 3. 기존 설정이 있으면 **Open profile store**, 처음이면 **Create profile store**로 새 프로필 저장소를 선택합니다.
-4. 연결 관리자에서 SQLite 프로필을 선택합니다. 새 연결은 **New**에서 실제 원천 DB와 허용 테이블을 설정합니다.
+4. 연결 관리자에서 SQLite 또는 JDBC 프로필을 선택합니다. 새 연결은 **New**에서 실제 원천 DB와 허용 테이블을 설정합니다.
 5. **Save profile → Test connection → Open workspace** 순서로 진행합니다. 이미 저장한 프로필은 검사·열기부터 진행합니다.
 
 **프로필 저장소는 연결 설정용 파일이고, SQLite 원천 DB는 조회할 데이터 파일입니다.**
 새 프로필 저장소를 만들어도 원천 DB나 테이블은 생성되지 않습니다. 선택형 Audit DB는
 이미 초기화한 별도 감사 파일이 있을 때만 지정합니다.
 
-위에 고정한 이전 ZIP은 **SQLite 전용**입니다. RFC-0036을 포함하는 새 빌드는
-외부 Java 21 이상과 wire·PostgreSQL 드라이버 JAR를 지정해 로컬 PostgreSQL에 연결합니다.
+이 ZIP은 **SQLite와 외부 Java 기반 로컬 PostgreSQL**을 지원합니다. JDBC는
+외부 Java 21 이상과 wire·PostgreSQL 드라이버 JAR를 별도로 지정합니다.
 `Java executable (optional)`에 `java.exe`를 선택하거나 비워 두어 외부 PATH의 Java를 사용합니다.
 Windows Java의 문자 집합 제한을 피하려면 외부 Java와 JAR는 영문 경로에 두십시오. 공백은 허용합니다.
 비밀번호는 검사·열기마다 요청하며 저장하지 않습니다. Ollama 서버·모델·Java/JAR는 ZIP에 포함하지 않습니다.
 서명 없는 포터블 미리보기이며 설치 프로그램이나 자동 업데이트는 제공하지 않습니다.
 
 다운로드에는 GitHub 로그인과 저장소 읽기 권한이 필요합니다. 이 CI 산출물은 **14일 보관**하며,
-위 파일의 만료 시각은 **2026-12-24 17:36:52 KST**입니다. 만료된 경우
+위 파일의 만료 시각은 **2026-12-24 20:30:40 KST**입니다. 만료된 경우
 [Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/workflows/ci.yml)의 성공한 **main** 실행에서
 산출물과 해당 소스 SHA를 확인하거나 [Windows 빌드 가이드](docs/STUDIO_WINDOWS.ko.md)를 따릅니다.
 고정된 위 ZIP의 SHA-256은 다음과 같으며 다른 커밋의 빌드에 재사용하지 않습니다.
 
 ```text
-d137716ae1a40866e72e55f285acdd74e9b6a64739da8667a691ff3a5defe86b
+0fee245a69731d87c70018feeb6aca6a50673e8782997382ec0d00219d08e393
 ```
 
 `--check-runtime REPORT.json`을 사용하는 내장 진단, GUI EXE의 종료 코드 확인,
@@ -138,17 +139,16 @@ SQLite 데이터에 한국어·영어 질문을 실행합니다. 모델 다운�
 
 ## 검증 현황
 
-아래는 로컬 개발 회귀와 **기능 커밋 `be25e983fad5`**의 CI를 구분한 결과입니다.
-이후 README 수정이나 다른 커밋의 CI·산출물과도 구분합니다. 이전 증분의 근거는
-[Studio 개발 현황](docs/STUDIO_STATUS.ko.md)에 보존합니다.
+아래는 로컬 개발 회귀와 **기능 커밋 `42ba4b021be3`**의 CI를 구분한 결과입니다.
+다른 커밋의 CI·산출물과도 구분하며 이전 증분의 근거는 [개발 현황](docs/STUDIO_STATUS.ko.md)에 보존합니다.
 
 | 검사 | 확인 결과 | 근거 |
 |---|---|---|
-| 개발 환경 전체 회귀 | **555개 중 542개 통과·13개 환경 건너뜀·실패 0개**, 22.028초 | [개발 현황](docs/STUDIO_STATUS.ko.md) |
-| Windows Studio | **317개 중 316개 통과·1개 건너뜀**, 43.411초. 대소문자 충돌 디렉터리 검사는 Linux에서 실행 | [Reference CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48506033083) |
-| Java 환경 전체 회귀 | **555개 중 552개 통과·Windows 전용 3개 건너뜀**, 20.728초. SQLite/PostgreSQL Tk·감사·성능·이력·합성 변경 단계도 통과 | [Java/PostgreSQL CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48506033293) |
-| 실제 Tk·Windows EXE·최종 ZIP | 소스와 frozen의 `tk_layout_100/125/150`, 키보드, 합성 조회·SQL 파일·CSV·종료 통과. 최종 ZIP 재추출·실행 및 파일별 manifest 대조 | [포터블 빌드·검증](https://github.com/EricSeokgon/dbnavi/actions/runs/48506033083) |
-| 배포 ZIP 출처 | 빌드 로그와 산출물 API의 소스 커밋·크기·SHA-256 일치. 위 다운로드는 해당 기능 커밋의 산출물 | [산출물](https://github.com/EricSeokgon/dbnavi/actions/runs/48506033083/artifacts/16384935229) |
+| 개발 환경 전체 회귀 | **599개 중 584개 통과·15개 환경 건너뜀·실패 0개**, 22.236초 | [개발 현황](docs/STUDIO_STATUS.ko.md) |
+| Windows Studio | **361개 중 359개 통과·2개 건너뜀**, 33.953초. POSIX 실행 권한·대소문자 충돌 디렉터리 검사는 Linux에서 실행 | [Reference CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48535833121) |
+| Java 환경 전체 회귀 | **599개 중 594개 통과·Windows 전용 5개 건너뜀**, 23.333초. 기존 SQLite/PostgreSQL 실제 Tk·감사·성능·이력·합성 변경도 통과 | [Java/PostgreSQL CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48535833126) |
+| 실제 Tk·Windows EXE·최종 ZIP | 기존 SQLite 13개와 JDBC 11개 필수 진단 통과. 실제 프로필 저장·검사·열기·바인딩 조회·범위 거부·감사/이력·종료 및 최종 ZIP 재추출·실행 | [포터블 빌드·검증](https://github.com/EricSeokgon/dbnavi/actions/runs/48535833121) |
+| 배포 ZIP 출처 | 빌드 로그·산출물 API의 소스 커밋·크기·SHA-256 일치. 위 다운로드는 해당 기능 커밋의 산출물 | [산출물](https://github.com/EricSeokgon/dbnavi/actions/runs/48535833121/artifacts/16401445326) |
 
 검사 집합은 서로 겹치므로 합산하지 않으며, 건너뛴 검사를 통과 수에 넣지 않았습니다.
 EXE는 checkout 밖의 공백·한글 경로와 다른 작업 디렉터리에서, Python 명령 경로와
