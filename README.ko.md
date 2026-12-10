@@ -74,7 +74,7 @@ AI 기능에는 별도로 실행 중인 loopback 모델이 필요하며, 질문�
 일반·운영 DB 쓰기와 운영 부하 보장은 구현하지 않았습니다. 탭·세션 자동 복원과
 DB 전체·원본 값 내보내기는 제공하지 않습니다. 명시적인 SQL 본문 파일은
 Unreleased로 구현했으며 바인딩·제한값·결과·연결 비밀번호를 별도로 직렬화하지 않습니다.
-별도의 표시 결과 CSV 증분은 구현·로컬 검증을 완료했고 해당 커밋의 원격 CI를 기다립니다. Studio 실행에는
+별도의 표시 결과 CSV 증분도 구현·로컬 및 기능 커밋의 원격 CI 검증을 완료했습니다. Studio 실행에는
 Tk와 화면 환경이 필요하고 독립 설치 프로그램은 포함하지 않습니다. OS 격리와
 최소 권한이 필요합니다. 검증 범위는 [현재 현황](docs/STUDIO_STATUS.ko.md),
 보안 제약은 [SECURITY.md](SECURITY.md)를 참고하십시오. 프로젝트명과 배포 권리는
@@ -249,7 +249,7 @@ CI 검증을 완료했습니다. 근거와 별도 Windows 수동 확인 범위�
 [SQL 가이드](docs/STUDIO_SQL.ko.md)를 참고하십시오. 버전은 유지하며 탭 자동 복원은
 추가하지 않습니다. 표시 결과 CSV는 아래 RFC-0032의 별도 증분입니다.
 
-#### Unreleased: 표시 결과 CSV 내보내기 (로컬 검증 완료·원격 CI 대기)
+#### Unreleased: 표시 결과 CSV 내보내기 (구현·기능 커밋 CI 검증 완료)
 
 [RFC-0032](docs/rfcs/0032-studio-csv-export.md)는 SQL workspace의
 **Export displayed CSV**를 추가합니다. 현재 탭에 이미 반환된 표시 셀을 현재
@@ -273,9 +273,15 @@ JSON 문자열 따옴표·`null`·타입 태그·제어 문자 이스케이프·
 결과·필터·AI 동의를 유지합니다. 로컬 파일 전제와 새 CSV의 별도 검증 상태는
 [SQL 가이드](docs/STUDIO_SQL.ko.md)와 [개발 현황](docs/STUDIO_STATUS.ko.md)을
 참고하십시오. 로컬 전체 회귀는 438개 중 425개 통과·기존 환경 검사 13개 건너뜀이며,
-Studio 선택 검사에 포함된 새 CSV 37개도 모두 통과했습니다. 해당 커밋의 원격 CI와
-실제 Tk PostgreSQL 검증은 대기 중입니다. 이전 SQL 파일 CI 성공을 CSV 검증으로
-사용하지 않으며 소스와 Core Read 버전도 유지합니다.
+Studio 선택 검사에 포함된 새 CSV 37개도 모두 통과했습니다.
+[PR #83](https://github.com/EricSeokgon/dbnavi/pull/83)의 기능 커밋
+`8f6e53f3271b90f810000734e5de4766cb7c6ba5`는
+[Reference](https://github.com/EricSeokgon/dbnavi/actions/runs/48442216299)와
+[Java/PostgreSQL](https://github.com/EricSeokgon/dbnavi/actions/runs/48442216224)
+CI에도 성공했습니다. Windows Studio 200/200, Java job 전체 438개 중 435개 통과·
+Windows PowerShell 3개 건너뜀이며, 실제 Tk SQLite/PostgreSQL의 CSV·SQL 파일 및
+기존 경로 회귀를 확인했습니다. 이 링크는 명시한 기능 커밋의 근거입니다. 사용자
+Windows의 실제 파일 선택창·화면 배율 확인은 별도이며 소스와 Core Read 버전은 유지합니다.
 
 ### v0.5.0-alpha.5: Studio AI Query Assistant
 읽기 전용 연결의 AI query 탭에서 로컬 모델 및 1~4개 테이블을 선택하고 질문/메타데이터 전송에 동의한 후 제안을 검토합니다. 별도 실행 확인을 받은 단일 테이블 SELECT/COUNT만 수행하며 QUERY_FAILED의 명시적 1회 수정 제안을 지원합니다. 자동 실행, 결과 재전송, AI 설정 영구 저장은 하지 않습니다. [실행 가이드](docs/STUDIO_AI.ko.md) · [RFC-0023](docs/rfcs/0023-studio-ai-query.md). 확인한 실제 모델 읽기 근거는 [Studio 개발 현황](docs/STUDIO_STATUS.ko.md)에 정리하며, 더 넓은 평가는 #24에서 관리합니다.

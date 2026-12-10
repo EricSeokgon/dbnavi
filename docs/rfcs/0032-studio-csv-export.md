@@ -1,6 +1,6 @@
 # RFC-0032 — Export the displayed Studio result as CSV
 
-Status: implemented and locally verified; changed-commit remote CI pending · 2026-12-10
+Status: implemented; local regression and exact feature-commit CI verified (Unreleased) · 2026-12-10
 
 ## Problem and scope
 
@@ -181,13 +181,23 @@ checks were skipped (3 Windows PowerShell and 10 Java wire checks). The Studio
 selection passed 200 tests, including the new 24 CSV helper and 13 UI tests.
 These overlapping selections are not added together. Compile and whitespace
 checks also passed. Actual Tk/live PostgreSQL were not run in this development
-environment; the extended smoke and changed-commit remote CI remain pending.
+environment; their execution evidence comes from the feature-commit CI below.
 
-Tie remote display/PostgreSQL evidence to the changed commit. The prior SQL-file
-main baseline passed Reference and Java/PostgreSQL CI, but those results do not
-validate this new CSV action. Keep
-Windows controller tests, actual Linux Tk and operator Windows manual checks
-distinct in [Studio status](../STUDIO_STATUS.ko.md).
+[PR #83](https://github.com/EricSeokgon/dbnavi/pull/83) feature commit
+`8f6e53f3271b90f810000734e5de4766cb7c6ba5` passed
+[Reference](https://github.com/EricSeokgon/dbnavi/actions/runs/48442216299) and
+[Java/PostgreSQL](https://github.com/EricSeokgon/dbnavi/actions/runs/48442216224)
+CI. Windows Studio passed 200 tests. The Java job ran 438 tests, passing 435 with
+3 Windows PowerShell checks skipped; actual Tk displayed-CSV and SQL-file paths
+passed on both disposable SQLite and PostgreSQL, together with existing managed
+audit, performance, history and governed-change regression. The same feature
+commit's PR workflows also passed, as linked in [Studio status](../STUDIO_STATUS.ko.md).
+
+These links identify the tested feature commit, not a later documentation revision
+or an unspecified main commit. Prior SQL-file evidence remains historical and is
+not substituted for these CSV checks. Windows controller tests, actual Linux Tk
+and operator Windows manual checks remain distinct; native Windows file-dialog
+and display-scale usability is a separate follow-up.
 
 ## References
 

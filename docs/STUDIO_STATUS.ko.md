@@ -48,7 +48,7 @@ Windows 설치 패키지를 생성한 결과도 아닙니다.
 | 탐색기 · alpha.1~3 | 허용 테이블 목록·검색, 컬럼·PK·FK 상세, SELECT 템플릿 | 기준 CI, 운영자 Windows Tk SQLite smoke, [작업공간 테스트](../tests/test_studio.py) | 허용된 객체만 표시. 여러 원천 동시 탐색 없음 |
 | ERD · alpha.3 | 선언 FK, 복합·자기참조 관계, 선택 관계 상세와 테이블 이동 | 기준 CI, 운영자 Windows Tk SQLite smoke, [ERD 테스트](../tests/test_studio_erd.py) | 최대 12테이블. 관계 추론·모델링 편집·내보내기 없음 |
 | SQL 작업공간 · alpha.4 및 SQL 파일 증분 | 최대 5개 탭, 키워드 강조·정리, 명시적 메타데이터 완성, 반환 결과 검색·정렬. RFC-0031 명시적 SQL 파일 열기·저장 구현 | 아래 PR #82 및 SQL 파일 통합 기준의 로컬·Windows·실제 Tk SQLite/PostgreSQL CI 통과. [파일 검사](../tests/test_studio_sql_files.py)·[UI 검사](../tests/test_studio_sql_files_ui.py); 사용자 Windows 수동 확인은 별도 | 자동 탭 복원·원문 이력 재실행·전체 SQL 파서 없음 |
-| 표시 결과 CSV · RFC-0032, 구현·로컬 검증 완료 | 현재 SQL 탭의 검색·정렬된 반환 표시 셀만 명시적으로 CSV 저장 | 새 CSV 37개 및 전체 로컬 회귀 통과. 해당 커밋의 원격 CI·실제 Tk 검증 대기. 이전 SQL 파일 CI 성공과 구분 | 최대 200행·128컬럼, 16 MiB. 화면의 JSON 표현·이스케이프·잘림을 유지하며 DB 전체·원본 값 내보내기 없음 |
+| 표시 결과 CSV · RFC-0032, 구현·기능 커밋 CI 검증 완료 | 현재 SQL 탭의 검색·정렬된 반환 표시 셀만 명시적으로 CSV 저장 | 새 CSV 37개 및 전체 로컬 회귀, PR #83 기능 커밋의 Windows Studio 200개와 실제 Tk SQLite/PostgreSQL 통과. 상세 근거는 8절 | 최대 200행·128컬럼, 16 MiB. 화면의 JSON 표현·이스케이프·잘림을 유지하며 DB 전체·원본 값 내보내기 없음. 사용자 Windows 수동 사용성은 별도 |
 | AI 조회 · alpha.5 및 로컬 보완 | 선택 메타데이터·동의, 제안과 정확한 검토 후 1회 조회, 명시적 1회 수정, 모델 timeout/reasoning 설정, 입력 준비 안내 | 기준 CI의 모의 모델 경로, [AI 테스트](../tests/test_studio_ai.py)·[입력 안내 테스트](../tests/test_studio_ai_readiness.py), 새 입력 안내의 운영자 Windows Tk 확인, 아래 실제 모델 확인 | GUI는 단일 테이블 SELECT/COUNT. 일반 업무 질의·PostgreSQL 모델 평가는 별도 |
 | 합성 변경 창 · alpha.6 | 별도 `studio-change`, `write_items.amount` 단일 행 후보·미리보기·승인·최종 적용·증적 확인 | 기준 CI, 운영자 Windows Tk SQLite smoke, [변경 테스트](../tests/test_studio_change.py) | 고정 합성 정책만 지원. 운영 쓰기·독립 승인자 인증·보상 변경 없음 |
 | 성능 분석 · alpha.7 | 비실행 구조화 Explain, 계획 트리·진단·메모리 비교, 선택적 로컬 감사 통계 | 기준 CI, 운영자 Windows Tk SQLite smoke, [성능 패널 테스트](../tests/test_studio_performance.py) | 실제 실행 성능이나 향상률을 보장하지 않음. ANALYZE·자동 튜닝 없음 |
@@ -294,7 +294,7 @@ CI에 성공했습니다. 이 통합 기준의 Windows Studio는 **163/163 통�
 
 ## 8. 이번 증분: 현재 표시 결과 CSV
 
-**상태: 구현·로컬 회귀 완료. 해당 커밋의 원격 CI 및 실제 Tk 검증 대기 (Unreleased).**
+**상태: 구현·로컬 회귀·정확한 기능 커밋의 원격 CI 검증 완료 (Unreleased).**
 [RFC-0032](rfcs/0032-studio-csv-export.md) · [사용 가이드](STUDIO_SQL.ko.md)
 
 SQL 파일 통합 기준에서 시작한 별도 증분입니다. **Export displayed CSV**는 현재
@@ -333,9 +333,30 @@ JSON 문자열의 따옴표·`null`·타입 태그·제어 문자 이스케이�
 | CSV 표적 검사 | 새 helper/UI **37/37 통과**. 전체 및 Studio 선택과 겹치므로 합산하지 않음 |
 | 구문·공백 검사 | Python 컴파일과 `git diff --check` 통과 |
 
-현재 개발 환경에서 실제 Tk/live PostgreSQL을 실행하지 않았습니다. 확장한 화면
-smoke와 원격 CI는 변경 커밋에서 별도 확인할 예정입니다. 이전 SQL 파일의 401개
-회귀·Windows 163개 및 성공한 CI를 CSV 검증 수나 결과로 사용하지 않습니다.
+현재 개발 환경에서 실제 Tk/live PostgreSQL을 실행하지 않았으며, 실행 성공은
+아래 원격 근거에서 확인했습니다.
+
+[PR #83](https://github.com/EricSeokgon/dbnavi/pull/83)의 정확한 기능 커밋
+`8f6e53f3271b90f810000734e5de4766cb7c6ba5`에서 두 필수 push workflow와 PR
+workflow가 모두 성공했습니다.
+
+| 원격 근거 | 확인한 결과 |
+|---|---|
+| [Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/runs/48442216299) | Windows Studio **200/200 통과**, 32.860초, Tk 8.6. Linux 실제 Tk의 표시 CSV와 SQL 파일 경로 통과. Windows 모델/평가 도구 검사도 통과 |
+| [Java/PostgreSQL](https://github.com/EricSeokgon/dbnavi/actions/runs/48442216224) | 전체 **438개 중 435개 통과·Windows PowerShell 3개 건너뜀**, 21.057초. 실제 Tk 표시 CSV·SQL 파일의 합성 SQLite/PostgreSQL 경로와 기존 관리형 감사·성능·이력·합성 변경 경로 통과 |
+
+같은 기능 커밋의 PR 실행도
+[Reference](https://github.com/EricSeokgon/dbnavi/actions/runs/48442244706)와
+[Java/PostgreSQL](https://github.com/EricSeokgon/dbnavi/actions/runs/48442244727)에서
+성공했습니다. 전체·선택 검사와 push/PR 반복 실행은 범위가 겹치므로 합산하지 않습니다.
+이 링크는 명시한 기능 커밋의 근거이며 이후 문서 리비전이나 특정하지 않은 main
+커밋의 성공을 주장하지 않습니다. 이전 SQL 파일의 401개 회귀·Windows 163개 및
+성공한 CI도 CSV 검증 수나 결과로 대신 사용하지 않았습니다.
+
+Windows CI 컨트롤러·headless 검사는 사용자 Windows의 실제 파일 선택창·화면 배율·
+키보드 이동 전체를 수동 확인한 결과가 아닙니다. 소스 업데이트 패키지의 적용 검증도
+제품 기능 CI와 별도로 관리합니다. 그 검증 범위를 릴리스·설치 프로그램이나 운영
+데이터 전체의 내보내기 보장으로 확대하지 않습니다.
 소스 `v0.5.0-alpha.8`과 Core Read `0.1.0-draft`는 유지하며 릴리스·태그를 생성하는
 작업이 아닙니다.
 
@@ -351,7 +372,7 @@ smoke와 원격 CI는 변경 커밋에서 별도 확인할 예정입니다. 이�
 3. **추가 원천 환경:** PostgreSQL 감사 연결은 위 통합 검증으로 확인하며,
    사용자 Windows의 해당 조합과 실제 모델의 PostgreSQL 평가는 별도입니다.
    현재 모델 평가 도구는 합성 SQLite 전용입니다. SQL 파일은 RFC-0031로
-   통합 검증했으며 표시 CSV는 RFC-0032로 별도 검증합니다. DB 전체·원본 값
+   통합 검증했으며 표시 CSV도 RFC-0032 기능 커밋의 CI에서 검증했습니다. DB 전체·원본 값
    내보내기와 자동 세션 복원은 이번 범위에 포함하지 않습니다.
 
 독립 승인 인증, 운영 DB 쓰기, 폭넓은 모델 품질 검증은 위 화면 검증 및

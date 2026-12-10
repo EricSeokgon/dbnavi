@@ -15,10 +15,15 @@ CI가 성공했습니다. Windows 컨트롤러 검사와 실제 Linux Tk SQLite/
 
 새 Unreleased 증분인 **Export displayed CSV**는
 [RFC-0032](rfcs/0032-studio-csv-export.md)에 따라 추가했습니다. 아래 CSV 절은 계약과
-사용 흐름을 설명합니다. **CSV 구현·로컬 검증은 완료했으며 해당 커밋의 원격 CI와
-실제 Tk SQLite/PostgreSQL 검증은 대기 중입니다.** 로컬 신규 CSV 검사 37개는 모두
-통과했고 전체 회귀 결과는 [개발 현황](STUDIO_STATUS.ko.md)에 기록합니다.
-위 SQL 파일 기능의 성공 결과를 CSV 검증으로 사용하지 않습니다.
+사용 흐름을 설명합니다. **CSV 구현·로컬 회귀·기능 커밋의 원격 CI 검증을
+완료했습니다(Unreleased).** [PR #83](https://github.com/EricSeokgon/dbnavi/pull/83)의
+`8f6e53f3271b90f810000734e5de4766cb7c6ba5`에서
+[Reference](https://github.com/EricSeokgon/dbnavi/actions/runs/48442216299)와
+[Java/PostgreSQL](https://github.com/EricSeokgon/dbnavi/actions/runs/48442216224)
+CI가 성공했으며 실제 Tk CSV의 SQLite/PostgreSQL 경로도 통과했습니다.
+로컬 신규 CSV 37개, Windows Studio 200개 및 전체 회귀의 환경별 결과는
+[개발 현황](STUDIO_STATUS.ko.md)에 구분해 기록합니다. 사용자 Windows 파일 선택창·
+화면 배율 수동 확인은 별도이며 위 SQL 파일 기능의 성공을 CSV 근거로 대체하지 않았습니다.
 
 ```powershell
 python -m dbnavi studio --profile-db studio-profiles.sqlite

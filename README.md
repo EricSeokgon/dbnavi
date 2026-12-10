@@ -86,8 +86,8 @@ tamper-resistant audit, general/production writes and production workload guaran
 are not implemented. Automatic tab/session restoration and full/raw database export
 are not provided. Explicit SQL-text files are implemented under Unreleased; they
 do not separately serialize binds, limits, results or connection credentials.
-The separate displayed-result CSV increment below has passed local validation;
-changed-commit remote CI is pending. Tk and a display are
+The separate displayed-result CSV increment below has passed local and exact
+feature-commit CI validation. Tk and a display are
 required, and no standalone installer is
 included. OS isolation and least privilege remain necessary. See [SECURITY.md](SECURITY.md)
 and the [current status](docs/STUDIO_STATUS.ko.md). The name and distribution rights
@@ -260,7 +260,7 @@ and trusted-local filesystem limits. This increment keeps the source and protoco
 versions unchanged and adds no automatic session restore. Displayed-result CSV is
 the separate RFC-0032 increment below.
 
-#### Unreleased: export displayed CSV (locally verified; remote CI pending)
+#### Unreleased: export displayed CSV (implemented and feature-commit CI verified)
 
 [RFC-0032](docs/rfcs/0032-studio-csv-export.md) adds **Export displayed CSV** to
 SQL workspace. It saves the current tab's already returned display cells in the
@@ -288,9 +288,15 @@ consent. See the [SQL guide](docs/STUDIO_SQL.ko.md) and
 [Studio status](docs/STUDIO_STATUS.ko.md) for the local-filesystem limits and
 separate CSV validation status. The local full suite passed 425 of 438 tests with
 13 existing environment skips; all 37 new CSV tests passed within the Studio
-selection. Actual Tk/live PostgreSQL and the changed commit's remote CI are
-pending. Prior SQL-file CI results do not validate this new action; the source and
-Core Read versions remain unchanged.
+selection. [PR #83](https://github.com/EricSeokgon/dbnavi/pull/83) feature commit
+`8f6e53f3271b90f810000734e5de4766cb7c6ba5` passed
+[Reference](https://github.com/EricSeokgon/dbnavi/actions/runs/48442216299) and
+[Java/PostgreSQL](https://github.com/EricSeokgon/dbnavi/actions/runs/48442216224)
+CI: Windows Studio 200/200; Java job 435/438 with 3 Windows PowerShell skips; actual
+Tk CSV and SQL-file paths on both SQLite and PostgreSQL plus existing regression.
+These links identify the tested feature commit. Native Windows file-dialog and
+display-scale usability remains a separate check. The source and Core Read
+versions remain unchanged.
 
 ### v0.5.0-alpha.5: Studio local AI query assistant
 Open the AI query tab on a configured read-only source, choose 1–4 visible tables and a local model, consent to each question/metadata transfer, then separately review and confirm the exact compiled read request. Single-table select/count, bounded results and one explicit QUERY_FAILED correction. No automatic execution, saved AI settings or result/model feedback. See [RFC-0023](docs/rfcs/0023-studio-ai-query.md) and [Korean guide](docs/STUDIO_AI.ko.md). Broader real-model validation remains tracked in #24; reviewed local evidence is scoped in the [Studio status](docs/STUDIO_STATUS.ko.md).
