@@ -1,8 +1,10 @@
 # RFC-0035: Font-aware Studio layout and reachable controls
 
-Status: implemented (Unreleased); actual Tk/source/frozen and exact-commit CI
-validation pending. Local full regression: 555 tests, 542 passed, 13 existing
-environment skips, no failures (22.160 seconds).
+Status: implemented and verified (Unreleased) on feature commit
+`be25e983fad5fa5a10df33a878b5b0f814734a7e`. Actual Linux/Windows Tk,
+frozen/final-ZIP diagnostics and both exact-commit CI workflows passed.
+Local full regression: 555 tests, 542 passed, 13 existing environment skips,
+no failures (22.028 seconds). Later commits/builds require their own checks.
 
 ## Problem
 
@@ -81,9 +83,13 @@ never sets Tk scaling. The diagnostic restores each root's original scaling in
 a finally block before destruction.
 
 After checking screen-bounded initial sizing, diagnostics temporarily override
-minimum sizes to test explicit physical client rectangles: startup 700x400 and
+minimum sizes to request physical client rectangles up to: startup 700x400 and
 620x360, profile manager 1000x660 and 960x620, workspace 1100x720 and 1000x660.
-This forced size policy is confined to the diagnostic. Checks compare full
+Each request is bounded by the window manager's reported maximum size, which
+defaults to the screen and also constrains explicit geometry on Windows. The
+diagnostic keeps that maximum and requires the resulting smaller rectangle;
+it does not relax containment assertions. This size policy is confined to the
+diagnostic. Checks compare full
 critical control bounds against clipping ancestors after real focus events,
 button requested sizes, and real tree item boxes against font linespace. Large
 text/tree widgets must expose a useful area for their own scrolling. Before/after
@@ -95,11 +101,17 @@ verifier rejects reports missing any case, alongside the existing required
 `tk_keyboard_navigation` evidence. Existing full Python, Windows/frozen and
 Java/PostgreSQL regressions remain required.
 
-Local headless/full regression is recorded above; actual Tk, Windows source,
-frozen EXE and final-ZIP execution of this increment is pending. Record the exact
-tested feature commit, CI runs and new artifact hashes before marking those
-checks complete. RFC-0033/0034 ZIPs retain their original artifact provenance and
-are not evidence of the RFC-0035 layout. Native Windows 125%/150% configuration,
+The exact feature commit passed [Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/runs/48506033083)
+and [Java/PostgreSQL integration](https://github.com/EricSeokgon/dbnavi/actions/runs/48506033293).
+Windows Studio ran 317 tests (316 passed, one filesystem skip), and the Java-enabled
+full suite ran 555 (552 passed, three Windows-only skips). Source and frozen
+runtime reports include all three required layout cases and keyboard navigation.
+The [feature ZIP](https://github.com/EricSeokgon/dbnavi/actions/runs/48506033083/artifacts/16384935229)
+contains 1,008 files and is 14,301,298 bytes; its SHA-256 is
+`d137716ae1a40866e72e55f285acdd74e9b6a64739da8667a691ff3a5defe86b`.
+The CI builder extracted and reran the final archive, and its digest matches the
+artifact API. This evidence belongs to that feature revision; RFC-0033/0034 ZIPs
+and later builds keep their own provenance. Native Windows 125%/150% configuration,
 mixed-DPI monitor transitions, native dialogs and screen-reader usability remain
 separate device checks even after synthetic cases pass.
 
@@ -109,3 +121,4 @@ separate device checks even after synthetic cases pass.
 - [Font metrics](https://github.com/tcltk/tk/blob/core-8-6-15/doc/font.n)
 - [Treeview row height](https://github.com/tcltk/tk/blob/core-8-6-15/doc/ttk_treeview.n)
 - [Window pixel dimensions](https://github.com/tcltk/tk/blob/core-8-6-15/doc/winfo.n)
+- [Window-manager size limits](https://github.com/tcltk/tk/blob/core-8-6-15/doc/wm.n)

@@ -4,7 +4,7 @@ Source snapshots are recorded here; published releases are listed separately on 
 
 ## Unreleased
 
-### Studio scaled layout and reachable controls (RFC-0035, actual Tk/CI validation pending)
+### Studio scaled layout and reachable controls (RFC-0035)
 
 - Measure the configured font for the namespaced `Studio.Treeview` style and
   size ordinary Studio rows from its linespace and padding. Bound initial and
@@ -21,14 +21,20 @@ Source snapshots are recorded here; published releases are listed separately on 
   with scaling set before fonts/widgets at 96/120/144 DPI against constrained
   synthetic client sizes, and rejects source/model/probe/save/picker dispatch
   during layout. The portable verifier rejects reports missing any case.
-- Actual Tk, Windows source/frozen and exact-feature-commit CI evidence remain
-  pending. Earlier keyboard/portable ZIPs retain their original provenance and
-  do not contain this layout increment. Synthetic Tk scaling does not validate
-  native Windows DPI or mixed-monitor transitions. ERD canvas card typography
-  and the separate synthetic-change operator are outside this increment.
+- Actual Linux/Windows Tk and frozen/final-ZIP diagnostics passed for feature
+  commit `be25e983fad5fa5a10df33a878b5b0f814734a7e`, alongside
+  [Reference CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48506033083)
+  and [Java/PostgreSQL CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48506033293).
+  Windows Studio ran 317 tests (316 passed, 1 skip); the Java-enabled suite ran
+  555 (552 passed, 3 Windows-only skips). The feature ZIP has its own source/hash
+  in the README and status record. Later commits/builds require their own gates.
+- Synthetic Tk scaling does not validate native Windows DPI or mixed-monitor
+  transitions. ERD canvas card typography and the separate synthetic-change
+  operator are outside this increment. Diagnostic sizes respect the window
+  manager's maximum without relaxing control-containment assertions.
 - Local full regression ran 555 tests: 542 passed, 13 existing environment
-  checks skipped, no failures (22.160 seconds). Targeted runs overlap this count
-  and do not replace the pending actual Tk/Windows/frozen evidence.
+  checks skipped, no failures (22.028 seconds). Targeted runs overlap this count
+  and are not added to the actual Tk/Windows/frozen results.
 
 ### Studio keyboard navigation and profile pickers (RFC-0034)
 

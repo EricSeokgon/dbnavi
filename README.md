@@ -20,23 +20,35 @@ an approved industry standard. The source version above is independent of publis
 
 ## Current development baseline — 2026-12-10
 
-The integrated implementation baseline is main
-[`99c29f52e5b31e610ea6927568bb51eeef7e8cab`](https://github.com/EricSeokgon/dbnavi/commit/99c29f52e5b31e610ea6927568bb51eeef7e8cab).
+The integrated implementation baseline used for this increment is main
+[`78e645be3350a89b9f7be8b75abe822ebc072cb5`](https://github.com/EricSeokgon/dbnavi/commit/78e645be3350a89b9f7be8b75abe822ebc072cb5).
 It includes model/input/profile-audit integration in [PR #81](https://github.com/EricSeokgon/dbnavi/pull/81),
 SQL files in [PR #82](https://github.com/EricSeokgon/dbnavi/pull/82), displayed CSV in
-[PR #83](https://github.com/EricSeokgon/dbnavi/pull/83), and the desktop launcher and
-verified Windows portable build in [PR #84](https://github.com/EricSeokgon/dbnavi/pull/84).
-Both CI workflows passed for that exact main commit. The evidence below identifies
-that implementation baseline; later README revisions and builds have their own CI.
+[PR #83](https://github.com/EricSeokgon/dbnavi/pull/83), the desktop launcher and
+Windows portable build in [PR #84](https://github.com/EricSeokgon/dbnavi/pull/84),
+and keyboard navigation/help with guarded profile file selection in
+[PR #86](https://github.com/EricSeokgon/dbnavi/pull/86). Historical validation below
+retains the exact source revisions to which each result belongs.
 
 The latest work keeps the product and Core Read versions unchanged. SQL files,
-CSV and portable distribution are integrated under [Unreleased](CHANGELOG.md);
-this work did not create a release tag or signed installer.
+CSV, portable distribution and keyboard navigation are integrated under
+[Unreleased](CHANGELOG.md); this work did not create a release tag or signed installer.
 
-The next source increment, [RFC-0034](docs/rfcs/0034-studio-keyboard-file-picker.md),
-adds keyboard navigation/help and guarded profile file selection. Its verification
-is recorded separately in [Studio status](docs/STUDIO_STATUS.ko.md). The portable
-below is the verified RFC-0034 feature build, with its own source revision.
+The current source increment, [RFC-0035](docs/rfcs/0035-studio-scaled-layout.md) in
+[PR #87](https://github.com/EricSeokgon/dbnavi/pull/87), adds font-aware table rows,
+wrapping action groups and local scrolling that reveals focused controls in
+startup, profile management and the ordinary read workspace. It preserves
+keyboard navigation, edited fields, SQL/result/file state and AI consent/review;
+resize and focus changes do not start source, model or file actions.
+
+**Feature-commit validation complete:**
+[`be25e983fad5fa5a10df33a878b5b0f814734a7e`](https://github.com/EricSeokgon/dbnavi/commit/be25e983fad5fa5a10df33a878b5b0f814734a7e)
+passed [Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/runs/48506033083)
+and [Java/PostgreSQL CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48506033293),
+including actual Tk, Windows source/frozen and final-ZIP checks. The download
+below was built from that exact feature commit. Later documentation revisions
+and main builds require their own CI and artifact evidence; these results do not
+claim they are already tested. [Detailed scope](docs/STUDIO_STATUS.ko.md)
 
 ## What is in this source snapshot?
 
@@ -48,6 +60,7 @@ below is the verified RFC-0034 feature build, with its own source revision.
 | Explorer and ERD | Visible table filtering, column/PK/FK details, declared relation diagrams and drill-down | [ERD](docs/STUDIO_ERD.ko.md). No inferred relationships or schema editing |
 | SQL workspace and files | Up to five tabs, formatting/completion, bind values, local result search/sort, Open SQL / Save SQL / Save SQL as | [SQL guide](docs/STUDIO_SQL.ko.md). UTF-8 SQL text only, 16 KiB; no automatic session restore |
 | Keyboard and file selection | F6 focus movement, Ctrl+F6 workspace views, SQL-only Ctrl+PageUp/Down query tabs, F1 help; guarded profile Browse and fixed error guidance | [Windows guide](docs/STUDIO_WINDOWS.ko.md). Navigation does not dispatch reads or model requests |
+| Scaled layout | Font-measured table rows, action-group reflow, wrapped guidance and local focus-revealing scroll areas in startup, profiles and ordinary workspace views | [RFC-0035](docs/rfcs/0035-studio-scaled-layout.md). Fresh-root synthetic Tk 100%/125%/150% checks passed; native Windows DPI and monitor transitions remain separate. ERD canvas card typography and the synthetic-change operator are excluded |
 | Displayed CSV | Export the current tab's returned display cells in their filtered/sorted order | [SQL guide](docs/STUDIO_SQL.ko.md). Bounded display copy, up to 16 MiB; preserves display escaping/clipping |
 | AI reads | Explicit question/metadata consent, proposal, exact request review, separate read action, model controls and one explicit correction | [AI guide](docs/STUDIO_AI.ko.md). Studio uses single-table SELECT/COUNT; model quality has a separate evaluation scope |
 | Performance and History | Non-executing plans, FK templates, in-memory comparison, optional local audit statistics and metadata history | [Performance](docs/STUDIO_PERFORMANCE.ko.md), [History](docs/STUDIO_HISTORY.ko.md). No ANALYZE or automatic tuning; audit file scope is explicit |
@@ -69,11 +82,18 @@ and the [changelog](CHANGELOG.md). Discover source capabilities before enabling 
 
 ## Windows portable quick start
 
-[Download the verified RFC-0034 feature ZIP](https://github.com/EricSeokgon/dbnavi/actions/runs/48492405725/artifacts/16374299354)
-— **14,260,179 bytes**, built from feature commit `c002693f197516fe9b7c307f6cf82a3446b8c02a`
-in [PR #86](https://github.com/EricSeokgon/dbnavi/pull/86), including keyboard navigation and profile-picker fixes.
+[Download the verified RFC-0035 feature ZIP](https://github.com/EricSeokgon/dbnavi/actions/runs/48506033083/artifacts/16384935229)
+— **14,301,298 bytes**, built from feature commit `be25e983fad5fa5a10df33a878b5b0f814734a7e`
+in [PR #87](https://github.com/EricSeokgon/dbnavi/pull/87), including scaled layout,
+keyboard navigation and guarded profile file selection.
 It contains **1,008 files**, including `DBNaviStudio.exe`, `_internal`, runtime
 licenses, `manifest.json` and `verification.json`.
+
+The CI build verified the actual frozen EXE and the final extracted ZIP. Its
+runtime report includes `tk_layout_100`, `tk_layout_125`, `tk_layout_150` and
+`tk_keyboard_navigation`. This is the exact PR feature build, not an artifact of
+later documentation or main commits. Earlier portable builds retain their own
+provenance in [Studio status](docs/STUDIO_STATUS.ko.md).
 
 1. Extract the entire ZIP into a new folder and keep `_internal` alongside the EXE.
 2. Run `DBNaviStudio/DBNaviStudio.exe`.
@@ -96,11 +116,11 @@ See the [Windows guide](docs/STUDIO_WINDOWS.ko.md) for startup options,
 ZIP SHA-256:
 
 ```text
-43dd17050c9e01ca22109ba83fac50e58255f81f1946a9e201af144156b27108
+d137716ae1a40866e72e55f285acdd74e9b6a64739da8667a691ff3a5defe86b
 ```
 
 GitHub requires sign-in and repository read access for the artifact. This build
-has a **14-day retention period**, expiring **2026-12-24 16:04 KST (07:04 UTC)**.
+has a **14-day retention period**, expiring **2026-12-24 17:36:52 KST (08:36:52 UTC)**.
 After expiry, select the artifact from a successful **main** run of
 [Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/workflows/ci.yml)
 or follow the build guide. Check that build's manifest/source SHA and checksum;
@@ -140,24 +160,39 @@ The second command requires an existing initialized profile store. The chooser
 can create one explicitly. See the [Studio guide](docs/STUDIO.ko.md),
 [connection guide](docs/STUDIO_CONNECTIONS.ko.md) and [Java prerequisites](java-core/README.md).
 
-## Validation of the integrated implementation
+## Validation and evidence scope
 
-The following table separates the local development regression from the CI of
-main `99c29f52e5b31e610ea6927568bb51eeef7e8cab`.
-These results do not assert that a later documentation commit or build is already verified.
+### Current scaled-layout feature commit
+
+The CI rows below belong to feature commit
+`be25e983fad5fa5a10df33a878b5b0f814734a7e` in PR #87. Local regression is separate
+evidence. Neither table counts nor repeated runs are added together, and skipped
+checks are not counted as passes.
 
 | Check | Result | Evidence |
 |---|---|---|
-| Local full Python regression | **501 run: 488 passed, 13 environment skips** | [Development record](docs/STUDIO_STATUS.ko.md); 3 Windows PowerShell and 10 Java wire prerequisites were unavailable locally |
-| Windows Studio | **263 run: 262 passed, 1 filesystem-specific skip** | [Main Reference CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48477312864); the case-colliding-directory test runs on Linux |
-| Java-enabled full Python suite | **501 run: 498 passed, 3 Windows-only skips** | [Main Java/PostgreSQL CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48477312909) |
-| Actual Tk source paths | **Passed** | New launcher/runtime checks and existing SQLite/PostgreSQL SQL/CSV, connection/audit, performance, History and synthetic-change paths in the workflows above |
-| Actual frozen Windows EXE and final ZIP | **Passed** | Copy/extract outside the checkout under Korean/spaced paths, separate CWD, Python removed from PATH, startup/manager windows, SQLite/SQL files/CSV and preserved existing reports |
-| Downloaded portable archive | **Verified** | CI digest matches the downloaded bytes; all 1,008 file sizes/hashes, final verification report, x64 GUI PE and license provenance were checked |
+| Local full Python regression | **555 run: 542 passed, 13 environment skips, no failures**, 22.028 seconds | [Development record](docs/STUDIO_STATUS.ko.md) |
+| Python 3.11 / 3.12 / 3.13 | **All three jobs passed** | [Feature Reference CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48506033083) |
+| Windows Studio | **317 run: 316 passed, 1 filesystem-specific skip**, 43.411 seconds | Windows source job in the same Reference run; its actual Tk launcher/keyboard/scaled-layout diagnostic also passed |
+| Java-enabled full Python suite | **555 run: 552 passed, 3 Windows-only skips**, 20.728 seconds | [Feature Java/PostgreSQL CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48506033293) |
+| Actual Tk source paths | **Passed** | Linux and Windows runtime diagnostics; SQLite/PostgreSQL SQL/CSV, connection/audit, AI, Performance, History and existing synthetic-change regression in the workflows above |
+| Actual frozen Windows EXE and final ZIP | **Passed** | The Reference portable job verifies isolated execution outside the checkout, Korean/spaced paths, separate CWD, Python removed from PATH, startup/manager lifecycle and final-ZIP re-execution |
+| Required layout and keyboard cases | **Passed in source and frozen diagnostics** | `tk_layout_100`, `tk_layout_125`, `tk_layout_150` and `tk_keyboard_navigation`; the portable verifier rejects reports missing a required case |
+| Feature portable artifact | **14,301,298 bytes, 1,008 members** | [Artifact 16384935229](https://github.com/EricSeokgon/dbnavi/actions/runs/48506033083/artifacts/16384935229). CI archive SHA-256 and uploaded artifact digest match the checksum above |
 
-The latest increment added **63 tests**: launcher/profile scope 21, runtime
-diagnostics 20 and packaging 22. Test selections and repeated CI runs overlap;
-the counts above are not added together, and skipped cases are not counted as passes.
+Layout diagnostics create a fresh Tk root for each window at each scale and set
+`96/72`, `120/72` or `144/72` pixels per point before creating fonts/widgets.
+These simulate 100%, 125% and 150% of a 96-DPI reference. Requested synthetic
+client sizes are bounded by Tk's reported maximum window size. The checks cover
+focus reachability, requested button sizes, tree-row font fit and
+state preservation while guarding source/model/probe/save/picker dispatch.
+Product code only reads the existing Tk scale; the diagnostics do not establish
+that Windows OS DPI settings or mixed-DPI monitor transitions were tested.
+
+Historical RFC-0033 portable and RFC-0034 keyboard results, including their exact
+commits and earlier artifact checksums, remain in [Studio status](docs/STUDIO_STATUS.ko.md).
+The new feature evidence above does not imply that a later documentation commit
+or main build has already passed verification.
 
 To run the Python regression from the repository root, include the optional JSON
 envelope test dependency:
@@ -167,9 +202,10 @@ python -m pip install -e ".[test]"
 python -m unittest discover -s tests -v
 ```
 
-The frozen build used Windows Server 2025 x64, Python 3.12.10, Tcl/Tk 8.6.15 and
-SQLite 3.49.1. Native file dialogs, DPI, keyboard/accessibility behavior on user
-machines and broader real-model quality remain separate checks.
+The feature artifact's frozen runtime reports Python 3.12.10, Tcl/Tk 8.6.15 and
+SQLite 3.49.1, with a 64-bit architecture. Native file dialogs, OS DPI and monitor
+transitions, physical keyboard/accessibility behavior on user machines and
+broader real-model quality remain separate checks.
 
 ## Actual local Ollama/Qwen evaluation
 
@@ -235,7 +271,7 @@ license and the license text is included.
 
 ## Next development priorities
 
-1. Validate and improve native Windows file dialogs, 125%/150% DPI, keyboard focus and accessibility.
+1. Validate native Windows 125%/150% DPI, mixed-monitor movement, file dialogs, physical keyboard focus and accessibility beyond the passed synthetic Tk scaling checks.
 2. Isolate the Java process environment for portable JDBC and verify actual frozen PostgreSQL workflows.
 3. Define versioned distribution, signing, installer/uninstaller and update procedures.
 4. Expand real-model evaluation to broader questions, repeats and PostgreSQL scenarios.
@@ -409,9 +445,10 @@ hashes and provenance. Model servers stay separately configured.
 `99c29f52e5b31e610ea6927568bb51eeef7e8cab`. That exact main commit passed
 [Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/runs/48477312864)
 and [Java/PostgreSQL CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48477312909),
-including the actual EXE and final extracted ZIP. The verified main artifact and
-its digest are listed above; earlier feature-commit evidence remains in
-[Studio status](docs/STUDIO_STATUS.ko.md). See the [Windows guide](docs/STUDIO_WINDOWS.ko.md)
+including the actual EXE and final extracted ZIP. Historical main/feature evidence
+remains in [Studio status](docs/STUDIO_STATUS.ko.md); the download above is the
+separate RFC-0035 feature artifact with its own revision and checksum.
+See the [Windows guide](docs/STUDIO_WINDOWS.ko.md)
 for startup, diagnostics and artifact scope. Native file-dialog/DPI manual checks,
 installer/signing and frozen PostgreSQL support remain separate work.
 
