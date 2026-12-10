@@ -15,15 +15,17 @@ import re
 import sqlite3
 import stat
 import struct
+import subprocess
 import sys
 import tempfile
 import time
 from unittest.mock import patch
 
 from . import display_version
+from .core import VERSION
 from .studio_runtime_check import MAX_REPORT_BYTES, _reserve_report, _destroy_root
 from .studio_profiles import validate_config
-from .wire import decode
+from .wire import ERROR_CODES, MAX_INPUT, MAX_OUTPUT, decode
 
 PASSWORD_VARIABLE = 'DBNAVI_STUDIO_CHECK_PASSWORD'
 MAX_CONFIG_BYTES = 16384
@@ -33,7 +35,13 @@ JDBC_CHECKS = (
     'jdbc_audit_private', 'jdbc_local_history', 'jdbc_closed_cleanly',
     'jdbc_environment_unchanged', 'no_model_dispatch',
 )
-JDBC_STAGES = frozenset((*JDBC_CHECKS, 'configuration', 'synthetic_setup',
+_PROCESS_FAILURE_STAGES = frozenset((
+    'jdbc_java_start_failed', 'jdbc_java_timeout', 'jdbc_java_main_class_unavailable',
+    'jdbc_java_runtime_unavailable', 'jdbc_java_exit_failed',
+    'jdbc_wire_source_unavailable', 'jdbc_wire_denied', 'jdbc_wire_failed',
+    'jdbc_wire_invalid_response',
+))
+JDBC_STAGES = frozenset((*JDBC_CHECKS, *_PROCESS_FAILURE_STAGES, 'configuration', 'synthetic_setup',
                          'temporary_cleanup', 'runtime'))
 JDBC_FAILURE_CODES = frozenset(('CHECK_FAILED', 'TK_UNAVAILABLE', 'CONFIGURATION_INVALID'))
 _CONFIG_FIELDS = frozenset(('schema_version', 'jdbc_url', 'user', 'schema',
@@ -141,6 +149,63 @@ def _pump(root, owner, stage, timeout=55):
     root.update()
 
 
+def _process_failure_stage(result, request_bytes):
+    """Reduce one child result to a fixed category without retaining its data."""
+    if result.returncode != 0:
+        stderr = result.stderr[:4096] if isinstance(result.stderr, bytes) else b''
+        if b'Could not find or load main class io.dbnavi.WireMain' in stderr:
+            return 'jdbc_java_main_class_unavailable'
+        if b'could not find java.dll' in stderr.lower() or b'could not find java se runtime environment' in stderr.lower():
+            return 'jdbc_java_runtime_unavailable'
+        return 'jdbc_java_exit_failed'
+    try:
+        request = decode(request_bytes, MAX_INPUT)
+        response = decode(result.stdout, MAX_OUTPUT + 1)
+        if (type(request) is not dict or type(request.get('request_id')) is not str
+                or not request['request_id'] or request.get('version') != VERSION
+                or type(response) is not dict or response.get('version') != VERSION
+                or response.get('request_id') != request['request_id']
+                or type(response.get('ok')) is not bool):
+            return 'jdbc_wire_invalid_response'
+        payload = 'result' if response['ok'] else 'error'
+        if (set(response) != {'version', 'request_id', 'ok', payload}
+                or type(response[payload]) is not dict):
+            return 'jdbc_wire_invalid_response'
+        if response['ok']:
+            return None
+        error = response['error']
+        if (set(error) != {'code', 'message'} or type(error['code']) is not str
+                or error['code'] not in ERROR_CODES or type(error['message']) is not str
+                or not error['message']):
+            return 'jdbc_wire_invalid_response'
+        return {'SOURCE_UNAVAILABLE': 'jdbc_wire_source_unavailable',
+                'SQL_DENIED': 'jdbc_wire_denied'}.get(error['code'], 'jdbc_wire_failed')
+    except (TypeError, ValueError, UnicodeError, RecursionError):
+        return 'jdbc_wire_invalid_response'
+
+
+def _observed_runner(runner, failures):
+    """Forward the real invocation exactly, retaining only fixed classifications."""
+    def observe(*args, **kwargs):
+        try:
+            result = runner(*args, **kwargs)
+        except subprocess.TimeoutExpired:
+            failures.append('jdbc_java_timeout')
+            raise
+        except (OSError, ValueError, TypeError, UnicodeError):
+            failures.append('jdbc_java_start_failed')
+            raise
+        try:
+            category = _process_failure_stage(result, kwargs.get('input'))
+        except Exception:
+            # Classification must never change the real runner's return value.
+            category = 'jdbc_wire_invalid_response'
+        if category is not None:
+            failures.append(category)
+        return result
+    return observe
+
+
 def _exercise_runtime(report, config, password):
     stage = 'synthetic_setup'
     root = None
@@ -179,6 +244,13 @@ def _exercise_runtime(report, config, password):
                     guards.enter_context(patch('tkinter.messagebox.' + name, side_effect=unexpected))
                 prompt = guards.enter_context(patch('tkinter.simpledialog.askstring', return_value=password))
                 model = guards.enter_context(patch('dbnavi.llm.LocalChatModel.complete', side_effect=unexpected))
+                process_failures = []
+                if external_process.is_frozen_windows():
+                    observed = _observed_runner(external_process.run_external, process_failures)
+                    guards.enter_context(patch.object(external_process, 'run_external', new=observed))
+                else:
+                    observed = _observed_runner(subprocess.run, process_failures)
+                    guards.enter_context(patch('dbnavi.wire.subprocess.run', new=observed))
                 # Deliberately wrong ambient reader/writer fields prove that this
                 # saved profile and its prompted password own the Java session.
                 guards.enter_context(patch.dict(os.environ, {
@@ -219,7 +291,8 @@ def _exercise_runtime(report, config, password):
                 stage = 'jdbc_connection_test'
                 manager.test_button.invoke()
                 _pump(root, manager, stage)
-                _require(manager.status.get().startswith('Connection test passed: postgresql'), stage)
+                _require(manager.status.get().startswith('Connection test passed: postgresql'),
+                         process_failures[-1] if process_failures else stage)
                 _require(manager.workspace is None and prompt.call_count == 1, stage)
                 _require(audit_path.read_bytes() == audit_before and AuditStore(audit_path).history()['events'] == [], stage)
                 report['checks'].append(stage)

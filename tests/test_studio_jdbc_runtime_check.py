@@ -4,11 +4,13 @@ import json
 import os
 from pathlib import Path
 import sys
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
 from dbnavi import display_version
+from dbnavi.core import VERSION
 from dbnavi import studio_jdbc_runtime_check as diagnostics
 
 
@@ -232,6 +234,80 @@ class StudioJdbcRuntimeCheckTests(unittest.TestCase):
             self.assertEqual(diagnostics.check_jdbc_runtime(path, self.config_path), 1)
         self.assertNotIn('unexpected', self.read(path))
         self.assertNotIn(PASSWORD, path.read_text())
+
+    def test_process_observer_forwards_exact_arguments_and_return_object(self):
+        request = json.dumps({'version': VERSION, 'request_id': 'diagnostic-request',
+                              'method': 'capabilities.get', 'params': {}}).encode()
+        response = json.dumps({'version': VERSION, 'request_id': 'diagnostic-request',
+                               'ok': True, 'result': {}}).encode()
+        command = [str(self.java), '-cp', str(self.wire), 'io.dbnavi.WireMain']
+        environment = {'DBNAVI_DB_PASSWORD': PASSWORD}
+        result = subprocess.CompletedProcess(command, 0, response,
+                    b'Could not find or load main class io.dbnavi.WireMain')
+        original = Mock(return_value=result)
+        failures = []
+        observed = diagnostics._observed_runner(original, failures)
+        actual = observed(command, input=request, env=environment, timeout=20)
+        self.assertIs(actual, result)
+        self.assertIs(original.call_args.args[0], command)
+        self.assertIs(original.call_args.kwargs['env'], environment)
+        self.assertIs(original.call_args.kwargs['input'], request)
+        self.assertEqual(original.call_args.kwargs['timeout'], 20)
+        self.assertEqual(failures, [])  # stderr text alone never labels a successful process.
+
+    def test_nonzero_java_result_only_records_fixed_categories_in_report(self):
+        cases = ((b'Could not find or load main class io.dbnavi.WireMain', 'jdbc_java_main_class_unavailable'),
+                 (b'Error: could not find java.dll', 'jdbc_java_runtime_unavailable'),
+                 (b'private arbitrary child failure', 'jdbc_java_exit_failed'))
+        for index, (message, category) in enumerate(cases):
+            def exercise(report, config, password):
+                failures = []
+                stderr = message + b' ' + password.encode() + b' ' + str(self.directory).encode()
+                result = subprocess.CompletedProcess(['private-java-command'], 1, b'', stderr)
+                observed = diagnostics._observed_runner(Mock(return_value=result), failures)
+                self.assertIs(observed(['private-java-command'], input=b'{}'), result)
+                self.assertEqual(failures, [category])
+                raise diagnostics._CheckFailure(failures[-1])
+            path = self.report('java-failure-' + str(index) + '.json')
+            with self.subTest(category=category), patch.object(diagnostics, '_exercise_runtime', side_effect=exercise):
+                self.assertEqual(diagnostics.check_jdbc_runtime(path, self.config_path), 1)
+            self.assertEqual(self.read(path)['failure'], {'code': 'CHECK_FAILED', 'check': category})
+            self.assertNotIn(PASSWORD, path.read_text())
+            self.assertNotIn(str(self.directory), path.read_text())
+            self.assertNotIn('private-java-command', path.read_text())
+
+    def test_wire_failure_categories_require_bounded_valid_matching_envelopes(self):
+        request = json.dumps({'version': VERSION, 'request_id': 'check-1'}).encode()
+        cases = [('SOURCE_UNAVAILABLE', 'jdbc_wire_source_unavailable'),
+                 ('SQL_DENIED', 'jdbc_wire_denied'), ('QUERY_FAILED', 'jdbc_wire_failed'),
+                 ('private_error_code', 'jdbc_wire_invalid_response')]
+        for code, expected in cases:
+            response = json.dumps({'version': VERSION, 'request_id': 'check-1', 'ok': False,
+                'error': {'code': code, 'message': PASSWORD + str(self.directory)}}).encode()
+            result = subprocess.CompletedProcess(['private'], 0, response, b'')
+            with self.subTest(code=code):
+                self.assertEqual(diagnostics._process_failure_stage(result, request), expected)
+        invalid = [b'private invalid JSON', b'x' * (diagnostics.MAX_OUTPUT + 2),
+                   json.dumps({'version': VERSION, 'request_id': 'wrong-id', 'ok': False,
+                    'error': {'code': 'SQL_DENIED', 'message': PASSWORD}}).encode()]
+        for index, response in enumerate(invalid):
+            result = subprocess.CompletedProcess(['private'], 0, response, b'')
+            with self.subTest(invalid=index):
+                self.assertEqual(diagnostics._process_failure_stage(result, request), 'jdbc_wire_invalid_response')
+
+    def test_process_observer_preserves_original_spawn_and_timeout_exceptions(self):
+        errors = [(OSError(PASSWORD + str(self.directory)), 'jdbc_java_start_failed'),
+                  (subprocess.TimeoutExpired('private-command', 20, output=PASSWORD.encode()), 'jdbc_java_timeout')]
+        for error, expected in errors:
+            original = Mock(side_effect=error)
+            failures = []
+            observed = diagnostics._observed_runner(original, failures)
+            with self.subTest(expected=expected), self.assertRaises(type(error)) as caught:
+                observed(['private-command'], input=b'{}', env={'password': PASSWORD}, timeout=20)
+            self.assertIs(caught.exception, error)
+            self.assertEqual(failures, [expected])
+            original.assert_called_once_with(['private-command'], input=b'{}',
+                                             env={'password': PASSWORD}, timeout=20)
 
     def test_stream_or_flush_failure_closes_report_and_returns_output_failure(self):
         path = self.report('fdopen.json')
