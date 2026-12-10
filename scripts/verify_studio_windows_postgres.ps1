@@ -129,7 +129,12 @@ try {
     $env:PGCONNECT_TIMEOUT = '10'
     $env:PGSSLMODE = 'disable'
     foreach ($taskName in @('PGSERVICE', 'PGSERVICEFILE', 'PGOPTIONS', 'PGPASSFILE')) {
-        [Environment]::SetEnvironmentVariable($taskName, $null, 'Process')
+        # PowerShell/.NET versions can retain an empty value when passed $null.
+        # libpq distinguishes an absent setting from an empty service-file path.
+        Remove-Item -LiteralPath ('Env:\' + $taskName) -ErrorAction SilentlyContinue
+        if (Test-Path -LiteralPath ('Env:\' + $taskName)) {
+            throw 'A conflicting PostgreSQL environment setting could not be removed.'
+        }
     }
     [IO.File]::WriteAllText($taskAdminFile, $env:PGPASSWORD + [Environment]::NewLine, [Text.Encoding]::ASCII)
     & $taskInitDb --pgdata $taskData --username postgres --encoding UTF8 --no-locale `
@@ -186,7 +191,11 @@ try {
         }
     }
     foreach ($taskName in $taskEnvironmentNames) {
-        [Environment]::SetEnvironmentVariable($taskName, $taskPreviousEnvironment[$taskName], 'Process')
+        if ($null -eq $taskPreviousEnvironment[$taskName]) {
+            Remove-Item -LiteralPath ('Env:\' + $taskName) -ErrorAction SilentlyContinue
+        } else {
+            [Environment]::SetEnvironmentVariable($taskName, $taskPreviousEnvironment[$taskName], 'Process')
+        }
     }
     if ($taskFixtureOwned -and (Test-Path -LiteralPath $taskAdminFile)) {
         Remove-Item -LiteralPath $taskAdminFile -Force
