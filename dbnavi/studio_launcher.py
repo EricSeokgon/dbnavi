@@ -13,6 +13,8 @@ from . import display_version
 from .core import VERSION
 from .studio_connections import launch_manager
 from .studio_profiles import ProfileStore, init_profile_store
+from .studio_layout import FlowRow, fit_window, pixels, wrap_label
+from .studio_scroll import ScrollArea
 
 
 TITLE = 'DBNavi Studio — Start'
@@ -112,33 +114,41 @@ class StartupWindow:
         self.explain = tk.BooleanVar(master=root, value=enable_explain)
         self.status = tk.StringVar(master=root, value='Open a profile store, or create a new one.')
         root.title(TITLE)
-        root.geometry('640x320')
-        root.minsize(540, 280)
+        fit_window(root, preferred=(640, 320), minimum=(540, 280))
         root.protocol('WM_DELETE_WINDOW', self.close)
         root.columnconfigure(0, weight=1)
         root.rowconfigure(0, weight=1)
-        frame = ttk.Frame(root, padding=20)
-        frame.grid(row=0, column=0, sticky='nsew')
+        self.scroll_area = ScrollArea(root, tk, ttk, padding=pixels(root, 20),
+                                      min_width=pixels(root, 340))
+        self.scroll_area.frame.grid(row=0, column=0, sticky='nsew')
+        frame = self.scroll_area.content
         frame.columnconfigure(0, weight=1)
         ttk.Label(frame, text='DBNavi Studio ' + display_version(),
                   font=('TkDefaultFont', 16, 'bold')).grid(row=0, column=0, sticky='w', pady=(0, 12))
         scope = ('SQLite portable preview. Choose a profile store for SQLite read workspaces.'
                  if sqlite_only else 'Choose a profile store for your read-only connections.')
-        ttk.Label(frame, text=scope, wraplength=570, justify='left').grid(row=1, column=0, sticky='ew')
-        ttk.Label(frame, text='A connection starts only when you choose Test or Open in the connection manager.',
-                  wraplength=570, justify='left').grid(row=2, column=0, sticky='ew', pady=(5, 12))
+        scope_label = ttk.Label(frame, text=scope, wraplength=pixels(root, 570), justify='left')
+        scope_label.grid(row=1, column=0, sticky='ew')
+        note_label = ttk.Label(frame,
+            text='A connection starts only when you choose Test or Open in the connection manager.',
+            wraplength=pixels(root, 570), justify='left')
+        note_label.grid(row=2, column=0, sticky='ew', pady=(5, 12))
         self.explain_button = ttk.Checkbutton(frame, text='Enable non-executing query Explain',
                                              variable=self.explain)
         self.explain_button.grid(row=3, column=0, sticky='w', pady=(0, 12))
         buttons = ttk.Frame(frame)
-        buttons.grid(row=4, column=0, sticky='w')
+        buttons.grid(row=4, column=0, sticky='ew')
         self.open_button = ttk.Button(buttons, text='Open profile store', command=self.open_existing)
         self.create_button = ttk.Button(buttons, text='Create profile store', command=self.create_new)
         self.close_button = ttk.Button(buttons, text='Close', command=self.close)
-        for button in (self.open_button, self.create_button, self.close_button):
-            button.pack(side='left', padx=(0, 8))
-        ttk.Label(frame, textvariable=self.status, wraplength=570, justify='left').grid(
-            row=5, column=0, sticky='ew', pady=(16, 0))
+        self._button_flow = FlowRow(buttons, (self.open_button, self.create_button, self.close_button),
+                                    gap=8)
+        status_label = ttk.Label(frame, textvariable=self.status,
+                                 wraplength=pixels(root, 570), justify='left')
+        status_label.grid(row=5, column=0, sticky='ew', pady=(16, 0))
+        self._layout_wraps = [wrap_label(label, padding=0)
+                              for label in (scope_label, note_label, status_label)]
+        self.scroll_area.bind_focus()
         self.open_button.focus_set()
 
     def _accept(self, path, *, create=False):

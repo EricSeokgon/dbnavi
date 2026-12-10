@@ -18,6 +18,8 @@ from .studio_editor import (EditorTabs, MAX_TABS, lex, normalize_keywords, compl
 from .studio_sql_files import SqlFileError, read_sql_file, save_sql_file
 from .studio_csv import CsvExportError, build_csv_export, inspect_csv_target, write_csv_file
 from .studio_keyboard import StudioKeyboard
+from .studio_layout import FlowRow, configure_tree_style, fit_window, pixels, wrap_label
+from .studio_scroll import ScrollArea
 
 
 def launch(service, *, protected_paths=()):
@@ -43,6 +45,7 @@ class StudioApp:
         self.profile_name = profile_name
         self.busy = False
         self.closed = False
+        self.scroll_areas = []
         self.selected = None
         self.table = None
         self.names = {}
@@ -71,11 +74,12 @@ class StudioApp:
         self.result_search=tk.StringVar(master=root,value='')
         self.filtered_count=tk.StringVar(master=root,value='')
         root.title('DBNavi Studio — ' + (display_text(profile_name,80) + ' — ' if profile_name else '') + display_version())
-        root.geometry('1180x780')
-        root.minsize(900, 620)
         root.protocol('WM_DELETE_WINDOW', self.close)
         self._build()
+        for area in self.scroll_areas:
+            area.bind_focus()
         self.keyboard = StudioKeyboard(self)
+        fit_window(root, preferred=(1180, 780), minimum=(900, 620))
         self._controls()
         if client.dialect is None:
             self.refresh()
@@ -88,8 +92,7 @@ class StudioApp:
         style = ttk.Style(self.root)
         if 'clam' in style.theme_names():
             style.theme_use('clam')
-        style.configure('Treeview', rowheight=25, font=('TkDefaultFont', 10))
-        style.configure('Treeview.Heading', font=('TkDefaultFont', 10, 'bold'))
+        self.tree_style = configure_tree_style(self.root, ttk)
         style.configure('Title.TLabel', font=('TkDefaultFont', 12, 'bold'))
         style.configure('Action.TButton', padding=(10, 5))
         self.root.columnconfigure(0, weight=1)
@@ -139,11 +142,14 @@ class StudioApp:
         workspace.rowconfigure(0, weight=1)
         self.tabs = ttk.Notebook(workspace)
         self.tabs.grid(row=0, column=0, sticky='nsew')
-        self.details = ttk.Frame(self.tabs, padding=12)
-        self.query_tab = ttk.Frame(self.tabs, padding=12)
+        self.details_area = self._scroll_view(self.tabs, padding=12)
+        self.query_area = self._scroll_view(self.tabs, padding=12)
+        self.details = self.details_area.frame
+        self.query_tab = self.query_area.frame
         self.tabs.add(self.details, text='Table details')
         self.tabs.add(self.query_tab, text='SQL workspace')
-        self.erd_tab=ttk.Frame(self.tabs,padding=12)
+        self.erd_area=self._scroll_view(self.tabs,padding=12)
+        self.erd_tab=self.erd_area.frame
         self.tabs.add(self.erd_tab,text='ERD')
         self._build_erd()
         from .studio_ai_panel import AIQueryPanel
@@ -155,7 +161,7 @@ class StudioApp:
         from .studio_history_panel import HistoryPanel
         self.history=HistoryPanel(self,self.tabs)
         self.tabs.add(self.history.frame,text='History')
-        d = self.details
+        d = self.details_area.content
         d.columnconfigure(0, weight=1)
         d.rowconfigure(2, weight=3)
         d.rowconfigure(4, weight=2)
@@ -170,7 +176,7 @@ class StudioApp:
                                   ('Constraint','Position','From column','To table','To column'),
                                   (90,70,130,130,130), 4)
 
-        q = self.query_tab
+        q = self.query_area.content
         q.columnconfigure(0, weight=1)
         q.rowconfigure(1, weight=2)
         q.rowconfigure(5, weight=3)
@@ -188,15 +194,15 @@ class StudioApp:
         self.format_button=ttk.Button(actions,text='Format keywords',command=self.format_query)
         self.complete_button=ttk.Button(actions,text='Complete (Ctrl+Space)',command=self.complete_query)
         self.validate_button=ttk.Button(actions,text='Check inputs',command=self.check_inputs)
-        for button in (self.new_query_button,self.close_query_button,self.format_button,self.complete_button,self.validate_button):
-            button.pack(side='left',padx=(0,5))
+        FlowRow(actions, (self.new_query_button,self.close_query_button,self.format_button,
+                          self.complete_button,self.validate_button), gap=5)
         files=ttk.Frame(tools)
         files.grid(row=2,column=0,columnspan=3,sticky='ew',pady=(5,0))
         self.open_sql_button=ttk.Button(files,text='Open SQL',command=self.open_sql_file)
         self.save_sql_button=ttk.Button(files,text='Save SQL',command=self.save_sql_file)
         self.save_sql_as_button=ttk.Button(files,text='Save SQL as',command=self.save_sql_file_as)
-        for button in (self.open_sql_button,self.save_sql_button,self.save_sql_as_button):
-            button.pack(side='left',padx=(0,5))
+        FlowRow(files, (self.open_sql_button,self.save_sql_button,self.save_sql_as_button),
+                gap=5)
         ttk.Label(tools,textvariable=self.sql_file_status,wraplength=700).grid(
             row=3,column=0,columnspan=3,sticky='w',pady=(3,0))
         editor = ttk.Frame(q)
@@ -226,14 +232,16 @@ class StudioApp:
         self.params_entry.grid(row=0, column=1, sticky='ew')
         bar = ttk.Frame(q)
         bar.grid(row=3, column=0, sticky='ew', pady=(4, 8))
-        ttk.Label(bar, text='Rows (1–200)').pack(side='left')
-        self.rows_entry = ttk.Entry(bar, width=6, textvariable=self.max_rows)
+        row_limit = ttk.Frame(bar)
+        ttk.Label(row_limit, text='Rows (1–200)').pack(side='left')
+        self.rows_entry = ttk.Entry(row_limit, width=6, textvariable=self.max_rows)
         self.rows_entry.pack(side='left', padx=(5, 12))
-        ttk.Label(bar, text='Timeout (ms)').pack(side='left')
-        self.timeout_entry = ttk.Entry(bar, width=8, textvariable=self.timeout)
+        time_limit = ttk.Frame(bar)
+        ttk.Label(time_limit, text='Timeout (ms)').pack(side='left')
+        self.timeout_entry = ttk.Entry(time_limit, width=8, textvariable=self.timeout)
         self.timeout_entry.pack(side='left', padx=(5, 12))
         self.run_button = ttk.Button(bar, text='Run read query', style='Action.TButton', command=self.run)
-        self.run_button.pack(side='left')
+        FlowRow(bar, (row_limit, time_limit, self.run_button), gap=5)
         self.sql.bind('<Control-Return>', self._run_shortcut)
         result_bar=ttk.Frame(q)
         result_bar.grid(row=4,column=0,sticky='ew',pady=(0,5))
@@ -253,6 +261,26 @@ class StudioApp:
                   wraplength=780).grid(row=6, column=0, sticky='ew', pady=(6, 0))
         footer = ttk.Label(self.root, textvariable=self.status, anchor='w', padding=(14, 7))
         footer.grid(row=2, column=0, sticky='ew')
+        # Labels follow their allocated width; only presentation is changed.
+        pending = list(self.root.winfo_children())
+        while pending:
+            widget = pending.pop()
+            pending.extend(widget.winfo_children())
+            if (widget.winfo_class() in ('TLabel', 'Label')
+                    and int(float(widget.cget('wraplength'))) > 0):
+                if widget.winfo_manager() == 'grid':
+                    widget.grid_configure(sticky='ew')
+                    wrap_label(widget, padding=0)
+                elif (widget.winfo_manager() == 'pack'
+                      and widget.pack_info().get('side') in ('top', 'bottom')):
+                    widget.pack_configure(fill='x')
+                    wrap_label(widget, padding=0)
+
+    def _scroll_view(self, parent, *, padding=10):
+        area = ScrollArea(parent, self.tk, self.ttk, padding=padding,
+                          min_width=pixels(self.root,480))
+        self.scroll_areas.append(area)
+        return area
 
     def _tree(self, parent, keys, labels, widths, row):
         ttk = self.ttk
@@ -260,7 +288,8 @@ class StudioApp:
         frame.grid(row=row, column=0, sticky='nsew')
         frame.columnconfigure(0, weight=1)
         frame.rowconfigure(0, weight=1)
-        tree = ttk.Treeview(frame, columns=keys, show='headings', selectmode='browse', height=6)
+        tree = ttk.Treeview(frame, columns=keys, show='headings', selectmode='browse', height=6,
+                           style=self.tree_style)
         tree.grid(row=0, column=0, sticky='nsew')
         y = ttk.Scrollbar(frame, orient='vertical', command=tree.yview)
         x = ttk.Scrollbar(frame, orient='horizontal', command=tree.xview)
@@ -269,7 +298,7 @@ class StudioApp:
         tree.configure(yscrollcommand=y.set, xscrollcommand=x.set)
         for key, label, width in zip(keys, labels, widths):
             tree.heading(key, text=label)
-            tree.column(key, width=width, minwidth=45, stretch=False)
+            tree.column(key, width=pixels(self.root,width), minwidth=pixels(self.root,45), stretch=False)
         return tree
 
     @staticmethod
@@ -420,7 +449,7 @@ class StudioApp:
 
     def _build_erd(self):
         tk,ttk=self.tk,self.ttk
-        tab=self.erd_tab
+        tab=self.erd_area.content
         tab.columnconfigure(0,weight=1)
         tab.rowconfigure(1,weight=4)
         tab.rowconfigure(3,weight=2)

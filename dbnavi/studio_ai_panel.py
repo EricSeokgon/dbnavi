@@ -5,6 +5,7 @@ from .llm import (DEFAULT_ENDPOINT, DEFAULT_TIMEOUT_SECONDS, MAX_TIMEOUT_SECONDS
                   MODEL_NAME, LocalChatModel, validate_model_controls)
 from .studio_ai import StudioAssistant, MAX_SELECTION
 from .studio_client import MAX_ROWS, SAFE_IDENT, display_text, public_error
+from .studio_layout import FlowRow
 
 SERVER_DEFAULT_EFFORT='Server default'
 SELECT_TABLES_HINT='Select 1–4 tables in this AI list; Source explorer selection is separate.'
@@ -42,8 +43,9 @@ class AIQueryPanel:
         self.readiness=tk.StringVar(master=app.root,value=SELECT_TABLES_HINT)
         self.status=tk.StringVar(master=app.root,value='Select tables and a local model. No data rows are sent to the model.')
         self.result_status=tk.StringVar(master=app.root,value='No AI read executed.')
-        self.frame=ttk.Frame(parent,padding=10)
-        p=self.frame
+        self.scroll_area=app._scroll_view(parent,padding=10)
+        self.frame=self.scroll_area.frame
+        p=self.scroll_area.content
         p.columnconfigure(0,weight=1)
         p.rowconfigure(3,weight=3)
         p.rowconfigure(6,weight=2)
@@ -58,27 +60,34 @@ class AIQueryPanel:
             self.entries.append(entry)
         limits=ttk.Frame(setup)
         limits.grid(row=2,column=0,columnspan=2,sticky='ew',pady=3)
+        limit_groups=[]
         for label,var in (('Rows (1–200)',self.rows),('DB timeout (ms)',self.timeout)):
-            ttk.Label(limits,text=label).pack(side='left')
-            entry=ttk.Entry(limits,textvariable=var,width=7)
+            group=ttk.Frame(limits)
+            ttk.Label(group,text=label).pack(side='left')
+            entry=ttk.Entry(group,textvariable=var,width=7)
             entry.pack(side='left',padx=(4,10))
             self.entries.append(entry)
+            limit_groups.append(group)
+        FlowRow(limits, limit_groups, gap=5)
         model_controls=ttk.Frame(setup)
         model_controls.grid(row=3,column=0,columnspan=2,sticky='ew',pady=3)
-        ttk.Label(model_controls,text='Model timeout (s)').pack(side='left')
-        self.llm_timeout_entry=ttk.Entry(model_controls,textvariable=self.llm_timeout,width=7)
+        model_timeout=ttk.Frame(model_controls)
+        ttk.Label(model_timeout,text='Model timeout (s)').pack(side='left')
+        self.llm_timeout_entry=ttk.Entry(model_timeout,textvariable=self.llm_timeout,width=7)
         self.llm_timeout_entry.pack(side='left',padx=(4,10))
         self.entries.append(self.llm_timeout_entry)
-        ttk.Label(model_controls,text='Reasoning effort').pack(side='left')
-        self.reasoning_effort_box=ttk.Combobox(model_controls,textvariable=self.reasoning_effort,
+        reasoning=ttk.Frame(model_controls)
+        ttk.Label(reasoning,text='Reasoning effort').pack(side='left')
+        self.reasoning_effort_box=ttk.Combobox(reasoning,textvariable=self.reasoning_effort,
             values=(SERVER_DEFAULT_EFFORT,'none','off','low','medium','high','xhigh'),
             state='readonly',width=15)
         self.reasoning_effort_box.pack(side='left',padx=(4,10))
+        FlowRow(model_controls, (model_timeout,reasoning), gap=5)
 
         inputs=ttk.Frame(p)
         inputs.grid(row=1,column=0,sticky='ew',pady=(5,0))
-        inputs.columnconfigure(0,weight=1)
-        inputs.columnconfigure(1,weight=2)
+        inputs.columnconfigure(0,weight=1,uniform='ai_inputs')
+        inputs.columnconfigure(1,weight=2,uniform='ai_inputs')
         ttk.Label(inputs,text='AI tables (1–4; separate from Source explorer)',wraplength=300).grid(row=0,column=0,sticky='w')
         ttk.Label(inputs,text='Natural language question').grid(row=0,column=1,sticky='w',padx=(8,0))
         list_frame=ttk.Frame(inputs)
@@ -89,23 +98,22 @@ class AIQueryPanel:
         sb=ttk.Scrollbar(list_frame,orient='vertical',command=self.tables.yview)
         sb.grid(row=0,column=1,sticky='ns')
         self.tables.configure(yscrollcommand=sb.set)
-        self.question=tk.Text(inputs,height=4,wrap='word',undo=True)
+        self.question=tk.Text(inputs,height=4,width=36,wrap='word',undo=True)
         self.question.grid(row=1,column=1,sticky='nsew',padx=(8,0))
         self.question.bind('<<Modified>>',self._question_changed)
         self.tables.bind('<<ListboxSelect>>',self._changed)
 
         bar=ttk.Frame(p)
         bar.grid(row=2,column=0,sticky='ew',pady=5)
-        self.consent_box=ttk.Checkbutton(bar,text='Send this question and selected metadata to the configured local model',variable=self.consent)
+        self.consent_box=ttk.Checkbutton(bar,text='Send this question and selected metadata',variable=self.consent)
         self.consent_box.pack(anchor='w')
-        ttk.Label(bar,text='Includes selected columns, types, comments and declared relationships. Verify model server forwarding/logging.',wraplength=740).pack(anchor='w',pady=(0,3))
+        ttk.Label(bar,text='To the configured local model. Includes selected columns, types, comments and declared relationships. Verify model server forwarding/logging.',wraplength=740).pack(anchor='w',fill='x',pady=(0,3))
         actions=ttk.Frame(bar)
         actions.pack(fill='x')
         self.generate_button=ttk.Button(actions,text='Generate proposal',command=self.generate)
         self.repair_button=ttk.Button(actions,text='Suggest correction once',command=self.repair)
         self.clear_button=ttk.Button(actions,text='Clear proposal',command=self.clear)
-        for b in (self.generate_button,self.repair_button,self.clear_button):
-            b.pack(side='left',padx=(0,5))
+        FlowRow(actions, (self.generate_button,self.repair_button,self.clear_button), gap=5)
         self.readiness_label=ttk.Label(bar,textvariable=self.readiness,wraplength=500)
         self.readiness_label.pack(anchor='w',pady=(3,0))
 
@@ -123,9 +131,10 @@ class AIQueryPanel:
         self.review.configure(yscrollcommand=sy.set,xscrollcommand=sx.set)
         action=ttk.Frame(p)
         action.grid(row=4,column=0,sticky='ew',pady=(4,2))
+        action.columnconfigure(0,weight=1)
         self.run_button=ttk.Button(action,text='Run reviewed read',command=self.execute)
-        self.run_button.pack(side='left')
-        ttk.Label(action,textvariable=self.status,wraplength=500).pack(side='left',padx=(8,0))
+        self.run_button.grid(row=0,column=0,sticky='w')
+        ttk.Label(action,textvariable=self.status,wraplength=500).grid(row=1,column=0,sticky='ew',pady=(3,0))
         ttk.Label(p,textvariable=self.result_status).grid(row=5,column=0,sticky='ew')
         self.results=app._tree(p,(),(),(),6)
         self.results.configure(height=4)

@@ -15,6 +15,7 @@ import tempfile
 import time
 
 from dbnavi import display_version
+from dbnavi.studio_layout_check import SECTIONS as LAYOUT_SECTIONS
 from dbnavi.studio_profiles import init_profile_store
 
 
@@ -22,7 +23,8 @@ REPORT_LIMIT = 16 * 1024
 RUNTIME_CHECKS = (
     'tk_startup_create', 'tk_startup_open', 'tk_profile_manager', 'sqlite_read',
     'sql_file_roundtrip', 'csv_export', 'tk_keyboard_navigation', 'sqlite_source_unchanged',
-    'closed_cleanly', 'no_external_dispatch',
+    'closed_cleanly', 'tk_layout_100', 'tk_layout_125', 'tk_layout_150',
+    'no_external_dispatch',
 )
 START_TITLE = 'DBNavi Studio — Start'
 MANAGER_TITLE = 'DBNavi Studio — Connection Manager'
@@ -119,7 +121,9 @@ def runtime_failure_summary(raw):
     except (ValueError, UnicodeError, RecursionError, PortableVerificationError):
         return 'no valid failure report'
     failure = report.get('failure') if type(report) is dict else None
-    stages = (*RUNTIME_CHECKS, 'synthetic_setup', 'temporary_cleanup', 'runtime')
+    stages = (*RUNTIME_CHECKS, 'synthetic_setup', 'temporary_cleanup', 'runtime',
+              *(name + '_' + section for name in ('tk_layout_100', 'tk_layout_125', 'tk_layout_150')
+                for section in LAYOUT_SECTIONS))
     if (type(failure) is dict and set(failure) == {'code', 'check'}
             and type(failure['code']) is str and type(failure['check']) is str
             and failure['code'] in ('CHECK_FAILED', 'TK_UNAVAILABLE')

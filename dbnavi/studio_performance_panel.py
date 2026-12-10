@@ -5,6 +5,7 @@ import json
 from .core import NaviError
 from .studio_client import public_error
 from .studio_performance import StudioPerformance,count_template
+from .studio_layout import FlowRow
 
 
 class PerformancePanel:
@@ -12,8 +13,9 @@ class PerformancePanel:
         self.app=app
         self.controller=StudioPerformance(app.client)
         tk,ttk=app.tk,app.ttk
-        self.frame=ttk.Frame(parent,padding=10)
-        p=self.frame
+        self.scroll_area=app._scroll_view(parent,padding=10)
+        self.frame=self.scroll_area.frame
+        p=self.scroll_area.content
         p.columnconfigure(0,weight=1)
         p.rowconfigure(2,weight=2)
         p.rowconfigure(4,weight=3)
@@ -32,8 +34,7 @@ class PerformancePanel:
         self.count_button=ttk.Button(bar,text='Selected table COUNT template',command=self.count)
         self.fk_button=ttk.Button(bar,text='Selected ERD FK COUNT template',command=self.fk)
         self.explain_button=ttk.Button(bar,text='Explain only',command=self.explain)
-        for b in (self.count_button,self.fk_button,self.explain_button):
-            b.pack(side='left',padx=(0,5))
+        FlowRow(bar, (self.count_button,self.fk_button,self.explain_button), gap=5)
         self.request=tk.Text(inp,wrap='none',height=7,undo=True,font=('TkFixedFont',10))
         self.request.grid(row=1,column=0,sticky='nsew')
         y=ttk.Scrollbar(inp,orient='vertical',command=self.request.yview)
@@ -44,7 +45,7 @@ class PerformancePanel:
         holder=ttk.Frame(p)
         holder.grid(row=4,column=0,sticky='nsew')
         holder.columnconfigure(0,weight=1);holder.rowconfigure(0,weight=1)
-        self.plan=ttk.Treeview(holder,columns=('line',),show='tree headings',height=6)
+        self.plan=ttk.Treeview(holder,columns=('line',),show='tree headings',height=6,style=app.tree_style)
         self.plan.heading('#0',text='Plan hierarchy / line')
         self.plan.column('#0',width=165,minwidth=110,stretch=False)
         self.plan.heading('line',text='Native plan detail (local display)')
@@ -56,12 +57,14 @@ class PerformancePanel:
         self.plan.configure(yscrollcommand=y.set,xscrollcommand=x.set)
         tools=ttk.Frame(p)
         tools.grid(row=5,column=0,sticky='ew',pady=5)
-        self.pin_button=ttk.Button(tools,text='Pin baseline',command=self.pin)
-        self.compare_button=ttk.Button(tools,text='Compare plans',command=self.compare)
-        self.stats_button=ttk.Button(tools,text='Local audit statistics',command=self.statistics)
-        for b in (self.pin_button,self.compare_button,self.stats_button):
-            b.pack(side='left',padx=(0,5))
-        ttk.Label(tools,textvariable=self.baseline_label).pack(side='left',padx=(6,0))
+        tools.columnconfigure(0,weight=1)
+        baseline_actions=ttk.Frame(tools)
+        baseline_actions.grid(row=0,column=0,sticky='ew')
+        self.pin_button=ttk.Button(baseline_actions,text='Pin baseline',command=self.pin)
+        self.compare_button=ttk.Button(baseline_actions,text='Compare plans',command=self.compare)
+        self.stats_button=ttk.Button(baseline_actions,text='Local audit statistics',command=self.statistics)
+        FlowRow(baseline_actions, (self.pin_button,self.compare_button,self.stats_button), gap=5)
+        ttk.Label(tools,textvariable=self.baseline_label,wraplength=740).grid(row=1,column=0,sticky='ew',pady=(3,0))
         out=ttk.Frame(p)
         out.grid(row=6,column=0,sticky='nsew')
         out.rowconfigure(0,weight=1);out.columnconfigure(0,weight=1)

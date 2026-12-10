@@ -4,6 +4,32 @@ Source snapshots are recorded here; published releases are listed separately on 
 
 ## Unreleased
 
+### Studio scaled layout and reachable controls (RFC-0035, actual Tk/CI validation pending)
+
+- Measure the configured font for the namespaced `Studio.Treeview` style and
+  size ordinary Studio rows from its linespace and padding. Bound initial and
+  minimum windows by the existing Tk scale and reported screen dimensions.
+- Reflow action groups with `FlowRow`, wrap stretched explanatory labels, and
+  add local `ScrollArea` containers to startup, the profile form and ordinary
+  workspace views. Focus reveals controls in both axes; existing editor/grid
+  scrolling remains local and no global wheel binding is added.
+- Preserve fields, query tabs, SQL/bindings/limits/results, filters, file/dirty
+  state and AI consent/exact review during resize and focus changes. Keep
+  RFC-0034 navigation and explicit SQL-file/CSV/model/read actions unchanged.
+- Add headless layout/scroll coverage and required source/frozen runtime checks
+  `tk_layout_100`, `tk_layout_125` and `tk_layout_150`. Each uses fresh Tk roots
+  with scaling set before fonts/widgets at 96/120/144 DPI against constrained
+  synthetic client sizes, and rejects source/model/probe/save/picker dispatch
+  during layout. The portable verifier rejects reports missing any case.
+- Actual Tk, Windows source/frozen and exact-feature-commit CI evidence remain
+  pending. Earlier keyboard/portable ZIPs retain their original provenance and
+  do not contain this layout increment. Synthetic Tk scaling does not validate
+  native Windows DPI or mixed-monitor transitions. ERD canvas card typography
+  and the separate synthetic-change operator are outside this increment.
+- Local full regression ran 555 tests: 542 passed, 13 existing environment
+  checks skipped, no failures (22.160 seconds). Targeted runs overlap this count
+  and do not replace the pending actual Tk/Windows/frozen evidence.
+
 ### Studio keyboard navigation and profile pickers (RFC-0034)
 
 - Add per-workspace F6 focus movement, Ctrl+F6 view navigation, SQL-only
