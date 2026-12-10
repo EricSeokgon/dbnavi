@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime, timezone
+import hashlib
 import importlib.metadata
 import json
 import os
@@ -29,6 +30,21 @@ ARCHIVE_NAME = 'DBNaviStudio-windows-x64.zip'
 MANIFEST_NAME = 'manifest.json'
 MAX_BUNDLE_FILES = 20000
 MAX_BUNDLE_BYTES = 512 * 1024 * 1024
+CPYTHON_LICENSE_LAYOUT = 'https://github.com/python/cpython/blob/v3.12.10/PCbuild/regen.targets'
+TCL_TK_LICENSE_SOURCE = (
+    'https://github.com/python/cpython-bin-deps/blob/'
+    'c807be2b19bafc06767b2ed8afec4d5f9a9553b2/amd64/'
+)
+# Complete license.terms from the official CPython tcltk-8.6.15.2 dependency.
+# The comparison permits CRLF/LF and a missing final newline, never edited text.
+TCL_TK_LICENSE_SHA256 = {
+    'Tcl': 'c0a69a2bfd757361ec7e6143973b103c90409316b49e9c88db26ad6388e79f16',
+    'Tk': '2cde822b93ca16ae535c954b7dfe658b4ad10df2a193628d1b358f1765e8b198',
+}
+TCL_TK_LICENSE_BLOCK = re.compile(
+    rb'^This software is copyrighted by the Regents of the University of\r?\n'
+    rb'.*?^terms specified in this license\.(?:\r?\n|\Z)', re.MULTILINE | re.DOTALL,
+)
 
 
 class WindowsBuildError(Exception):
@@ -90,12 +106,37 @@ def _write_json(path, data):
         stream.write('\n')
 
 
-def _copy_notice(source, destination):
-    source, destination = Path(source), Path(destination)
+def _read_notice(source):
+    source = Path(source)
     if source.is_symlink() or not source.is_file() or not 0 < source.stat().st_size <= 1024 * 1024:
         raise WindowsBuildError('A required runtime license notice could not be collected.')
-    with source.open('rb') as input_stream, destination.open('xb') as output_stream:
-        shutil.copyfileobj(input_stream, output_stream)
+    raw = source.read_bytes()
+    if not 0 < len(raw) <= 1024 * 1024:
+        raise WindowsBuildError('A required runtime license notice could not be collected.')
+    return raw
+
+
+def _copy_notice(source, destination):
+    raw = _read_notice(source)
+    with Path(destination).open('xb') as output_stream:
+        output_stream.write(raw)
+
+
+def _notice_digest(raw):
+    canonical = raw.replace(b'\r\n', b'\n')
+    if not canonical.endswith(b'\n'):
+        canonical += b'\n'
+    return hashlib.sha256(canonical).hexdigest()
+
+
+def _embedded_notice(raw, component):
+    """Locate a complete official notice, preserving the installed original bytes."""
+    expected = TCL_TK_LICENSE_SHA256[component]
+    for match in TCL_TK_LICENSE_BLOCK.finditer(raw):
+        candidate = match.group()
+        if _notice_digest(candidate) == expected:
+            return candidate
+    raise WindowsBuildError('The complete verified ' + component + ' distribution license notice is missing.')
 
 
 def collect_notices(bundle, *, python_prefix=None):
@@ -107,13 +148,37 @@ def collect_notices(bundle, *, python_prefix=None):
         raise WindowsBuildError('The Python distribution license notice is missing.')
     _copy_notice(ROOT / 'LICENSE', licenses / 'DBNavi-LICENSE.txt')
     _copy_notice(python_license, licenses / 'Python-LICENSE.txt')
+    provenance = {
+        'schema_version': 1,
+        'python_distribution_notice': {'file': 'Python-LICENSE.txt',
+                                       'sha256': file_sha256(licenses / 'Python-LICENSE.txt')},
+        'cpython_windows_aggregation_source': CPYTHON_LICENSE_LAYOUT,
+        'comparison': 'complete_notice_sha256_with_lf_and_final_newline',
+        'components': {},
+    }
     for component, directory in (('Tcl', '_tcl_data'), ('Tk', '_tk_data')):
         candidates = [bundle / '_internal' / directory / 'license.terms']
         candidates.extend(sorted((prefix / 'tcl').glob(component.lower() + '*/license.terms')))
         notice = next((p for p in candidates if p.is_file()), None)
-        if notice is None:
-            raise WindowsBuildError('The ' + component + ' distribution license notice is missing.')
-        _copy_notice(notice, licenses / (component + '-license.terms'))
+        if notice is not None:
+            raw = _read_notice(notice)
+            if _notice_digest(raw) != TCL_TK_LICENSE_SHA256[component]:
+                raise WindowsBuildError('The ' + component + ' distribution license notice does not match its verified source.')
+            source = 'standalone_runtime_notice'
+        else:
+            # CPython's Windows installer combines these notices in LICENSE.txt;
+            # its Tcl/Tk data directories need not contain license.terms files.
+            raw = _embedded_notice(_read_notice(licenses / 'Python-LICENSE.txt'), component)
+            source = 'Python-LICENSE.txt'
+        filename = component + '-license.terms'
+        with (licenses / filename).open('xb') as stream:
+            stream.write(raw)
+        provenance['components'][component] = {
+            'file': filename, 'source': source, 'sha256': file_sha256(licenses / filename),
+            'reference_sha256': TCL_TK_LICENSE_SHA256[component],
+            'reference_url': TCL_TK_LICENSE_SOURCE + component.lower() + 'license.terms',
+        }
+    _write_json(licenses / 'NOTICE-SOURCES.json', provenance)
     distribution = importlib.metadata.distribution('pyinstaller')
     notices = [distribution.locate_file(item) for item in distribution.files or ()
                if Path(str(item)).name == 'COPYING.txt']
@@ -192,7 +257,6 @@ def validate_archive(path, expected_files):
             wanted = expected[info.filename]
             if info.file_size != wanted['bytes']:
                 raise WindowsBuildError('Archive file size differs from the tested bundle.')
-            import hashlib
             digest = hashlib.sha256()
             with archive.open(info) as stream:
                 for chunk in iter(lambda: stream.read(1024 * 1024), b''):

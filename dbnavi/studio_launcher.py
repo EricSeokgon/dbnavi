@@ -144,7 +144,18 @@ class StartupWindow:
         if self.closed:
             return False
         try:
-            target = Path(path).absolute()
+            target = Path(path)
+            if create:
+                # Windows can follow a broken reparse leaf during creation.
+                # Check the selected leaf itself before any path normalization;
+                # lstat also sees links whose targets do not exist.
+                try:
+                    target.lstat()
+                except FileNotFoundError:
+                    pass
+                else:
+                    raise FileExistsError
+            target = target.absolute()
             if create:
                 init_profile_store(target)
             store = ProfileStore(target)

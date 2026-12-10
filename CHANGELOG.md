@@ -51,7 +51,8 @@ Source snapshots are recorded here; published releases are listed separately on 
 - Bound frozen Windows scope to SQLite in the profile manager. Preserve unsupported saved JDBC records and reject their mutation/connection before dispatch, while source entry points retain both engines.
 - Add explicit, exclusive JSON runtime reports using disposable actual Tk/SQLite, SQL files and CSV checks. Fixed failures and standard-stream-independent startup support the windowed executable.
 - Add a pinned Windows x64 one-folder build, isolated actual-EXE verification, file manifest/licenses/archive checksum and CI artifact under Reference conformance. Exact changed-commit build and CI results are recorded separately in Studio status.
-- Local regression ran 496 tests: 483 passed and 13 existing environment checks were skipped. The 58 new tests cover launcher/profile scope (21), isolated diagnostics (19), and build/manifest/archive behavior (18); these overlap the full-suite count. Actual Tk and frozen Windows execution remain separate CI evidence.
+- After Windows-specific fixes, local regression ran 501 tests: 488 passed and 13 existing environment checks were skipped. The 63 new tests cover launcher/profile scope (21), isolated diagnostics (20), and build/manifest/archive behavior (22); these overlap the full-suite count. Actual Tk and frozen Windows execution remain separate CI evidence.
+- Reject existing final path entries before profile/report creation on Windows; retain exclusive creation and existing-link preservation tests. Normalize test fixture paths/bytes across Windows. Extract complete Tcl/Tk notices from the official combined Python license only after matching pinned upstream notice hashes, and record their provenance.
 - Product/Core Read versions and release/tag workflow remain unchanged. Installer/signing, native file-dialog/DPI manual QA and frozen Java/PostgreSQL support are separate scopes.
 
 ### Prior validation and release scope

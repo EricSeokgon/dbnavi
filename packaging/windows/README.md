@@ -67,7 +67,9 @@ GitHub Actions 산출물은 **14일 보관**하며, 다운로드에는 GitHub �
 ## 라이선스
 
 `licenses/`에는 프로젝트, Python, Tcl/Tk와 PyInstaller bootloader의 수집한 원문 고지를
-포함합니다. Python에 통합된 구성 요소의 고지와 설명은 아래 공식 문서도 참고하십시오.
+포함합니다. 공식 Windows Python의 결합 `LICENSE.txt`에서 추출한 Tcl/Tk 고지는
+완전한 원문 해시로 확인하며, `licenses/NOTICE-SOURCES.json`에 원문·참조 해시와
+공식 출처를 기록합니다. Python에 통합된 구성 요소의 고지와 설명은 아래 공식 문서도 참고하십시오.
 
 - https://docs.python.org/3.12/license.html
 - https://pyinstaller.org/en/stable/license.html

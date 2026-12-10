@@ -107,11 +107,26 @@ class StudioRuntimeCheckTests(unittest.TestCase):
             link.symlink_to(target)
         except (OSError, NotImplementedError):
             self.skipTest('Symbolic link creation is not available')
-        with patch.object(diagnostics, '_exercise_runtime') as exercise:
+        with patch.object(diagnostics, '_exercise_runtime') as exercise, \
+                patch.object(diagnostics.os, 'open', wraps=os.open) as opened:
             self.assertEqual(diagnostics.check_runtime(link), 2)
         exercise.assert_not_called()
+        opened.assert_not_called()
         self.assertTrue(link.is_symlink())
         self.assertFalse(target.exists())
+
+    def test_windows_reparse_entry_is_rejected_before_open_on_every_platform(self):
+        path = self.directory / 'reparse.json'
+        reparse = Mock(st_mode=stat.S_IFREG,
+                       st_file_attributes=getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0x400))
+        with patch.object(Path, 'lstat', return_value=reparse) as entry, \
+                patch.object(diagnostics.os, 'open') as opened, \
+                patch.object(diagnostics, '_exercise_runtime') as exercise:
+            self.assertEqual(diagnostics.check_runtime(path), 2)
+        entry.assert_called_once_with()
+        opened.assert_not_called()
+        exercise.assert_not_called()
+        self.assertFalse(path.exists())
 
     def test_existing_hardlink_is_unchanged(self):
         original = self.directory / 'original.json'

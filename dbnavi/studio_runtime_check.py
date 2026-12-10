@@ -77,6 +77,15 @@ def _reserve_report(value):
     if not parent.is_dir():
         raise ValueError('Report parent must be an existing directory')
     path = parent / path.name
+    # lstat observes the directory entry itself, including dangling symlinks
+    # and Windows reparse points. Windows O_EXCL alone can follow a dangling
+    # final link, so reject every existing entry before attempting creation.
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        pass
+    else:
+        raise FileExistsError('Report destination already exists')
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0)
     flags |= getattr(os, 'O_NOFOLLOW', 0)
     descriptor = os.open(path, flags, 0o600)

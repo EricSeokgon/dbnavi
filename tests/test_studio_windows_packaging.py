@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 import zipfile
@@ -41,8 +42,74 @@ class WindowsPackagingTests(unittest.TestCase):
     def encode_report(self, report=None):
         return json.dumps(self.report() if report is None else report).encode('utf-8')
 
+    def license_fixture(self, component):
+        # Official tcltk-8.6.15.2 notices, pinned in build.TCL_TK_LICENSE_SOURCE.
+        path = Path(__file__).parent / 'fixtures' / 'windows_notices' / (component + '-license.terms')
+        return path.read_bytes().replace(b'\r\n', b'\n')
+
+    def test_official_combined_python_license_retains_exact_notice_bytes_and_provenance(self):
+        prefix = self.root / 'python'
+        prefix.mkdir()
+        notices = {name: self.license_fixture(name).replace(b'\n', b'\r\n') for name in ('Tcl', 'Tk')}
+        combined = b'Synthetic Python notice\r\n' + notices['Tcl'] + b'\r\n' + notices['Tk']
+        (prefix / 'LICENSE.txt').write_bytes(combined)
+        copying = self.root / 'COPYING.txt'
+        copying.write_bytes(b'Synthetic PyInstaller notice\n')
+        distribution = SimpleNamespace(files=[Path('COPYING.txt')], locate_file=lambda item: self.root / item)
+        with patch.object(build.importlib.metadata, 'distribution', return_value=distribution):
+            build.collect_notices(self.bundle, python_prefix=prefix)
+        licenses = self.bundle / 'licenses'
+        self.assertEqual((licenses / 'Python-LICENSE.txt').read_bytes(), combined)
+        provenance = json.loads((licenses / 'NOTICE-SOURCES.json').read_text(encoding='utf-8'))
+        self.assertEqual(provenance['python_distribution_notice']['sha256'], hashlib.sha256(combined).hexdigest())
+        self.assertIn('v3.12.10/PCbuild/regen.targets', provenance['cpython_windows_aggregation_source'])
+        for component, raw in notices.items():
+            with self.subTest(component=component):
+                self.assertEqual((licenses / (component + '-license.terms')).read_bytes(), raw)
+                entry = provenance['components'][component]
+                self.assertEqual(entry['source'], 'Python-LICENSE.txt')
+                self.assertEqual(entry['sha256'], hashlib.sha256(raw).hexdigest())
+                self.assertEqual(entry['reference_sha256'], hashlib.sha256(self.license_fixture(component)).hexdigest())
+                self.assertIn('c807be2b19bafc06767b2ed8afec4d5f9a9553b2/amd64/', entry['reference_url'])
+
+    def test_combined_license_requires_complete_unmodified_component_notices(self):
+        tcl = self.license_fixture('Tcl')
+        tk = self.license_fixture('Tk')
+        invalid = [b'', tk, tcl[:100], tcl[:-80],
+                   tcl.replace(b'No written agreement,', b'A written agreement,'),
+                   tcl.replace(b'\n', b'\n\n')]
+        for raw in invalid:
+            with self.subTest(raw=raw[:40]), self.assertRaises(build.WindowsBuildError):
+                build._embedded_notice(raw, 'Tcl')
+        self.assertEqual(build._embedded_notice(tcl + tk, 'Tk'), tk)
+
+    def test_standalone_runtime_notices_remain_supported_and_verified(self):
+        prefix = self.root / 'python'
+        prefix.mkdir()
+        (prefix / 'LICENSE.txt').write_bytes(b'Synthetic Python notice\n')
+        for component, directory in (('Tcl', '_tcl_data'), ('Tk', '_tk_data')):
+            notice_directory = self.bundle / '_internal' / directory
+            notice_directory.mkdir()
+            (notice_directory / 'license.terms').write_bytes(self.license_fixture(component))
+        (self.root / 'COPYING.txt').write_bytes(b'Synthetic PyInstaller notice\n')
+        distribution = SimpleNamespace(files=[Path('COPYING.txt')], locate_file=lambda item: self.root / item)
+        with patch.object(build.importlib.metadata, 'distribution', return_value=distribution):
+            build.collect_notices(self.bundle, python_prefix=prefix)
+        provenance = json.loads((self.bundle / 'licenses' / 'NOTICE-SOURCES.json').read_text(encoding='utf-8'))
+        self.assertTrue(all(entry['source'] == 'standalone_runtime_notice' for entry in provenance['components'].values()))
+
+    def test_untrusted_combined_license_stops_notice_collection(self):
+        prefix = self.root / 'python'
+        prefix.mkdir()
+        (prefix / 'LICENSE.txt').write_bytes(b'Tcl Tk license.terms placeholder\n')
+        with patch.object(build.importlib.metadata, 'distribution') as distribution, \
+                self.assertRaises(build.WindowsBuildError):
+            build.collect_notices(self.bundle, python_prefix=prefix)
+        distribution.assert_not_called()
+        self.assertFalse((self.bundle / 'licenses' / 'NOTICE-SOURCES.json').exists())
+
     def test_inventory_records_exact_bytes_and_relative_order(self):
-        (self.bundle / '한글 notice.txt').write_text('한글\n', encoding='utf-8')
+        (self.bundle / '한글 notice.txt').write_bytes('한글\n'.encode('utf-8'))
         inventory = verify.snapshot_bundle(self.bundle)
         self.assertEqual(list(inventory), sorted(inventory))
         self.assertEqual(inventory['한글 notice.txt'], {

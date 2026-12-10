@@ -134,8 +134,10 @@ class LauncherTests(unittest.TestCase):
         except (OSError, NotImplementedError):
             self.skipTest('Creating symlinks is unavailable')
         window = self.window()
-        with patch('tkinter.filedialog.asksaveasfilename', return_value=str(link)):
+        with patch('tkinter.filedialog.asksaveasfilename', return_value=str(link)), \
+                patch.object(launcher, 'init_profile_store', wraps=init_profile_store) as create:
             self.assertFalse(window.create_new())
+        create.assert_not_called()
         self.assertTrue(link.is_symlink())
         self.assertFalse(target.exists())
         self.assertFalse(window.closed)
@@ -271,7 +273,7 @@ class ScopedManagerTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.directory = Path(temporary.name)
+        self.directory = Path(temporary.name).resolve()
         self.path = self.directory / 'profiles.sqlite'
         init_profile_store(self.path)
         self.store = ProfileStore(self.path)
