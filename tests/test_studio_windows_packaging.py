@@ -273,6 +273,14 @@ class WindowsPackagingTests(unittest.TestCase):
         with self.assertRaises(verify.PortableVerificationError):
             verify.validate_runtime_report(self.encode_report(report), display_version())
 
+    def test_frozen_report_requires_keyboard_evidence_from_the_same_diagnostic(self):
+        from dbnavi.studio_runtime_check import CHECKS
+        self.assertEqual(tuple(verify.RUNTIME_CHECKS), tuple(CHECKS))
+        report = self.report()
+        report['checks'].remove('tk_keyboard_navigation')
+        with self.assertRaises(verify.PortableVerificationError):
+            verify.validate_runtime_report(self.encode_report(report), display_version())
+
     def test_frozen_report_rejects_wrong_architecture_or_missing_tk(self):
         for field, value in (('architecture_bits', 32), ('architecture_bits', True),
                              ('python', '3.13.1'), ('tk', None), ('tcl', ''), ('sqlite', 3)):

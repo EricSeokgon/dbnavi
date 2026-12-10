@@ -17,6 +17,7 @@ from .studio_editor import (EditorTabs, MAX_TABS, lex, normalize_keywords, compl
                             validate_input, visible_rows)
 from .studio_sql_files import SqlFileError, read_sql_file, save_sql_file
 from .studio_csv import CsvExportError, build_csv_export, inspect_csv_target, write_csv_file
+from .studio_keyboard import StudioKeyboard
 
 
 def launch(service, *, protected_paths=()):
@@ -74,11 +75,13 @@ class StudioApp:
         root.minsize(900, 620)
         root.protocol('WM_DELETE_WINDOW', self.close)
         self._build()
+        self.keyboard = StudioKeyboard(self)
         self._controls()
         if client.dialect is None:
             self.refresh()
         else:
             self._show_source((client.dialect,client.objects))
+        self.search_entry.focus_set()
 
     def _build(self):
         tk, ttk = self.tk, self.ttk
@@ -100,6 +103,8 @@ class StudioApp:
             ttk.Button(header,text='Disconnect / Profiles',command=self.close).pack(side='right',padx=(12,0))
         tk.Label(header, text='READ ONLY  |  ' + display_version(), bg='#182b42', fg='#bbd5ed',
                  font=('TkDefaultFont', 10, 'bold')).pack(side='right')
+        ttk.Button(header, text='Keyboard (F1)',
+                   command=lambda: self.keyboard.show_help()).pack(side='right', padx=(12, 0))
         main = ttk.Panedwindow(self.root, orient='horizontal')
         main.grid(row=1, column=0, sticky='nsew', padx=10, pady=10)
         sidebar = ttk.Frame(main, padding=10, width=250)

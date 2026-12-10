@@ -23,12 +23,18 @@ SQL 파일([#82](https://github.com/EricSeokgon/dbnavi/pull/82)),
 시작 화면·Windows 포터블([#84](https://github.com/EricSeokgon/dbnavi/pull/84))을 main에 통합했습니다.
 제품 표시 버전은 `0.5.0-alpha.8`로 유지하며, 이 개발 내용은 [Unreleased](CHANGELOG.md)에 기록합니다.
 
+후속 소스 증분 [RFC-0034](docs/rfcs/0034-studio-keyboard-file-picker.md)는 키보드
+탐색·도움말과 프로필 파일 선택 처리를 보완합니다. 검증은
+[Studio 개발 현황](docs/STUDIO_STATUS.ko.md)에 별도로 기록하며, 아래 고정된
+`99c29f52e5b31` 포터블은 이 보완 이전의 기준 빌드입니다.
+
 | 영역 | 구현·검증한 범위 | 상세 안내 |
 |---|---|---|
 | Core Read·연동 | 기능 확인, 허용 테이블·메타데이터, 제한된 파라미터 조회. SQLite 및 Java 21/JDBC PostgreSQL, JSON CLI, 선택형 MCP SDK v2 stdio | [명세](spec/README.md) · [Java/JDBC](java-core/README.md) |
 | 메타데이터·선택 확장 | 객체 ID·선언 FK, PostgreSQL 범용 결과 값, 업무 용어 사전, FK 기반 관계형 읽기, 비실행 Explain | [RFC 목록](docs/rfcs/) · [기능 발견](spec/examples/capabilities.json) |
 | Studio 연결·탐색·ERD | 로컬 프로필 CRUD·접속 검사·작업공간 전환, 허용 객체 탐색, 선언 FK 관계도, 선택형 감사 파일 | [연결](docs/STUDIO_CONNECTIONS.ko.md) · [ERD](docs/STUDIO_ERD.ko.md) |
 | SQL 편집·파일 | 최대 5개 탭, 강조·정리·메타데이터 완성, 결과 검색·정렬, SQL 본문 열기·저장·다른 이름 저장, 미저장 변경 확인 | [SQL 가이드](docs/STUDIO_SQL.ko.md) |
+| 키보드·파일 선택 | F6 포커스 이동, Ctrl+F6 화면 전환, SQL 안의 Ctrl+PageUp/Down 쿼리 탭 전환, F1 도움말. 프로필 Browse 상태 검사·고정 오류 안내 | [Windows 가이드](docs/STUDIO_WINDOWS.ko.md) |
 | 표시 결과 CSV | 현재 탭에 반환된 표시 셀을 현재 검색·정렬 순서로 저장. DB 전체나 잘린 원문을 추가 조회하지 않음 | [CSV 계약](docs/rfcs/0032-studio-csv-export.md) |
 | AI 조회 | 입력 준비 안내·모델 timeout/reasoning 설정, 선택 메타데이터 전송 동의, 정확한 요청 검토 후 1회 조회·명시적 1회 수정 제안. GUI는 단일 테이블 SELECT/COUNT | [AI 가이드](docs/STUDIO_AI.ko.md) |
 | 성능·이력 | 비실행 계획 트리·진단·기준 계획 비교, 별도 감사 파일 기반 조회 메타데이터·통계 | [성능](docs/STUDIO_PERFORMANCE.ko.md) · [이력](docs/STUDIO_HISTORY.ko.md) |
@@ -48,7 +54,11 @@ SQL 파일([#82](https://github.com/EricSeokgon/dbnavi/pull/82)),
 
 ### Windows 포터블 빠른 실행
 
-[검증된 main 빌드 ZIP 다운로드](https://github.com/EricSeokgon/dbnavi/actions/runs/48477312864/artifacts/16368188416)
+키보드·파일 선택 보완은 [Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/workflows/ci.yml)에서
+RFC-0034를 포함한 성공한 **main** 실행의 Windows ZIP을 사용합니다. 해당 소스
+리비전과 해시를 확인하십시오. 아래 고정 빌드는 RFC-0034 이전 포터블 기준점입니다.
+
+[고정된 포터블 기준 빌드 ZIP 다운로드](https://github.com/EricSeokgon/dbnavi/actions/runs/48477312864/artifacts/16368188416)
 — `DBNaviStudio-windows-x64.zip`, **14,250,545바이트**, 위 통합 검증 커밋의 산출물입니다.
 
 1. ZIP **전체**를 새 폴더에 풉니다. `DBNaviStudio.exe`와 `_internal` 폴더를 함께 유지합니다.

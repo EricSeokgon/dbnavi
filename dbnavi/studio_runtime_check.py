@@ -27,7 +27,7 @@ from . import display_version
 MAX_REPORT_BYTES = 16384
 CHECKS = (
     'tk_startup_create', 'tk_startup_open', 'tk_profile_manager', 'sqlite_read',
-    'sql_file_roundtrip', 'csv_export', 'sqlite_source_unchanged',
+    'sql_file_roundtrip', 'csv_export', 'tk_keyboard_navigation', 'sqlite_source_unchanged',
     'closed_cleanly', 'no_external_dispatch',
 )
 _STAGES = frozenset((*CHECKS, 'synthetic_setup', 'temporary_cleanup', 'runtime'))
@@ -124,6 +124,117 @@ def _destroy_root(root):
         pass
 
 
+def _keyboard_event(root, widget, sequence, stage):
+    """Send a Tk key event to an actually focused widget in this disposable UI."""
+    root.update()
+    # Only the diagnostic forces focus. Product startup requests normal focus.
+    widget.focus_force()
+    root.update()
+    _require(widget.focus_get() == widget, stage)
+    widget.event_generate(sequence, when='tail')
+    root.update()
+
+
+def _exercise_keyboard(root, app, stage):
+    """Check class-binding interactions, focus, and per-tab state without I/O."""
+    from .studio_keyboard import KEYBOARD_HELP
+
+    def unexpected(*_args, **_kwargs):
+        raise _CheckFailure(stage)
+
+    def saved_state(state):
+        return (state.sql, state.parameters, state.rows, state.timeout,
+                state.grid, state.search, state.file_snapshot, state.dirty,
+                state.sort_column, state.descending, state.result_status)
+
+    first = app.active_editor
+    app._save_editor()
+    first_values = saved_state(first)
+    consent = app.ai_panel.consent.get()
+    with patch.object(app.client.service, 'call', side_effect=unexpected) as source:
+        app.tabs.select(app.query_tab)
+        app.new_query()
+        root.update()
+        second = app.active_editor
+        _require(second is not first, stage)
+        text = 'SELECT amount FROM orders WHERE amount > ? -- keyboard 확인'
+        app.sql.insert('1.0', text)
+        app.sql.mark_set('insert', 'end-1c')
+        app.parameters.set('[42]')
+        app.max_rows.set('2')
+        app.timeout.set('400')
+        _keyboard_event(root, app.sql, '<Tab>', stage)
+        _require(app.sql.get('1.0', 'end-1c') == text + '\t', stage)
+        text += '\t'
+
+        next_control = app.sql.tk_focusNext()
+        _keyboard_event(root, app.sql, '<F6>', stage)
+        _require(app.root.focus_get() == next_control and next_control != app.sql, stage)
+        _keyboard_event(root, next_control, '<Shift-F6>', stage)
+        _require(app.root.focus_get() == app.sql, stage)
+        _require(app.sql.get('1.0', 'end-1c') == text, stage)
+
+        _keyboard_event(root, app.sql, '<Control-Prior>', stage)
+        _require(app.active_editor is first, stage)
+        _require(saved_state(first) == first_values, stage)
+        _require(first.grid is first_values[4], stage)
+        _keyboard_event(root, app.sql, '<Control-Next>', stage)
+        _require(app.active_editor is second, stage)
+        _require((app.sql.get('1.0', 'end-1c'), app.parameters.get(),
+                  app.max_rows.get(), app.timeout.get()) == (text, '[42]', '2', '400'), stage)
+        _require(second.dirty and second.grid is None, stage)
+        # Query-tab header and non-Text SQL controls also use the same route.
+        _keyboard_event(root, app.query_tabs, '<Control-Next>', stage)
+        _require(app.active_editor is first, stage)
+        _keyboard_event(root, app.params_entry, '<Control-Prior>', stage)
+        _require(app.active_editor is second, stage)
+
+        views = tuple(app.tabs.tabs())
+        index = views.index(app.tabs.select())
+        for offset in range(1, len(views) + 1):
+            target = app.sql if offset == 1 else app.tabs
+            _keyboard_event(root, target, '<Control-F6>', stage)
+            _require(app.tabs.select() == views[(index + offset) % len(views)], stage)
+            _require(app.root.focus_get() == app.tabs, stage)
+        _keyboard_event(root, app.tabs, '<Control-Shift-F6>', stage)
+        _require(app.tabs.select() == views[(index - 1) % len(views)], stage)
+        _require(app.root.focus_get() == app.tabs, stage)
+
+        app.tabs.select(app.ai_panel.frame)
+        root.update()
+        review = app.ai_panel.review
+        _require(str(review.cget('takefocus')) == '1', stage)
+        next_control = review.tk_focusNext()
+        _keyboard_event(root, review, '<F6>', stage)
+        _require(app.root.focus_get() == next_control and next_control != review, stage)
+        with patch('tkinter.messagebox.showinfo') as help_dialog:
+            _keyboard_event(root, app.ai_panel.question, '<F1>', stage)
+            _require(help_dialog.call_count == 1, stage)
+            _require(KEYBOARD_HELP in help_dialog.call_args.args, stage)
+            _require(help_dialog.call_args.kwargs.get('parent') is app.root, stage)
+        _require(app.ai_panel.consent.get() == consent, stage)
+
+        app.tabs.select(app.query_tab)
+        try:
+            for flag in ('busy', 'closed'):
+                setattr(app, flag, True)
+                _keyboard_event(root, app.sql, '<Control-Next>', stage)
+                _keyboard_event(root, app.sql, '<Control-F6>', stage)
+                _require(app.active_editor is second and app.tabs.select() == str(app.query_tab), stage)
+                setattr(app, flag, False)
+        finally:
+            app.busy = app.closed = False
+        _require(app.sql.get('1.0', 'end-1c') == text, stage)
+        _require(source.call_count == 0, stage)
+        # Restore the disposable second tab to its empty baseline before closing.
+        app.sql.delete('1.0', 'end')
+        app.parameters.set('[]')
+        app.close_query()
+        root.update()
+        _require(app.active_editor is first and len(app.editor_tabs.tabs) == 1, stage)
+        _require(saved_state(first) == first_values, stage)
+
+
 def _exercise_runtime(report):
     stage = 'synthetic_setup'
     roots = []
@@ -175,6 +286,7 @@ def _exercise_runtime(report):
                 report['runtime']['tcl'] = _version_text(root.tk.call('info', 'patchlevel'), stage)
                 startup = StartupWindow(root, tk, ttk, sqlite_only=True)
                 root.update()
+                _require(root.focus_lastfor() == startup.open_button, stage)
                 _require(startup.selected_store is None and not startup.explain.get(), stage)
                 with patch('tkinter.filedialog.asksaveasfilename', return_value=str(profile_path)):
                     startup.create_button.invoke()
@@ -190,6 +302,7 @@ def _exercise_runtime(report):
                 guards.callback(_destroy_root, root)
                 startup = StartupWindow(root, tk, ttk, sqlite_only=True)
                 root.update()
+                _require(root.focus_lastfor() == startup.open_button, stage)
                 with patch('tkinter.filedialog.askopenfilename', return_value=str(profile_path)):
                     startup.open_button.invoke()
                 store = startup.selected_store
@@ -203,6 +316,7 @@ def _exercise_runtime(report):
                 guards.callback(_destroy_root, root)
                 manager = ProfileManager(root, store, tk, ttk, supported_engines=('sqlite',))
                 root.update()
+                _require(root.focus_lastfor() == manager.entries['name'], stage)
                 _require(tuple(manager.entries['engine']['values']) == ('sqlite',), stage)
                 manager.variables['name'].set('Portable diagnostic')
                 manager.variables['allow_tables'].set('orders')
@@ -260,6 +374,10 @@ def _exercise_runtime(report):
                 values = list(csv.reader(io.StringIO(raw.decode('utf-8-sig'), newline='')))
                 _require(values == [['id', 'amount'], ['3', '15000']], stage)
                 _require(app.active_editor.grid is grid and app.result_search.get() == '15000', stage)
+                report['checks'].append(stage)
+
+                stage = 'tk_keyboard_navigation'
+                _exercise_keyboard(root, app, stage)
                 report['checks'].append(stage)
 
                 stage = 'sqlite_source_unchanged'

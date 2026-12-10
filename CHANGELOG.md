@@ -4,6 +4,21 @@ Source snapshots are recorded here; published releases are listed separately on 
 
 ## Unreleased
 
+### Studio keyboard navigation and profile pickers (RFC-0034)
+
+- Add per-workspace F6 focus movement, Ctrl+F6 view navigation, SQL-only
+  Ctrl+PageUp/PageDown query-tab navigation, and visible F1 keyboard help.
+  Preserve ordinary Tab editing and the existing explicit read/model actions.
+- Preserve each query tab's SQL, bindings, limits, local result and dirty state
+  through the existing editor switch; block view/tab shortcuts while busy or closed.
+- Give startup/connection/workspace windows explicit initial focus and make
+  read-only review text reachable for keyboard inspection.
+- Guard profile Browse before and after modal selection and path resolution;
+  preserve canceled/stale forms and show fixed guidance for picker errors.
+- Add actual Tk event-based navigation to the source and frozen runtime diagnostic,
+  and require its named check when verifying a Windows bundle. Native picker
+  appearance, monitor scaling and screen-reader checks remain separate evidence.
+
 ### Local model evaluation and query controls
 
 - Add RFC-0027, bounded local Ollama preflight and a Windows hardware/runtime wrapper.
