@@ -35,8 +35,8 @@ this work did not create a release tag or signed installer.
 
 The next source increment, [RFC-0034](docs/rfcs/0034-studio-keyboard-file-picker.md),
 adds keyboard navigation/help and guarded profile file selection. Its verification
-is recorded separately in [Studio status](docs/STUDIO_STATUS.ko.md); the pinned
-`99c29f52e5b31` portable below predates these controls.
+is recorded separately in [Studio status](docs/STUDIO_STATUS.ko.md). The portable
+below is the verified RFC-0034 feature build, with its own source revision.
 
 ## What is in this source snapshot?
 
@@ -69,13 +69,9 @@ and the [changelog](CHANGELOG.md). Discover source capabilities before enabling 
 
 ## Windows portable quick start
 
-For the keyboard/file-picker increment, use a successful **main** build that includes
-RFC-0034 from [Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/workflows/ci.yml).
-Select its Windows ZIP and check the source revision and checksum. The fixed build
-below remains the earlier portable baseline and does not include RFC-0034.
-
-[Download the pinned portable baseline ZIP](https://github.com/EricSeokgon/dbnavi/actions/runs/48477312864/artifacts/16368188416)
-— **14,250,545 bytes**, built from main `99c29f52e5b31e610ea6927568bb51eeef7e8cab`.
+[Download the verified RFC-0034 feature ZIP](https://github.com/EricSeokgon/dbnavi/actions/runs/48492405725/artifacts/16374299354)
+— **14,260,179 bytes**, built from feature commit `c002693f197516fe9b7c307f6cf82a3446b8c02a`
+in [PR #86](https://github.com/EricSeokgon/dbnavi/pull/86), including keyboard navigation and profile-picker fixes.
 It contains **1,008 files**, including `DBNaviStudio.exe`, `_internal`, runtime
 licenses, `manifest.json` and `verification.json`.
 
@@ -100,11 +96,11 @@ See the [Windows guide](docs/STUDIO_WINDOWS.ko.md) for startup options,
 ZIP SHA-256:
 
 ```text
-eadc572052f48a7f2c2fa22094243286ea9e25c2dc77ab20819d25f01e17cefb
+43dd17050c9e01ca22109ba83fac50e58255f81f1946a9e201af144156b27108
 ```
 
 GitHub requires sign-in and repository read access for the artifact. This build
-has a **14-day retention period**, expiring **2026-12-24 14:10 KST (05:10 UTC)**.
+has a **14-day retention period**, expiring **2026-12-24 16:04 KST (07:04 UTC)**.
 After expiry, select the artifact from a successful **main** run of
 [Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/workflows/ci.yml)
 or follow the build guide. Check that build's manifest/source SHA and checksum;

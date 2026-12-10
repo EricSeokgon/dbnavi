@@ -432,7 +432,7 @@ fixture의 CRLF 변환 및 공식 Python 배포본의 결합 라이선스 구조
 
 ## 10. 이번 증분: 키보드 탐색과 프로필 파일 선택
 
-**상태: 구현·로컬 회귀 완료, 해당 커밋의 실제 Tk·Windows CI 검증 대기 (Unreleased).**
+**상태: 구현·로컬 회귀 및 정확한 기능 커밋의 실제 Tk·Windows CI 검증 완료 (Unreleased).**
 [RFC-0034](rfcs/0034-studio-keyboard-file-picker.md) · [Windows 가이드](STUDIO_WINDOWS.ko.md)
 
 F6 / Shift+F6로 컨트롤 사이를 이동하고 Ctrl+F6 / Ctrl+Shift+F6로 작업공간 화면을
@@ -456,6 +456,20 @@ ZIP을 이 새 증분의 성공 근거로 대신하지 않습니다. 사용자 �
 추가 27개는 키보드 13개, 프로필 파일 선택 13개, 필수 키보드 진단 증적 1개이며
 위 전체 검사에 포함됩니다. 로컬에는 화면 서버가 없어 실제 Tk 이벤트·frozen EXE
 실행 근거는 해당 플랫폼의 CI로 확인합니다.
+
+[PR #86](https://github.com/EricSeokgon/dbnavi/pull/86)의 기능 커밋
+`c002693f197516fe9b7c307f6cf82a3446b8c02a`에서
+[Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/runs/48492405725)가
+통과했습니다. Python 3.11/3.12/3.13, Linux 실제 Tk, Windows Studio
+**290개 중 289개 통과·기존 환경 조건 1개 건너뜀**(40.587초), Windows 소스의
+실제 키 이벤트와 frozen EXE/ZIP 검사를 확인했습니다. frozen 보고서에는
+`tk_keyboard_navigation`이 포함되며, 누락된 보고서는 빌드 검증에 통과하지 못합니다.
+
+이 기능 커밋의 [검증 ZIP](https://github.com/EricSeokgon/dbnavi/actions/runs/48492405725/artifacts/16374299354)은
+**14,260,179바이트·1,008파일**, SHA-256
+`43dd17050c9e01ca22109ba83fac50e58255f81f1946a9e201af144156b27108`입니다.
+이는 해당 기능 커밋의 산출물이며, 이후 문서 커밋·main의 CI와 ZIP은 별도로
+확인합니다. 파일별 manifest와 최종 아카이브 실행 검증은 CI 빌더가 수행했습니다.
 
 ## 11. 후속 후보
 

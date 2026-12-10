@@ -25,8 +25,8 @@ SQL 파일([#82](https://github.com/EricSeokgon/dbnavi/pull/82)),
 
 후속 소스 증분 [RFC-0034](docs/rfcs/0034-studio-keyboard-file-picker.md)는 키보드
 탐색·도움말과 프로필 파일 선택 처리를 보완합니다. 검증은
-[Studio 개발 현황](docs/STUDIO_STATUS.ko.md)에 별도로 기록하며, 아래 고정된
-`99c29f52e5b31` 포터블은 이 보완 이전의 기준 빌드입니다.
+[Studio 개발 현황](docs/STUDIO_STATUS.ko.md)에 별도로 기록하며, 아래 포터블은
+고유 소스 리비전을 명시한 RFC-0034 기능 검증 빌드입니다.
 
 | 영역 | 구현·검증한 범위 | 상세 안내 |
 |---|---|---|
@@ -54,12 +54,10 @@ SQL 파일([#82](https://github.com/EricSeokgon/dbnavi/pull/82)),
 
 ### Windows 포터블 빠른 실행
 
-키보드·파일 선택 보완은 [Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/workflows/ci.yml)에서
-RFC-0034를 포함한 성공한 **main** 실행의 Windows ZIP을 사용합니다. 해당 소스
-리비전과 해시를 확인하십시오. 아래 고정 빌드는 RFC-0034 이전 포터블 기준점입니다.
-
-[고정된 포터블 기준 빌드 ZIP 다운로드](https://github.com/EricSeokgon/dbnavi/actions/runs/48477312864/artifacts/16368188416)
-— `DBNaviStudio-windows-x64.zip`, **14,250,545바이트**, 위 통합 검증 커밋의 산출물입니다.
+[검증된 RFC-0034 기능 빌드 ZIP 다운로드](https://github.com/EricSeokgon/dbnavi/actions/runs/48492405725/artifacts/16374299354)
+— `DBNaviStudio-windows-x64.zip`, **14,260,179바이트**.
+[PR #86](https://github.com/EricSeokgon/dbnavi/pull/86)의 기능 커밋
+`c002693f197516fe9b7c307f6cf82a3446b8c02a`로 빌드했으며 키보드·파일 선택 보완을 포함합니다.
 
 1. ZIP **전체**를 새 폴더에 풉니다. `DBNaviStudio.exe`와 `_internal` 폴더를 함께 유지합니다.
 2. `DBNaviStudio/DBNaviStudio.exe`를 실행합니다.
@@ -76,13 +74,13 @@ RFC-0034를 포함한 성공한 **main** 실행의 Windows ZIP을 사용합니�
 서명 없는 포터블 미리보기이며 설치 프로그램이나 자동 업데이트는 제공하지 않습니다.
 
 다운로드에는 GitHub 로그인과 저장소 읽기 권한이 필요합니다. 이 CI 산출물은 **14일 보관**하며,
-위 파일의 만료 시각은 **2026-12-24 14:10 KST**입니다. 만료된 경우
+위 파일의 만료 시각은 **2026-12-24 16:04 KST**입니다. 만료된 경우
 [Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/workflows/ci.yml)의 성공한 **main** 실행에서
 산출물과 해당 소스 SHA를 확인하거나 [Windows 빌드 가이드](docs/STUDIO_WINDOWS.ko.md)를 따릅니다.
 고정된 위 ZIP의 SHA-256은 다음과 같으며 다른 커밋의 빌드에 재사용하지 않습니다.
 
 ```text
-eadc572052f48a7f2c2fa22094243286ea9e25c2dc77ab20819d25f01e17cefb
+43dd17050c9e01ca22109ba83fac50e58255f81f1946a9e201af144156b27108
 ```
 
 `--check-runtime REPORT.json`을 사용하는 내장 진단, GUI EXE의 종료 코드 확인,

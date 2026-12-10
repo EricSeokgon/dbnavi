@@ -1,6 +1,12 @@
 # RFC-0034: Studio keyboard navigation and profile file selection
 
-Status: implemented; local regression passed, actual Tk/Windows CI pending (Unreleased).
+Status: implemented; local regression and exact feature-commit Reference CI verified (Unreleased).
+
+Feature commit `c002693f197516fe9b7c307f6cf82a3446b8c02a` passed
+[Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/runs/48492405725),
+including Linux/Windows source Tk key events and the frozen EXE/ZIP. Subsequent
+documentation and main commits require their own CI; integration is tracked in
+[PR #86](https://github.com/EricSeokgon/dbnavi/pull/86).
 
 ## Purpose
 
