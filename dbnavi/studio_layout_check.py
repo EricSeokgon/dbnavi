@@ -144,6 +144,11 @@ def _initial_fit(root, section):
 def _resize(root, size, section):
     # Deliberately smaller physical clients stress scrolling at the higher
     # scales. This diagnostic override is never used by product windows.
+    # Windows also constrains wm geometry by the screen-dependent maximum.
+    # Keep that bound: a smaller viewport strengthens the containment checks.
+    maximum = tuple(int(value) for value in root.maxsize())
+    _require(len(maximum) == 2 and all(value > 0 for value in maximum), section)
+    size = tuple(min(wanted, bound) for wanted, bound in zip(size, maximum))
     root.minsize(1, 1)
     root.geometry(f'{size[0]}x{size[1]}')
     _settle(root, section)
