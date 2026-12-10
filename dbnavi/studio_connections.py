@@ -11,9 +11,19 @@ from .studio_client import display_text,public_error
 from .studio_profiles import validate_config,probe_profile
 
 FIELDS=('name','engine','allow_tables','db','jdbc_url','user','schema','wire_jar','driver_jar','audit_db')
+SUPPORTED_ENGINES=('sqlite','jdbc')
+SQLITE_SCOPE_TEXT=('This portable preview supports SQLite only. Existing JDBC profiles are preserved. '
+                   'Use New for a SQLite profile or source Studio for JDBC.')
 
 
-def launch_manager(store,*,enable_explain=False):
+def _supported_engines(value):
+    if type(value) is not tuple or value not in (SUPPORTED_ENGINES,('sqlite',)):
+        raise NaviError('INVALID_ARGUMENT','Invalid Studio engine scope')
+    return value
+
+
+def launch_manager(store,*,enable_explain=False,supported_engines=SUPPORTED_ENGINES):
+    supported_engines=_supported_engines(supported_engines)
     try:
         import tkinter as tk
         from tkinter import ttk
@@ -25,13 +35,14 @@ def launch_manager(store,*,enable_explain=False):
         if type(exc).__name__=='TclError':
             raise NaviError('SOURCE_UNAVAILABLE','Studio requires a desktop display') from None
         raise
-    ProfileManager(root,store,tk,ttk,enable_explain=enable_explain)
+    ProfileManager(root,store,tk,ttk,enable_explain=enable_explain,supported_engines=supported_engines)
     root.mainloop()
     return 0
 
 
 class ProfileManager:
-    def __init__(self,root,store,tk,ttk,*,enable_explain=False):
+    def __init__(self,root,store,tk,ttk,*,enable_explain=False,supported_engines=SUPPORTED_ENGINES):
+        self.supported_engines=_supported_engines(supported_engines)
         self.root,self.store,self.tk,self.ttk=root,store,tk,ttk
         self.enable_explain=enable_explain is True
         self.selected=None
@@ -61,7 +72,8 @@ class ProfileManager:
         header.grid(row=0,column=0,sticky='ew')
         tk.Label(header,text='DBNavi Studio | Connections',bg='#182b42',fg='white',
                  font=('TkDefaultFont',16,'bold')).pack(side='left')
-        tk.Label(header,text='READ ONLY',bg='#182b42',fg='#bbd5ed').pack(side='right')
+        tk.Label(header,text='SQLITE READ ONLY' if self.supported_engines==('sqlite',) else 'READ ONLY',
+                 bg='#182b42',fg='#bbd5ed').pack(side='right')
         main=ttk.Frame(self.root,padding=12)
         main.grid(row=1,column=0,sticky='nsew')
         main.columnconfigure(1,weight=1)
@@ -97,7 +109,7 @@ class ProfileManager:
         for row,name in enumerate(FIELDS):
             ttk.Label(form,text=labels[name]).grid(row=row,column=0,sticky='w',padx=(0,10),pady=5)
             if name=='engine':
-                entry=ttk.Combobox(form,values=('sqlite','jdbc'),state='readonly',textvariable=self.variables[name])
+                entry=ttk.Combobox(form,values=self.supported_engines,state='readonly',textvariable=self.variables[name])
                 entry.bind('<<ComboboxSelected>>',lambda _:self._controls())
             else:
                 entry=ttk.Entry(form,textvariable=self.variables[name])
@@ -108,7 +120,9 @@ class ProfileManager:
                 btn.grid(row=row,column=2,padx=(6,0))
                 self.pick_buttons[name]=btn
         note=('Use explicit lowercase table names separated by commas. '
-              'JDBC is limited to the existing local PostgreSQL adapter. '
+              + (SQLITE_SCOPE_TEXT+' ' if self.supported_engines==('sqlite',) else
+                 'JDBC is limited to the existing local PostgreSQL adapter. ')
+              +
               'Passwords are requested for each test/open, never saved. '
               'Optional Audit DB enables History and statistics; shared files may include other sessions. '
               'Save settings before testing or opening.')
@@ -127,17 +141,33 @@ class ProfileManager:
     def _controls(self):
         blocked=self.busy or self.workspace is not None or self.closed
         engine=self.variables['engine'].get()
+        supported=self._scope_allowed()
+        saved_unsupported=self.selected is not None and self.selected.config['engine'] not in self.supported_engines
         for name,entry in self.entries.items():
             active=name in ('name','engine','allow_tables','audit_db') or (name=='db' if engine=='sqlite' else name!='db')
-            entry.configure(state=('readonly' if name=='engine' else 'normal') if active and not blocked else 'disabled')
+            allowed=(not saved_unsupported) if name=='engine' else supported
+            entry.configure(state=('readonly' if name=='engine' else 'normal') if active and allowed and not blocked else 'disabled')
         for name,button in self.pick_buttons.items():
             active=name=='audit_db' or ((name=='db')==(engine=='sqlite'))
-            button.configure(state='normal' if not blocked and active else 'disabled')
+            button.configure(state='normal' if not blocked and active and supported else 'disabled')
         self.listbox.configure(selectmode='none' if blocked else 'browse')
-        for button in (self.new_button,self.reload_button,self.save_button):
+        for button in (self.new_button,self.reload_button):
             button.configure(state='disabled' if blocked else 'normal')
+        self.save_button.configure(state='normal' if not blocked and supported else 'disabled')
         for button in (self.delete_button,self.test_button,self.open_button):
-            button.configure(state='normal' if not blocked and self.selected is not None else 'disabled')
+            button.configure(state='normal' if not blocked and supported and self.selected is not None else 'disabled')
+
+    def _scope_allowed(self):
+        return (self.variables['engine'].get() in self.supported_engines
+                and (self.selected is None or self.selected.config['engine'] in self.supported_engines))
+
+    def _scope_rejected(self):
+        if self._scope_allowed():
+            return False
+        self.status.set(SQLITE_SCOPE_TEXT if self.supported_engines==('sqlite',)
+                        else 'Choose a supported connection engine.')
+        self._controls()
+        return True
 
     def _browse(self,name):
         from tkinter import filedialog
@@ -180,14 +210,16 @@ class ProfileManager:
         self.variables['schema'].set('dbnavi_demo')
         selection=self.listbox.selection()
         if selection:self.listbox.selection_remove(*selection)
-        self.status.set('Enter settings for a new read-only connection.')
+        self.status.set('Enter settings for a new SQLite read-only connection.' if self.supported_engines==('sqlite',)
+                        else 'Enter settings for a new read-only connection.')
         self._controls()
 
     def _load(self,p):
         self.selected=p
         for name,var in self.variables.items():
             var.set(p.config.get(name,'') if name!='allow_tables' else ','.join(p.config['allow_tables']))
-        self.status.set('Saved profile selected. Save changes before opening.')
+        self.status.set('Saved profile selected. Save changes before opening.' if self._scope_allowed()
+                        else SQLITE_SCOPE_TEXT)
         self._controls()
 
     def _select(self,_event=None):
@@ -209,7 +241,9 @@ class ProfileManager:
         return validate_config({**common,**{name:v[name] for name in extra}})
 
     def save(self):
-        if self.busy or self.workspace is not None:
+        if self.busy or self.workspace is not None or self.closed:
+            return
+        if self._scope_rejected():
             return
         try:
             p=self.store.save(self._config(),self.selected)
@@ -222,7 +256,9 @@ class ProfileManager:
             self.status.set(public_error(exc))
 
     def delete(self):
-        if self.busy or self.workspace is not None or self.selected is None:
+        if self.busy or self.workspace is not None or self.selected is None or self.closed:
+            return
+        if self._scope_rejected():
             return
         from tkinter import messagebox
         if not messagebox.askyesno('Delete profile?','Delete the saved connection settings only? The source database is not changed.',parent=self.root):
@@ -235,7 +271,9 @@ class ProfileManager:
             self.status.set(public_error(exc))
 
     def start(self,open_workspace):
-        if self.busy or self.workspace is not None or self.selected is None:
+        if self.busy or self.workspace is not None or self.selected is None or self.closed:
+            return
+        if self._scope_rejected():
             return
         try:
             p=self.selected

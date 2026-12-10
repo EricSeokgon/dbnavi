@@ -360,7 +360,44 @@ Windows CI 컨트롤러·headless 검사는 사용자 Windows의 실제 파일 �
 소스 `v0.5.0-alpha.8`과 Core Read `0.1.0-draft`는 유지하며 릴리스·태그를 생성하는
 작업이 아닙니다.
 
-## 9. 후속 후보
+### CSV 통합 기준
+
+이후 [PR #83](https://github.com/EricSeokgon/dbnavi/pull/83)을 main
+`90a5cfc86668c1126b1866dc5bc8541f8f3f9d06`에 통합하고, 해당 커밋의
+[Reference](https://github.com/EricSeokgon/dbnavi/actions/runs/48443869123)와
+[Java/PostgreSQL](https://github.com/EricSeokgon/dbnavi/actions/runs/48443869051)
+성공을 확인했습니다. Windows Studio 200/200, Java 환경 438개 중 435개 통과·
+Windows 전용 3개 건너뜀 및 실제 Tk SQLite/PostgreSQL CSV 경로를 확인했습니다.
+이 근거를 아래 새 Windows 포터블 빌드의 검증으로 대신 사용하지 않습니다.
+
+## 9. 이번 증분: 시작 화면과 Windows 포터블
+
+**상태: 구현 및 로컬 회귀 완료. 실제 Windows EXE·변경 커밋 CI는 별도 확인 대상입니다.**
+[RFC-0033](rfcs/0033-studio-windows-portable.md) · [Windows 가이드](STUDIO_WINDOWS.ko.md)
+
+새 시작 화면에서 기존 프로필 저장소를 열거나 새 파일을 명시적으로 만듭니다.
+원천 DB·감사·모델을 자동 초기화하지 않습니다. GUI 표준 스트림이 없는 경우에도
+도움말·오류를 처리하며, 별도 실행 환경 진단은 자신의 임시 합성 데이터와 새 JSON
+보고서만 사용합니다.
+
+Windows x64 폴더형 포터블은 SQLite 읽기 작업공간을 대상으로 합니다. 기존 JDBC
+프로필은 표시·보존하고 수정·삭제·연결을 사전에 차단합니다. 소스 실행의 기존
+SQLite/JDBC 지원은 유지합니다. 실제 EXE에서 시작·연결 관리·조회·SQL 파일·CSV를
+검사하고, 테스트한 번들과 ZIP 파일 목록·해시가 일치하는지 확인합니다.
+
+포터블 job은 기존 Reference workflow의 일부입니다. 성공한 정확한 커밋의 산출물만
+완료 근거로 기록하며, 파일별 해시·빌드 출처·검증 보고서·라이선스를 동봉합니다.
+이 범위는 설치/제거·코드 서명·ARM64·자동 업데이트·frozen PostgreSQL 검증과 구분합니다.
+
+### 이번 변경의 로컬 검사
+
+전체 Python 회귀는 **496개 중 483개 통과·13개 건너뜀·실패 0개**, 21.313초입니다.
+건너뛴 항목은 기존 Windows PowerShell 3개와 Java wire 10개입니다. 신규 검사는
+시작 화면·프로필 범위 21개, 진단·보고서 19개, 빌드·manifest·아카이브 18개로
+총 58개이며 위 전체 검사에 포함됩니다. 실제 Tk와 frozen EXE의 성공 근거는
+해당 플랫폼에서 실행한 CI로 따로 기록합니다.
+
+## 10. 후속 후보
 
 1. **개발 기준점과 배포 준비:** 검증된 로컬 변경·문서·결과를 정리하고,
    원격 반영 시 해당 커밋의 필수 CI를 확인합니다. 현재 릴리스 workflow는

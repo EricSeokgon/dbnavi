@@ -229,6 +229,24 @@ they are not filtered by profile or source. An omitted field preserves existing
 profiles. A configured unavailable store blocks connection instead of falling
 back to an unaudited session. Connection checks do not create audit events.
 
+#### Unreleased: desktop start window and Windows portable preview
+
+[RFC-0033](docs/rfcs/0033-studio-windows-portable.md) adds an explicit start window:
+`python -m dbnavi.studio_launcher` or the installed `dbnavi-studio` GUI entry.
+Choose an existing profile store or create a new one without overwriting a file;
+opening the start window does not connect a source or initialize a guessed path.
+
+The Windows x64 one-folder preview bundles Python/Tk/SQLite and opens the same
+read workspace. Frozen scope is SQLite: saved JDBC profiles remain visible and
+preserved, while source Studio retains existing SQLite/JDBC support. The package
+has a separate disposable runtime check and actual frozen-executable CI, archive
+hashes and provenance. Model servers stay separately configured.
+
+Implementation checks and Windows packaging evidence are recorded separately in
+[Studio status](docs/STUDIO_STATUS.ko.md). See the [Windows guide](docs/STUDIO_WINDOWS.ko.md)
+for startup, diagnostics and artifact scope. Native file-dialog/DPI manual checks,
+installer/signing and frozen PostgreSQL support remain separate work.
+
 ### v0.5.0-alpha.3: filtered explorer and declared FK diagram
 Search visible tables by name/schema and build a metadata-only ERD for 1–12 filtered tables. Inspect ordered declared FK pairs, including composite and self references; implicit target columns remain unnamed. Select an edge or drill into table details. No inferred cardinality, row reads or writes. See [RFC-0021](docs/rfcs/0021-studio-erd.md) and [Korean guide](docs/STUDIO_ERD.ko.md).
 

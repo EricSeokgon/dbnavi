@@ -4,9 +4,13 @@
 v0.5.0-alpha.1에서 도입했으며, 아래에는 alpha.2~8과 이후 Unreleased에서 추가한
 기능을 함께 안내합니다. 일반 Studio는 기존 읽기 전용 엔진을 재사용합니다.
 별도 합성 변경 창의 범위와 검증 상태는 [개발 현황](STUDIO_STATUS.ko.md)을 참고하십시오.
-Windows에서는 Python 3.11 이상과 Tkinter가 포함된 Python 설치가 필요합니다.
+아래의 Windows 소스 실행에는 Python 3.11 이상과 Tkinter가 포함된 Python 설치가 필요합니다.
 별도 GUI 프레임워크 설치는 필요하지 않습니다. Linux에서 Tkinter가 없으면
 배포판의 python3-tk 패키지 등을 별도로 설치합니다.
+
+별도 시작 화면은 `python -m dbnavi.studio_launcher`로 엽니다. Windows x64 SQLite
+포터블 미리보기와 기존 프로필 열기·생성, 동봉 런타임 진단은
+[Windows 실행 가이드](STUDIO_WINDOWS.ko.md)에 구분해 설명합니다.
 
 ## 1. Windows / SQLite 실행
 

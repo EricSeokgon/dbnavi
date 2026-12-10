@@ -45,6 +45,15 @@ Source snapshots are recorded here; published releases are listed separately on 
 - [PR #83](https://github.com/EricSeokgon/dbnavi/pull/83) feature commit `8f6e53f3271b90f810000734e5de4766cb7c6ba5` passed [Reference](https://github.com/EricSeokgon/dbnavi/actions/runs/48442216299) and [Java/PostgreSQL CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48442216224). Windows Studio passed 200/200; the Java job passed 435/438 with 3 Windows PowerShell skips. Actual Tk CSV/SQL files passed with both SQLite and PostgreSQL, alongside existing managed audit, performance, history and governed-change paths. The feature commit's PR workflows also passed; keep overlapping executions separate.
 - These links record the exact tested feature commit, independently of prior RFC-0031 evidence and later documentation revisions. Native Windows file-dialog/display-scale usability and the source-update package have separate verification scopes. Source and Core Read versions remain unchanged.
 
+### Studio desktop launcher and Windows portable preview (RFC-0033)
+
+- Add a separate GUI entry and start window for explicitly opening or exclusively creating a local profile store. Preserve existing source/model consent and connection actions; do not initialize a guessed default path.
+- Bound frozen Windows scope to SQLite in the profile manager. Preserve unsupported saved JDBC records and reject their mutation/connection before dispatch, while source entry points retain both engines.
+- Add explicit, exclusive JSON runtime reports using disposable actual Tk/SQLite, SQL files and CSV checks. Fixed failures and standard-stream-independent startup support the windowed executable.
+- Add a pinned Windows x64 one-folder build, isolated actual-EXE verification, file manifest/licenses/archive checksum and CI artifact under Reference conformance. Exact changed-commit build and CI results are recorded separately in Studio status.
+- Local regression ran 496 tests: 483 passed and 13 existing environment checks were skipped. The 58 new tests cover launcher/profile scope (21), isolated diagnostics (19), and build/manifest/archive behavior (18); these overlap the full-suite count. Actual Tk and frozen Windows execution remain separate CI evidence.
+- Product/Core Read versions and release/tag workflow remain unchanged. Installer/signing, native file-dialog/DPI manual QA and frozen Java/PostgreSQL support are separate scopes.
+
 ### Prior validation and release scope
 
 - Before RFC-0031, the integrated local regression ran 366 tests: 353 passed and 13 skipped (3 Windows PowerShell and 10 Java wire checks). These local counts do not validate the new SQL-file feature.

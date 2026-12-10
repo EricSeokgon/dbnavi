@@ -116,3 +116,12 @@ Windows Studio 및 실제 Tk SQLite/PostgreSQL CI 검증을 완료했습니다. 
 커밋과 검증 근거는 [Studio 개발 현황](STUDIO_STATUS.ko.md)에 구분해 기록합니다.
 사용자 Windows PostgreSQL, 실제 PostgreSQL 모델 평가, 설치 패키지,
 DB 전체·원본 값 내보내기와 자동 세션 복원은 후속 범위입니다.
+
+## Windows 실행·배포 편의 증분
+
+[RFC-0033](rfcs/0033-studio-windows-portable.md)은 명시적 프로필 선택 시작 화면과
+Windows x64 SQLite 폴더형 포터블을 다룹니다. 새 파일의 배타적 생성, 기존 JDBC
+프로필 보존, 표준 스트림이 없는 시작 오류 처리, 실제 frozen 실행 환경 진단과
+패키지 출처·해시 검증을 포함합니다. 변경 커밋의 실제 Windows EXE 성공을 확인한
+후 완료로 기록합니다. 설치 프로그램·코드 서명·frozen PostgreSQL과 사용자 장비의
+네이티브 파일 선택창·DPI 수동 확인은 별도 단계로 유지합니다.

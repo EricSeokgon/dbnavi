@@ -29,6 +29,8 @@ jobs:
         run: xvfb-run -a /usr/bin/python3 -m scripts.verify_studio_performance
       - name: Actual Tk Studio local query history smoke test
         run: xvfb-run -a /usr/bin/python3 -m scripts.verify_studio_history
+      - name: Actual Tk Studio launcher and isolated runtime diagnostics
+        run: xvfb-run -a /usr/bin/python3 -m scripts.verify_studio_launcher
   studio-windows:
     runs-on: windows-latest
     steps:
@@ -57,3 +59,60 @@ jobs:
             $parseErrors | ForEach-Object { Write-Error $_.Message }
             exit 1
           }
+
+  studio-windows-portable:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Install the pinned portable build dependency
+        run: python -m pip install --disable-pip-version-check pyinstaller==6.22.3
+      - name: Build and verify the exact Windows portable ZIP
+        id: bundle
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $taskOutput = Join-Path $env:RUNNER_TEMP ('dbnavi-portable-' + [guid]::NewGuid().ToString('N'))
+          python -m scripts.build_studio_windows --output-directory $taskOutput
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $taskResult = Get-Content -LiteralPath (Join-Path $taskOutput 'build-result.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+          if ($taskResult.status -ne 'passed' -or $taskResult.source_revision -ne $env:GITHUB_SHA) {
+            throw 'Portable verification or checkout provenance did not match.'
+          }
+          if ($taskResult.archive.sha256 -notmatch '\A[0-9a-f]{64}\z') {
+            throw 'Portable archive checksum is invalid.'
+          }
+          ('zip_path=' + $taskResult.archive.path) | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding UTF8
+          ('zip_sha256=' + $taskResult.archive.sha256) | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding UTF8
+      - name: Upload the verified portable ZIP
+        id: artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ steps.bundle.outputs.zip_path }}
+          archive: false
+          retention-days: 14
+          if-no-files-found: error
+      - name: Record artifact and checksum
+        shell: pwsh
+        env:
+          DBNAVI_PORTABLE_URL: ${{ steps.artifact.outputs.artifact-url }}
+          DBNAVI_PORTABLE_SHA: ${{ steps.bundle.outputs.zip_sha256 }}
+          DBNAVI_ARTIFACT_DIGEST: ${{ steps.artifact.outputs.artifact-digest }}
+        run: |
+          @(
+            '## Windows x64 SQLite portable preview'
+            ('Source commit: ' + $env:GITHUB_SHA)
+            ('[Download the verified ZIP](' + $env:DBNAVI_PORTABLE_URL + ')')
+            ('ZIP SHA-256: ' + $env:DBNAVI_PORTABLE_SHA)
+            ('Actions artifact digest: ' + $env:DBNAVI_ARTIFACT_DIGEST)
+            'Includes Python and Tcl/Tk. Unsigned portable preview; no installer or release tag.'
+            'Artifact retention: 14 days. GitHub sign-in and repository read access are required.'
+          ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding UTF8
