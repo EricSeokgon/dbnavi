@@ -25,9 +25,12 @@ AI 시대의 범용 데이터베이스 인터페이스를 지향하는 오픈소
 [Unreleased 변경 이력](CHANGELOG.md)에 기록하며, 코드 검증·원격 반영·릴리스
 완료는 각각 확인합니다. 배포 기준은 [버전 정책](docs/VERSIONING.md)을 따릅니다.
 
-## Windows에서 실행하기
+## Windows에서 소스 실행하기
 
 저장소를 복제하거나 ZIP을 압축 해제한 후 PowerShell에서 프로젝트 루트로 이동합니다. Python 3.11 이상이 필요합니다. CLI에는 별도 라이브러리가 필요 없습니다.
+
+Python을 별도로 설치하지 않고 SQLite Studio를 열려면 [Windows 포터블 가이드](docs/STUDIO_WINDOWS.ko.md)를
+참고하십시오. 아래 명령은 Python 소스 실행용입니다.
 
 ```powershell
 python -m dbnavi --version
@@ -219,6 +222,24 @@ SQLite/PostgreSQL 로컬 연결 등록·수정·삭제·접속 테스트와 작�
 전체이며 현재 프로필·원천 전용으로 필터링하지 않습니다. 항목을 생략한 기존
 프로필은 그대로 동작합니다. 지정한 파일을 사용할 수 없으면 연결을 중단하고,
 연결 검사 자체는 감사 이벤트를 생성하지 않습니다.
+
+#### Unreleased: 시작 화면과 Windows 포터블 미리보기
+
+[RFC-0033](docs/rfcs/0033-studio-windows-portable.md)은 명시적 시작 화면을 추가합니다.
+`python -m dbnavi.studio_launcher` 또는 설치된 `dbnavi-studio` GUI 진입점에서
+기존 프로필 저장소를 열거나 새 파일을 만듭니다. 기존 파일을 덮어쓰거나 추측한
+경로를 초기화하지 않으며 시작 화면만 열어서는 원천에 연결하지 않습니다.
+
+Windows x64 폴더형 미리보기는 Python/Tk/SQLite를 포함합니다. 포터블 연결 범위는
+SQLite이며 기존 JDBC 프로필은 표시·보존합니다. 소스 Studio의 SQLite/JDBC 지원은
+유지합니다. 별도의 폐기용 실행 환경 진단, 실제 frozen EXE CI, 파일 해시와 빌드
+출처를 기록하며 모델 서버는 별도로 설정합니다.
+
+실제 EXE·최종 ZIP 검증은 [PR #84](https://github.com/EricSeokgon/dbnavi/pull/84)의 기능
+커밋 CI에서 통과했습니다. 구현 검사와 Windows 패키징 실행 근거는 [개발 현황](docs/STUDIO_STATUS.ko.md)에
+분리해 기록합니다. 실행·진단·다운로드 범위는 [Windows 가이드](docs/STUDIO_WINDOWS.ko.md)를
+참고하십시오. 네이티브 파일 선택창·DPI 수동 확인, 설치 프로그램·서명, frozen
+PostgreSQL은 후속 범위입니다.
 
 ### v0.5.0-alpha.3: Database Explorer 및 ERD
 테이블/스키마 검색 후 1~12개 보이는 테이블의 선언 FK 관계도를 구성합니다. PK 순서, 복합 FK, 자기 참조 및 암시적 참조 컬럼을 표시하고 관계 선택 및 테이블 상세 탐색을 지원합니다. 실제 행 조회나 관계 추론, 쓰기는 하지 않습니다. [실행 가이드](docs/STUDIO_ERD.ko.md) · [RFC-0021](docs/rfcs/0021-studio-erd.md).

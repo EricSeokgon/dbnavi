@@ -264,6 +264,7 @@ class ProfileAuditManagerTests(ProfileAuditFixture):
         manager=ProfileManager.__new__(ProfileManager)
         manager.root=interpreter
         manager.store=self.store
+        manager.supported_engines=('sqlite','jdbc')
         manager.selected=None;manager.records={};manager.workspace=None
         manager.busy=False;manager.closed=False
         manager.variables={name:tk.StringVar(master=interpreter) for name in FIELDS}
