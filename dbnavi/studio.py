@@ -100,14 +100,18 @@ class StudioApp:
 
         header = tk.Frame(self.root, bg='#182b42', padx=16, pady=12)
         header.grid(row=0, column=0, sticky='ew')
+        header.columnconfigure(0, weight=1)
         tk.Label(header, text='DBNavi Studio', bg='#182b42', fg='white',
-                 font=('TkDefaultFont', 18, 'bold')).pack(side='left')
+                 font=('TkDefaultFont', 18, 'bold')).grid(row=0, column=0, rowspan=2, sticky='w')
         if self.on_close is not None:
-            ttk.Button(header,text='Disconnect / Profiles',command=self.close).pack(side='right',padx=(12,0))
+            ttk.Button(header,text='Disconnect / Profiles',command=self.close).grid(
+                row=0, column=2, sticky='e', padx=(12,0))
         tk.Label(header, text='READ ONLY  |  ' + display_version(), bg='#182b42', fg='#bbd5ed',
-                 font=('TkDefaultFont', 10, 'bold')).pack(side='right')
+                 font=('TkDefaultFont', 10, 'bold')).grid(
+                     row=1, column=1, columnspan=2, sticky='e', pady=(3,0))
         ttk.Button(header, text='Keyboard (F1)',
-                   command=lambda: self.keyboard.show_help()).pack(side='right', padx=(12, 0))
+                   command=lambda: self.keyboard.show_help()).grid(
+                       row=0, column=1, sticky='e', padx=(12,0))
         main = ttk.Panedwindow(self.root, orient='horizontal')
         main.grid(row=1, column=0, sticky='nsew', padx=10, pady=10)
         sidebar = ttk.Frame(main, padding=10, width=250)

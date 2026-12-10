@@ -12,7 +12,8 @@ from unittest.mock import patch
 
 
 SECTIONS = (
-    'setup', 'startup', 'manager', 'workspace', 'details', 'sql', 'erd', 'ai',
+    'setup', 'startup', 'manager', 'workspace', 'workspace_fit', 'workspace_resize',
+    'workspace_header', 'workspace_sidebar', 'details', 'sql', 'erd', 'ai',
     'performance', 'history', 'rows', 'state', 'dispatch', 'cleanup',
 )
 
@@ -400,7 +401,7 @@ def _workspace(tk, ttk, dpi):
     with _scaled_window(tk, dpi, 'workspace') as root:
         app = StudioApp(root, client, tk, ttk, on_close=lambda: None,
                         profile_name='Synthetic layout')
-        _initial_fit(root, 'workspace')
+        _initial_fit(root, 'workspace_fit')
         _require(len(app.tabs.tabs()) == len(app.scroll_areas) == 6, 'workspace')
         _seed_workspace(app, root)
         ai, performance, history = app.ai_panel, app.performance, app.history
@@ -424,17 +425,21 @@ def _workspace(tk, ttk, dpi):
         sidebar = (app.refresh_button, app.search_entry, app.describe_button, app.erd_button)
         # Header actions do not belong to any scrolling tab and must remain
         # reachable at the same physical client sizes as the six views.
-        header = tuple(widget for frame in root.winfo_children()
-                       for widget in frame.winfo_children()
-                       if widget.winfo_class() == 'TButton'
+        descendants, pending = [], list(root.winfo_children())
+        while pending:
+            widget = pending.pop()
+            descendants.append(widget)
+            pending.extend(widget.winfo_children())
+        header = tuple(widget for widget in descendants if widget.winfo_class() == 'TButton'
                        and str(widget.cget('text')) in ('Disconnect / Profiles', 'Keyboard (F1)'))
-        _require(len(header) == 2, 'workspace')
+        _require(len(header) == 2, 'workspace_header')
         controls = (*header, *sidebar,
                     *(control for _, _, items, _, _ in views for control in items))
         before, control_states = _workspace_state(app), _states(controls)
         for size in ((1100, 720), (1000, 660)):
-            _resize(root, size, 'workspace')
-            _controls(root, (*header, *sidebar), 'workspace')
+            _resize(root, size, 'workspace_resize')
+            _controls(root, header, 'workspace_header')
+            _controls(root, sidebar, 'workspace_sidebar')
             _tree_rows(root, ttk, app.objects)
             for section, page, actions, text_widgets, trees in views:
                 app.tabs.select(page)
