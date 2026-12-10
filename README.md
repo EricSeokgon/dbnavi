@@ -2,100 +2,256 @@
 
 **One Interface. Any Database. Any AI.**
 
+[English](README.md) · [한국어](README.ko.md) · [Studio guide](docs/STUDIO.ko.md) · [Development status](docs/STUDIO_STATUS.ko.md) · [Roadmap](docs/ROADMAP.ko.md)
+
 [![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.8-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
 **Source version: `v0.5.0-alpha.8`** · **Specification: `0.1.0-draft`**
 
 [Main version](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [Development version](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [Version policy](docs/VERSIONING.md)
 
-Source version of this checkout — not necessarily a published release.
+DBNavi is an experimental open-source interface for AI agents and operators to
+inspect database metadata, plan bounded reads and review exact requests before
+execution. It includes SQLite and Java 21/JDBC PostgreSQL adapters, CLI/MCP access,
+a Python/Tk desktop Studio and a Windows x64 SQLite portable preview. Ordinary
+Studio and Core Read/MCP remain read-only; synthetic changes use a separate,
+policy-bound operator workflow. This project is an interface proposal rather than
+an approved industry standard. The source version above is independent of published releases.
 
-An open-source project aiming to define a vendor-neutral interface for AI agents to understand and safely operate databases. DBNavi is an experimental proposal, not an approved industry standard. This source includes restricted SQLite and Java 21/PostgreSQL reads, a Python/Tk desktop Studio, optional local-model planning and separate fixed synthetic change workflows. [한국어 문서](README.ko.md).
+## Current development baseline — 2026-12-10
+
+The integrated implementation baseline is main
+[`99c29f52e5b31e610ea6927568bb51eeef7e8cab`](https://github.com/EricSeokgon/dbnavi/commit/99c29f52e5b31e610ea6927568bb51eeef7e8cab).
+It includes model/input/profile-audit integration in [PR #81](https://github.com/EricSeokgon/dbnavi/pull/81),
+SQL files in [PR #82](https://github.com/EricSeokgon/dbnavi/pull/82), displayed CSV in
+[PR #83](https://github.com/EricSeokgon/dbnavi/pull/83), and the desktop launcher and
+verified Windows portable build in [PR #84](https://github.com/EricSeokgon/dbnavi/pull/84).
+Both CI workflows passed for that exact main commit. The evidence below identifies
+that implementation baseline; later README revisions and builds have their own CI.
+
+The latest work keeps the product and Core Read versions unchanged. SQL files,
+CSV and portable distribution are integrated under [Unreleased](CHANGELOG.md);
+this work did not create a release tag or signed installer.
 
 ## What is in this source snapshot?
 
-- Core Read contract `0.1.0-draft`: capability discovery, schema listing, table metadata and bounded parameterized queries.
-- Machine-readable request/response envelope schemas, examples and conformance fixtures.
-- SQLite adapter, JSON CLI, and an optional MCP SDK v2 bridge (official SDK stdio smoke tests passed; other hosts not verified).
-- Java 21 Core Read API, JSON subprocess binding, restricted PostgreSQL compiler and disposable-database integration checks. [Java module](java-core/README.md).
-- Optional metadata/glossary, canonical result values, structured relational reads, non-executing explain, local audit and diagnostics; discover capabilities before using source extensions.
-- Tk Studio with local connection profiles, explorer/declared-FK ERD, SQL tabs, reviewed AI reads, performance views and local History. [Studio status and validation scope](docs/STUDIO_STATUS.ko.md).
-- Separate policy-bound synthetic SQLite/PostgreSQL change planning, local review, one-row apply and receipt reconciliation. Ordinary Studio and Core Read/MCP stay read-only; general production writes are unsupported.
+| Area | Implemented scope | Guide and limits |
+|---|---|---|
+| Core Read and adapters | Capability discovery, schema/table metadata, bounded parameterized reads, JSON schemas/fixtures; SQLite and Java 21/JDBC local PostgreSQL | [Specification](spec/README.md), [Java module](java-core/README.md). Restricted queries and allowlisted objects |
+| Metadata and query extensions | Declared FK metadata, PostgreSQL canonical result values, business glossary, structured FK joins/aggregates, non-executing Explain, audit and diagnostics | [Extension specifications](spec/README.md). Explicit capability/opt-in and source-specific limits |
+| Studio connections | Local profile create/edit/delete/test/open, workspace switching, optional separate Audit DB | [Connections](docs/STUDIO_CONNECTIONS.ko.md). No saved passwords; portable supports SQLite only |
+| Explorer and ERD | Visible table filtering, column/PK/FK details, declared relation diagrams and drill-down | [ERD](docs/STUDIO_ERD.ko.md). No inferred relationships or schema editing |
+| SQL workspace and files | Up to five tabs, formatting/completion, bind values, local result search/sort, Open SQL / Save SQL / Save SQL as | [SQL guide](docs/STUDIO_SQL.ko.md). UTF-8 SQL text only, 16 KiB; no automatic session restore |
+| Displayed CSV | Export the current tab's returned display cells in their filtered/sorted order | [SQL guide](docs/STUDIO_SQL.ko.md). Bounded display copy, up to 16 MiB; preserves display escaping/clipping |
+| AI reads | Explicit question/metadata consent, proposal, exact request review, separate read action, model controls and one explicit correction | [AI guide](docs/STUDIO_AI.ko.md). Studio uses single-table SELECT/COUNT; model quality has a separate evaluation scope |
+| Performance and History | Non-executing plans, FK templates, in-memory comparison, optional local audit statistics and metadata history | [Performance](docs/STUDIO_PERFORMANCE.ko.md), [History](docs/STUDIO_HISTORY.ko.md). No ANALYZE or automatic tuning; audit file scope is explicit |
+| Windows portable | Start window, bundled Python/Tk/SQLite, isolated runtime diagnostic, actual EXE/ZIP verification, manifests and licenses | [Windows guide](docs/STUDIO_WINDOWS.ko.md). Windows x64 SQLite preview; signing, installer and frozen JDBC are pending |
+| Governed synthetic changes | Separate candidate/preview/local review/single-row apply/receipt workflow for fixed SQLite/PostgreSQL sandboxes | [Change guide](docs/STUDIO_CHANGE.ko.md), [Recovery](docs/WRITE_RECOVERY.ko.md). No general production writes or independently authenticated approval |
 
-The [Studio status](docs/STUDIO_STATUS.ko.md) distinguishes baseline remote CI,
-later local regressions and operator-provided Windows/model evidence. Recent
-source changes are recorded under [Unreleased](CHANGELOG.md); their validation,
-remote publication and release status are separate facts. Version and release
-requirements are defined in the [version policy](docs/VERSIONING.md).
+Detailed implementation boundaries and historical evidence are recorded in
+[Studio status](docs/STUDIO_STATUS.ko.md), [validation requirements](docs/STUDIO_VALIDATION.ko.md)
+and the [changelog](CHANGELOG.md). Discover source capabilities before enabling extensions.
 
-## Quick start (Python 3.11+, no runtime dependencies for CLI)
+## Choose how to run
 
-Clone the repository or extract an archive. Run from the repository root:
+| Route | Requirements | Connection scope |
+|---|---|---|
+| Windows portable ZIP | Windows x64 desktop; Python/Tk are included | SQLite read workspace |
+| Studio from source | Python 3.11+, Tk and a desktop display | SQLite; existing local JDBC PostgreSQL settings with Java/JAR prerequisites |
+| CLI | Python 3.11+; standard library for the SQLite CLI | Bounded SQLite/JDBC operations and explicit optional profiles |
+| MCP stdio | Python plus the optional official MCP SDK v2 dependency | Read-only tools through a compatible host |
+
+## Windows portable quick start
+
+[Download the verified main ZIP](https://github.com/EricSeokgon/dbnavi/actions/runs/48477312864/artifacts/16368188416)
+— **14,250,545 bytes**, built from main `99c29f52e5b31e610ea6927568bb51eeef7e8cab`.
+It contains **1,008 files**, including `DBNaviStudio.exe`, `_internal`, runtime
+licenses, `manifest.json` and `verification.json`.
+
+1. Extract the entire ZIP into a new folder and keep `_internal` alongside the EXE.
+2. Run `DBNaviStudio/DBNaviStudio.exe`.
+3. Choose **Open profile store** for an existing Studio connection-settings file,
+   or **Create profile store** to create a new file in an existing writable folder.
+4. Select a saved SQLite profile, or choose **New** and enter its name, existing
+   **SQLite file** and **Allowed tables**. Use **Save profile → Test connection → Open workspace**.
+
+A profile store holds connection settings; the SQLite source file holds the data.
+Creating a profile store does not create a source database. **Audit DB (optional)**
+is a third, separately initialized file; leave it empty when unused. Existing
+JDBC profiles remain preserved and cannot be connected or modified by this
+SQLite portable preview. Source Studio keeps its existing JDBC support.
+
+The ZIP is an **unsigned portable preview** with no installer or automatic update.
+Java/JARs, Ollama and models are separate prerequisites where applicable.
+See the [Windows guide](docs/STUDIO_WINDOWS.ko.md) for startup options,
+`--check-runtime REPORT.json`, troubleshooting and building from source.
+
+ZIP SHA-256:
+
+```text
+eadc572052f48a7f2c2fa22094243286ea9e25c2dc77ab20819d25f01e17cefb
+```
+
+GitHub requires sign-in and repository read access for the artifact. This build
+has a **14-day retention period**, expiring **2026-12-24 14:10 KST (05:10 UTC)**.
+After expiry, select the artifact from a successful **main** run of
+[Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/workflows/ci.yml)
+or follow the build guide. Check that build's manifest/source SHA and checksum;
+a later build will have its own digest.
+
+## Quick start (Python 3.11+, standard-library SQLite CLI)
+
+Clone the repository or extract a source archive. Run from the repository root:
 
 ```sh
 python -m dbnavi --version
 python -m dbnavi init-demo --db demo.sqlite
 python -m dbnavi call --db demo.sqlite --allow-table customers --allow-table orders --request spec/examples/capabilities.json
 python -m dbnavi call --db demo.sqlite --allow-table customers --allow-table orders --request spec/examples/query.json
+```
+
+The demo contains synthetic data only, and initialization refuses to overwrite
+an existing file. Example query result: `[ ["Demo A", 20000], ["Demo B", 15000] ]`.
+The SQLite CLI uses the standard library; JDBC and MCP have the separate
+prerequisites described in their guides.
+
+Start the new profile-store chooser with Tk available:
+
+```sh
+python -m dbnavi.studio_launcher
+```
+
+The installed `dbnavi-studio` GUI entry point opens the same chooser. Existing
+direct-source and profile-store commands remain available:
+
+```sh
+python -m dbnavi studio --db demo.sqlite --allow-table customers --allow-table orders
+python -m dbnavi studio --profile-db studio-profiles.sqlite
+```
+
+The second command requires an existing initialized profile store. The chooser
+can create one explicitly. See the [Studio guide](docs/STUDIO.ko.md),
+[connection guide](docs/STUDIO_CONNECTIONS.ko.md) and [Java prerequisites](java-core/README.md).
+
+## Validation of the integrated implementation
+
+The following table separates the local development regression from the CI of
+main `99c29f52e5b31e610ea6927568bb51eeef7e8cab`.
+These results do not assert that a later documentation commit or build is already verified.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Local full Python regression | **501 run: 488 passed, 13 environment skips** | [Development record](docs/STUDIO_STATUS.ko.md); 3 Windows PowerShell and 10 Java wire prerequisites were unavailable locally |
+| Windows Studio | **263 run: 262 passed, 1 filesystem-specific skip** | [Main Reference CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48477312864); the case-colliding-directory test runs on Linux |
+| Java-enabled full Python suite | **501 run: 498 passed, 3 Windows-only skips** | [Main Java/PostgreSQL CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48477312909) |
+| Actual Tk source paths | **Passed** | New launcher/runtime checks and existing SQLite/PostgreSQL SQL/CSV, connection/audit, performance, History and synthetic-change paths in the workflows above |
+| Actual frozen Windows EXE and final ZIP | **Passed** | Copy/extract outside the checkout under Korean/spaced paths, separate CWD, Python removed from PATH, startup/manager windows, SQLite/SQL files/CSV and preserved existing reports |
+| Downloaded portable archive | **Verified** | CI digest matches the downloaded bytes; all 1,008 file sizes/hashes, final verification report, x64 GUI PE and license provenance were checked |
+
+The latest increment added **63 tests**: launcher/profile scope 21, runtime
+diagnostics 20 and packaging 22. Test selections and repeated CI runs overlap;
+the counts above are not added together, and skipped cases are not counted as passes.
+
+To run the Python regression from the repository root, include the optional JSON
+envelope test dependency:
+
+```sh
+python -m pip install -e ".[test]"
 python -m unittest discover -s tests -v
 ```
 
-The demo database contains synthetic data only. The init command refuses to overwrite an existing file. Example result rows: `[ ["Demo A", 20000], ["Demo B", 15000] ]`.
-
-Install the optional test dependency to validate JSON envelopes: `python -m pip install -e '.[test]'` (on Windows PowerShell use `python -m pip install -e ".[test]"`).
+The frozen build used Windows Server 2025 x64, Python 3.12.10, Tcl/Tk 8.6.15 and
+SQLite 3.49.1. Native file dialogs, DPI, keyboard/accessibility behavior on user
+machines and broader real-model quality remain separate checks.
 
 ## Actual local Ollama/Qwen evaluation
 
 The [Windows evaluation guide](docs/LOCAL_MODEL_VALIDATION.ko.md) and
-[RFC-0027](docs/rfcs/0027-local-model-evaluation.md) describe runtime preflight and
-a reproducible Korean/English benchmark on an isolated synthetic SQLite fixture.
-Record the installed model digest, quantization, advertised thinking controls and
-observed GPU placement before assessing strict plans, expected results, latency
-and returned token counts. Model downloads and runtime updates are separate steps.
-The [Studio status](docs/STUDIO_STATUS.ko.md) summarizes reviewed operator evidence
-for the fixed synthetic SQLite benchmark and a separate Studio read. Tooling CI
-does not establish model accuracy. Broader workload quality, PostgreSQL real-model
-results and independent runtime-policy checks remain tracked in
-[issue #24](https://github.com/EricSeokgon/dbnavi/issues/24).
+[RFC-0027](docs/rfcs/0027-local-model-evaluation.md) describe preflight and a
+Korean/English benchmark on an isolated synthetic SQLite fixture. Record the
+installed model digest, quantization, reasoning controls and observed GPU placement
+before assessing strict plans, results, latency and returned token counts.
+Model downloads and server updates are separate steps.
+
+Studio's model controls default to **20 seconds** and **Server default**. The
+reviewed operator evaluation used explicit **180 seconds** and **`none`**;
+these are evaluation settings, not changed defaults. Database timeout is separate.
+Choose tables in the **AI query** list, consent to the current question/metadata,
+generate a proposal, review the exact request, then use **Run reviewed read**.
+See the [AI guide](docs/STUDIO_AI.ko.md) and [model-control RFC](docs/rfcs/0028-query-model-controls.md).
+
+[Studio status](docs/STUDIO_STATUS.ko.md) distinguishes the fixed synthetic SQLite
+benchmark, the operator's Studio read and tooling CI that uses fake HTTP/model
+responses. CI success does not establish general model accuracy. Broader workloads,
+PostgreSQL real-model results and independent runtime-policy checks remain tracked
+in [issue #24](https://github.com/EricSeokgon/dbnavi/issues/24).
 
 ## Optional MCP bridge
 
-In a virtual environment, install `python -m pip install -e ".[mcp]"`. The bridge uses the official Python MCP SDK v2 (`MCPServer`) and exposes four read-only tools via stdio. See `examples/mcp-config.example.json`; replace the executable and DB path with absolute local paths. Run the command `python -m dbnavi mcp-serve --db demo.sqlite --allow-table customers --allow-table orders` through a compatible host. No HTTP listener, no write tools, no model API key. The official Python MCP SDK 2.3.0 smoke tests passed in PR #11; third-party desktop host interoperability remains unverified.
+In a virtual environment, install `python -m pip install -e ".[mcp]"`. The bridge
+uses the official Python MCP SDK v2 (`MCPServer`) and exposes four core read-only
+tools via stdio, with explicit optional extensions. Use
+[the example configuration](examples/mcp-config.example.json), replacing the
+executable and database path with absolute local paths. A compatible host can run:
 
-## Specifications and governance
+```sh
+python -m dbnavi mcp-serve --db demo.sqlite --allow-table customers --allow-table orders
+```
 
-- [Draft specification](spec/README.md)
-- [Project charter (Korean)](docs/CHARTER.ko.md)
-- [RFC-0001: Core interface](docs/rfcs/0001-core-interface.md)
-- [RFC-0002: Governed changes](docs/rfcs/0002-governed-write.md)
-- [Roadmap](docs/ROADMAP.ko.md)
-- [Test report](docs/TEST_REPORT.md)
-- [Security](SECURITY.md)
+The bridge has no HTTP listener, write tools or model API key. Official SDK stdio
+checks are included in the integrated CI; the earlier SDK 2.3.0 checks are recorded
+in [PR #11](https://github.com/EricSeokgon/dbnavi/pull/11). Other desktop-host
+interoperability has a separate verification scope.
 
 ## Safety and current limitations
 
 Use trusted operator-owned synthetic or pre-sanitized sources. PostgreSQL setup
-and managed profiles are restricted to the local demo connection policy. Local
-AI planning requires a separately running loopback model and explicit consent to
-send the question and selected metadata; query execution requires separate review.
+and managed profiles follow the local demo connection policy. Local AI planning
+requires a separately running model endpoint on a literal loopback address and explicit consent to send
+the question and selected metadata; query execution requires separate exact review.
 Models and JDBC drivers are not bundled. The fixed synthetic change commands and
 separate `studio-change` window require their own policy, review and apply steps.
 
 User authentication, independent approver authentication, column masking, central
 tamper-resistant audit, general/production writes and production workload guarantees
 are not implemented. Automatic tab/session restoration and full/raw database export
-are not provided. Explicit SQL-text files are implemented under Unreleased; they
-do not separately serialize binds, limits, results or connection credentials.
-The separate displayed-result CSV increment below has passed local and exact
-feature-commit CI validation. Tk and a display are
-required, and no standalone installer is
-included. OS isolation and least privilege remain necessary. See [SECURITY.md](SECURITY.md)
-and the [current status](docs/STUDIO_STATUS.ko.md). The name and distribution rights
-must be verified before publishing; Apache-2.0 is the proposed initial license and
-the license text is included.
+are not provided. SQL files save the SQL body, including user-written literals and
+comments; they do not separately serialize binds, limits, results or credentials.
+CSV saves bounded display cells with their formatting and clipping limitations.
 
-The following version sections describe the increments that introduced each
-feature; their version labels are not a list of published releases.
+Source Studio needs Tk and a display; the Windows preview bundles Tk. The portable
+scope is SQLite on x64, with no installer, signing, automatic update or frozen JDBC
+support. OS isolation and least privilege remain necessary. See [SECURITY.md](SECURITY.md)
+and [Studio status](docs/STUDIO_STATUS.ko.md). The project name and distribution
+rights must be verified before publishing; Apache-2.0 is the proposed initial
+license and the license text is included.
+
+## Next development priorities
+
+1. Validate and improve native Windows file dialogs, 125%/150% DPI, keyboard focus and accessibility.
+2. Isolate the Java process environment for portable JDBC and verify actual frozen PostgreSQL workflows.
+3. Define versioned distribution, signing, installer/uninstaller and update procedures.
+4. Expand real-model evaluation to broader questions, repeats and PostgreSQL scenarios.
+
+These remain planned work. Current scope and acceptance criteria are tracked in
+[Studio status](docs/STUDIO_STATUS.ko.md), the [roadmap](docs/ROADMAP.ko.md) and
+[validation requirements](docs/STUDIO_VALIDATION.ko.md).
+
+## Specifications and governance
+
+- [Draft specification](spec/README.md) and [RFC-0001: Core interface](docs/rfcs/0001-core-interface.md)
+- [Project charter](docs/CHARTER.ko.md) and [RFC-0002: Governed changes](docs/rfcs/0002-governed-write.md)
+- [Studio guides and current status](docs/STUDIO_STATUS.ko.md)
+- [Historical test report](docs/TEST_REPORT.md), [changelog](CHANGELOG.md) and [version policy](docs/VERSIONING.md)
+- [Contributing](CONTRIBUTING.md) and [security](SECURITY.md)
+
+<details>
+<summary>Feature notes and introduction history</summary>
+
+The sections below preserve the commands, design notes and validation evidence
+from each introduction increment. Their version labels are not a list of published
+releases. Earlier limitations and test counts belong to those stages; use the
+current implementation and validation tables above for the integrated baseline.
 
 ## v0.2.0-alpha.1 / publishing
 
@@ -242,9 +398,12 @@ preserved, while source Studio retains existing SQLite/JDBC support. The package
 has a separate disposable runtime check and actual frozen-executable CI, archive
 hashes and provenance. Model servers stay separately configured.
 
-The actual EXE and final archived ZIP passed the tested feature commit's workflows
-in [PR #84](https://github.com/EricSeokgon/dbnavi/pull/84).
-Implementation checks and Windows packaging evidence are recorded separately in
+[PR #84](https://github.com/EricSeokgon/dbnavi/pull/84) is integrated in main
+`99c29f52e5b31e610ea6927568bb51eeef7e8cab`. That exact main commit passed
+[Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/runs/48477312864)
+and [Java/PostgreSQL CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48477312909),
+including the actual EXE and final extracted ZIP. The verified main artifact and
+its digest are listed above; earlier feature-commit evidence remains in
 [Studio status](docs/STUDIO_STATUS.ko.md). See the [Windows guide](docs/STUDIO_WINDOWS.ko.md)
 for startup, diagnostics and artifact scope. Native file-dialog/DPI manual checks,
 installer/signing and frozen PostgreSQL support remain separate work.
@@ -342,3 +501,5 @@ Enable existing structured non-executing explain via DBNAVI_RELATIONAL_READ=1 in
 ## Studio history (v0.5.0-alpha.8)
 
 The History tab reads bounded metadata from the explicitly configured local audit file, with local operation/status filters. The separate synthetic change window lists records for its session source binding and write policy. Selected receipt verification requires the exact original registered draft, preserves the active workspace and reuses the existing readonly source-receipt check/local reconciliation. Stored history is not live source evidence. See [the Korean guide](docs/STUDIO_HISTORY.ko.md) and [RFC-0026](docs/rfcs/0026-studio-history.md).
+
+</details>
