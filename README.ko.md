@@ -1,5 +1,7 @@
 # DBNavi (가칭)
 
+[English](README.md) · 한국어
+
 **하나의 인터페이스로 모든 데이터베이스와 AI를 연결합니다.**
 
 [![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.8-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
@@ -10,27 +12,84 @@
 
 [기본 브랜치 버전](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [개발 브랜치 버전](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [변경 이력](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [버전 정책](docs/VERSIONING.md)
 
-AI 시대의 범용 데이터베이스 인터페이스를 지향하는 오픈소스 프로젝트 초기 버전입니다. 공식 표준은 아니며, 제한된 SQLite·Java 21/JDBC PostgreSQL 조회, Python/Tk Studio, 선택형 로컬 모델 계획 생성과 별도의 고정 합성 변경 절차를 제공합니다.
+AI 시대의 범용 데이터베이스 인터페이스를 지향하는 오픈소스 프로젝트 초기 버전입니다. 공식 표준은 아니며, 제한된 SQLite·Java 21/JDBC PostgreSQL 조회, Python/Tk Studio와 Windows SQLite 포터블, 선택형 로컬 모델 계획 생성과 별도의 고정 합성 변경 절차를 제공합니다.
 
-## 현재 소스의 구현 범위
+## 현재 개발 상태
 
-- Core Read `0.1.0-draft`: 기능 확인, 테이블 목록·메타데이터, 제한된 파라미터 조회와 JSON 계약 검증.
-- SQLite 참조 어댑터, Java/JDBC JSON 실행 인터페이스, 공통 CLI와 선택형 MCP SDK v2 stdio 연동.
-- 선택형 메타데이터·업무 용어 사전·범용 결과 값, 구조화 관계형 조회, 비실행 Explain, 로컬 감사와 진단.
-- Tk Studio의 로컬 연결 프로필, 탐색·선언 FK ERD, SQL 탭, 검토 후 AI 조회, 성능 화면과 로컬 History.
-- 별도 정책·로컬 검토·최종 적용을 요구하는 합성 SQLite/PostgreSQL 단일 행 변경과 커밋 증적 확인. 일반 Studio와 Core Read/MCP는 읽기 전용입니다.
+**2026-12-10 통합 검증 기준:** [main `99c29f52e5b31`](https://github.com/EricSeokgon/dbnavi/commit/99c29f52e5b31e610ea6927568bb51eeef7e8cab).
+연결·AI 입력·감사 보완([#81](https://github.com/EricSeokgon/dbnavi/pull/81)),
+SQL 파일([#82](https://github.com/EricSeokgon/dbnavi/pull/82)),
+표시 CSV([#83](https://github.com/EricSeokgon/dbnavi/pull/83)),
+시작 화면·Windows 포터블([#84](https://github.com/EricSeokgon/dbnavi/pull/84))을 main에 통합했습니다.
+제품 표시 버전은 `0.5.0-alpha.8`로 유지하며, 이 개발 내용은 [Unreleased](CHANGELOG.md)에 기록합니다.
 
-[Studio 개발 현황](docs/STUDIO_STATUS.ko.md)은 기준 소스의 원격 CI, 이후 로컬
-회귀, 운영자가 제공한 Windows·실제 모델 근거를 구분합니다. 최근 보완은
-[Unreleased 변경 이력](CHANGELOG.md)에 기록하며, 코드 검증·원격 반영·릴리스
-완료는 각각 확인합니다. 배포 기준은 [버전 정책](docs/VERSIONING.md)을 따릅니다.
+| 영역 | 구현·검증한 범위 | 상세 안내 |
+|---|---|---|
+| Core Read·연동 | 기능 확인, 허용 테이블·메타데이터, 제한된 파라미터 조회. SQLite 및 Java 21/JDBC PostgreSQL, JSON CLI, 선택형 MCP SDK v2 stdio | [명세](spec/README.md) · [Java/JDBC](java-core/README.md) |
+| 메타데이터·선택 확장 | 객체 ID·선언 FK, PostgreSQL 범용 결과 값, 업무 용어 사전, FK 기반 관계형 읽기, 비실행 Explain | [RFC 목록](docs/rfcs/) · [기능 발견](spec/examples/capabilities.json) |
+| Studio 연결·탐색·ERD | 로컬 프로필 CRUD·접속 검사·작업공간 전환, 허용 객체 탐색, 선언 FK 관계도, 선택형 감사 파일 | [연결](docs/STUDIO_CONNECTIONS.ko.md) · [ERD](docs/STUDIO_ERD.ko.md) |
+| SQL 편집·파일 | 최대 5개 탭, 강조·정리·메타데이터 완성, 결과 검색·정렬, SQL 본문 열기·저장·다른 이름 저장, 미저장 변경 확인 | [SQL 가이드](docs/STUDIO_SQL.ko.md) |
+| 표시 결과 CSV | 현재 탭에 반환된 표시 셀을 현재 검색·정렬 순서로 저장. DB 전체나 잘린 원문을 추가 조회하지 않음 | [CSV 계약](docs/rfcs/0032-studio-csv-export.md) |
+| AI 조회 | 입력 준비 안내·모델 timeout/reasoning 설정, 선택 메타데이터 전송 동의, 정확한 요청 검토 후 1회 조회·명시적 1회 수정 제안. GUI는 단일 테이블 SELECT/COUNT | [AI 가이드](docs/STUDIO_AI.ko.md) |
+| 성능·이력 | 비실행 계획 트리·진단·기준 계획 비교, 별도 감사 파일 기반 조회 메타데이터·통계 | [성능](docs/STUDIO_PERFORMANCE.ko.md) · [이력](docs/STUDIO_HISTORY.ko.md) |
+| 합성 변경 | 별도 운영자 창과 정책으로 후보·이전 값 검증·로컬 검토·단일 행 적용·커밋 증적·복구. 일반 Studio와 Core Read/MCP는 읽기 전용 | [합성 변경](docs/STUDIO_CHANGE.ko.md) · [복구](docs/WRITE_RECOVERY.ko.md) |
+| 시작 화면·Windows 배포 | 명시적인 프로필 저장소 열기/생성, Windows x64 SQLite 포터블 ZIP, 내장 합성 진단, manifest·해시·라이선스 | [Windows 가이드](docs/STUDIO_WINDOWS.ko.md) |
+
+구현 범위와 검증 환경은 [Studio 개발 현황](docs/STUDIO_STATUS.ko.md)에 기록합니다.
+운영 DB 적합성, 전체 기능 완료율 또는 일반 업무 질의 정확도를 뜻하는 표는 아닙니다.
+
+## 실행 방법 선택
+
+| 사용 방법 | 지원 범위·준비물 |
+|---|---|
+| **Windows 포터블 Studio** | Windows x64, SQLite. Python/Tk 런타임 동봉. 아래 ZIP 실행 안내 참고 |
+| **Python 소스 Studio** | Python 3.11 이상, Tk와 화면 환경. 기존 SQLite/JDBC 지원. JDBC는 Java 21과 PostgreSQL 드라이버·wire JAR 등 별도 설정 필요 |
+| **CLI·선택형 MCP** | Python 소스의 기존 읽기 계약 사용. SQLite CLI는 별도 런타임 라이브러리 없이 시작하고 MCP는 선택 의존성 설치 |
+
+### Windows 포터블 빠른 실행
+
+[검증된 main 빌드 ZIP 다운로드](https://github.com/EricSeokgon/dbnavi/actions/runs/48477312864/artifacts/16368188416)
+— `DBNaviStudio-windows-x64.zip`, **14,250,545바이트**, 위 통합 검증 커밋의 산출물입니다.
+
+1. ZIP **전체**를 새 폴더에 풉니다. `DBNaviStudio.exe`와 `_internal` 폴더를 함께 유지합니다.
+2. `DBNaviStudio/DBNaviStudio.exe`를 실행합니다.
+3. 기존 설정이 있으면 **Open profile store**, 처음이면 **Create profile store**로 새 프로필 저장소를 선택합니다.
+4. 연결 관리자에서 SQLite 프로필을 선택합니다. 새 연결은 **New**에서 실제 원천 DB와 허용 테이블을 설정합니다.
+5. **Save profile → Test connection → Open workspace** 순서로 진행합니다. 이미 저장한 프로필은 검사·열기부터 진행합니다.
+
+**프로필 저장소는 연결 설정용 파일이고, SQLite 원천 DB는 조회할 데이터 파일입니다.**
+새 프로필 저장소를 만들어도 원천 DB나 테이블은 생성되지 않습니다. 선택형 Audit DB는
+이미 초기화한 별도 감사 파일이 있을 때만 지정합니다.
+
+포터블은 **SQLite 전용**입니다. 기존 JDBC 프로필은 표시·보존하며 포터블에서 수정·삭제·접속하지 않습니다.
+소스 Studio의 JDBC 지원은 유지합니다. Ollama 서버·모델·Java/JAR는 ZIP에 포함하지 않습니다.
+서명 없는 포터블 미리보기이며 설치 프로그램이나 자동 업데이트는 제공하지 않습니다.
+
+다운로드에는 GitHub 로그인과 저장소 읽기 권한이 필요합니다. 이 CI 산출물은 **14일 보관**하며,
+위 파일의 만료 시각은 **2026-12-24 14:10 KST**입니다. 만료된 경우
+[Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/workflows/ci.yml)의 성공한 **main** 실행에서
+산출물과 해당 소스 SHA를 확인하거나 [Windows 빌드 가이드](docs/STUDIO_WINDOWS.ko.md)를 따릅니다.
+고정된 위 ZIP의 SHA-256은 다음과 같으며 다른 커밋의 빌드에 재사용하지 않습니다.
+
+```text
+eadc572052f48a7f2c2fa22094243286ea9e25c2dc77ab20819d25f01e17cefb
+```
+
+`--check-runtime REPORT.json`을 사용하는 내장 진단, GUI EXE의 종료 코드 확인,
+업데이트·오류 확인 방법은 [Windows 가이드](docs/STUDIO_WINDOWS.ko.md)에 있습니다.
 
 ## Windows에서 소스 실행하기
 
-저장소를 복제하거나 ZIP을 압축 해제한 후 PowerShell에서 프로젝트 루트로 이동합니다. Python 3.11 이상이 필요합니다. CLI에는 별도 라이브러리가 필요 없습니다.
+저장소를 복제하거나 ZIP을 압축 해제한 후 PowerShell에서 프로젝트 루트로 이동합니다. Python 3.11 이상이 필요합니다. SQLite CLI에는 별도 라이브러리가 필요 없습니다.
 
-Python을 별도로 설치하지 않고 SQLite Studio를 열려면 [Windows 포터블 가이드](docs/STUDIO_WINDOWS.ko.md)를
-참고하십시오. 아래 명령은 Python 소스 실행용입니다.
+아래 명령은 Python 소스 실행용입니다. 시작 화면은 Tk가 설치된 환경에서
+다음과 같이 열 수 있습니다. 기존 저장소를 열거나 새 프로필을 만든 뒤 연결합니다.
+
+```powershell
+python -m dbnavi.studio_launcher
+```
+
+CLI와 합성 데이터의 빠른 확인은 다음과 같습니다.
 
 ```powershell
 python -m dbnavi --version
@@ -38,14 +97,18 @@ python -m dbnavi init-demo --db demo.sqlite
 python -m dbnavi call --db demo.sqlite --allow-table customers --allow-table orders --request spec/examples/list.json
 python -m dbnavi call --db demo.sqlite --allow-table customers --allow-table orders --request spec/examples/describe.json
 python -m dbnavi call --db demo.sqlite --allow-table customers --allow-table orders --request spec/examples/query.json
-python -m unittest discover -s tests -v
 ```
 
-`python` 명령이 없다면 설치된 Python에 따라 `py -3`를 사용할 수 있습니다. `init-demo`는 가상의 데이터를 생성하며 기존 파일을 덮어쓰지 않습니다. JSON Schema 검증 테스트까지 실행하려면 `python -m pip install -e ".[test]"`를 추가 실행합니다.
+`python` 명령이 없다면 설치된 Python에 따라 `py -3`를 사용할 수 있습니다. `init-demo`는 가상의 데이터를 생성하며 기존 파일을 덮어쓰지 않습니다. 테스트 의존성 설치와 회귀 실행은 아래 검증 현황을 참고하십시오.
 
 MCP 연동은 선택 기능으로 `python -m pip install -e ".[mcp]"` 실행 후 `examples/mcp-config.example.json`을 실제 절대 경로에 맞게 수정합니다. 공식 SDK v2 대상의 연동 코드이며 PR #11에서 공식 MCP SDK 2.3.0 stdio 연동을 검증했습니다. 다른 데스크톱 호스트 연동은 별도 검증이 필요합니다. 상세 내용은 영어 README를 참조하십시오.
 
 ### 실제 Ollama·Qwen 검증 — Issue #24
+
+Studio 모델 설정의 기본값은 **20초·Server default**이며, 운영자 평가에 사용한
+**180초·`none`**은 명시적으로 지정한 값입니다. DB timeout과 구분합니다.
+AI query 탭의 목록에서 테이블을 선택하고 현재 질문·메타데이터 전송에 동의한 뒤,
+제안을 생성하고 정확한 요청을 검토하여 **Run reviewed read**로 실행합니다.
 
 [Windows 로컬 모델 검증 가이드](docs/LOCAL_MODEL_VALIDATION.ko.md)는 설치된 모델의
 정확한 digest·양자화·추론 모드 지원·GPU 메모리 배치를 확인하고, 별도로 생성한 합성
@@ -56,6 +119,43 @@ SQLite 데이터에 한국어·영어 질문을 실행합니다. 모델 다운�
 [Studio 개발 현황](docs/STUDIO_STATUS.ko.md)에 정리했습니다. 도구의 CI 통과와
 실제 모델 정확도는 구분하며, 더 넓은 업무 질의·PostgreSQL 실모델 결과·별도
 정책 검증은 [#24](https://github.com/EricSeokgon/dbnavi/issues/24)에서 관리합니다.
+
+## 검증 현황
+
+아래는 로컬 개발 회귀와 **2026-12-10 통합 검증 커밋 `99c29f52e5b31`**의 CI를
+구분한 결과입니다. 이후 README 수정이나 다른 커밋의 CI·산출물과도 구분합니다.
+
+| 검사 | 확인 결과 | 근거 |
+|---|---|---|
+| 개발 환경 전체 회귀 | **501개 중 488개 통과·13개 환경 건너뜀**. 신규 시작/진단/패키징 63개 포함 | [개발 현황](docs/STUDIO_STATUS.ko.md) |
+| Windows Studio | **263개 중 262개 통과·1개 건너뜀**. 대소문자 충돌 디렉터리 검사는 Windows 조건으로 제외하고 Linux에서 실행 | [Reference CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48477312864) |
+| Java 환경 전체 회귀 | **501개 중 498개 통과·Windows 전용 3개 건너뜀**. 같은 CI의 별도 SQLite/PostgreSQL Tk·감사·성능·이력·합성 변경 단계도 통과 | [Java/PostgreSQL CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48477312909) |
+| 실제 Windows EXE·최종 ZIP | 시작/연결 관리자 창, 합성 조회·SQL 파일·CSV·종료, 최종 ZIP 재추출·실행 통과. 내려받은 1,008파일의 크기·해시 확인 | [포터블 빌드·검증](https://github.com/EricSeokgon/dbnavi/actions/runs/48477312864) |
+
+검사 집합은 서로 겹치므로 합산하지 않으며, 건너뛴 검사를 통과 수에 넣지 않았습니다.
+EXE는 checkout 밖의 공백·한글 경로와 다른 작업 디렉터리에서, Python 명령 경로와
+Python/Tcl 환경 재정의를 제거하고 실행했습니다. CI 호스트에는 빌드용 Python이 있습니다.
+모든 Windows 장비의 호환성이나 실제 모델 품질을 입증하는 검사는 아닙니다.
+
+직접 전체 회귀를 실행하려면 저장소 루트에서 다음을 사용합니다.
+
+```powershell
+python -m pip install -e ".[test]"
+python -m unittest discover -s tests -v
+```
+
+환경별 실제 Tk·JDBC·포터블 검사 방법은 [검증 가이드](docs/STUDIO_VALIDATION.ko.md)와
+[Windows 가이드](docs/STUDIO_WINDOWS.ko.md)를 참고하십시오.
+
+## 다음 개발 범위
+
+- Windows 사용자 장비의 실제 파일 선택창, 화면 배율/DPI, 키보드 이동과 접근성 확인·개선.
+- 포터블 JDBC의 Java 실행 환경 분리와 실제 frozen PostgreSQL 검증.
+- 서명·설치/제거·업데이트·배포 버전 정책 정리.
+- 실제 모델 평가를 더 넓은 업무 질문·반복 실행·PostgreSQL 사례로 확장.
+
+세부 우선순위와 남은 범위는 [로드맵](docs/ROADMAP.ko.md), 실제 모델 평가는
+[#24](https://github.com/EricSeokgon/dbnavi/issues/24)에서 관리합니다.
 
 ## 기획 및 명세
 
@@ -77,14 +177,20 @@ AI 기능에는 별도로 실행 중인 loopback 모델이 필요하며, 질문�
 일반·운영 DB 쓰기와 운영 부하 보장은 구현하지 않았습니다. 탭·세션 자동 복원과
 DB 전체·원본 값 내보내기는 제공하지 않습니다. 명시적인 SQL 본문 파일은
 Unreleased로 구현했으며 바인딩·제한값·결과·연결 비밀번호를 별도로 직렬화하지 않습니다.
-별도의 표시 결과 CSV 증분도 구현·로컬 및 기능 커밋의 원격 CI 검증을 완료했습니다. Studio 실행에는
-Tk와 화면 환경이 필요하고 독립 설치 프로그램은 포함하지 않습니다. OS 격리와
+표시 결과 CSV와 Windows 포터블을 포함한 통합 기준의 CI 검증을 완료했습니다. 소스 Studio에는
+Tk와 화면 환경이 필요하며 Windows 포터블은 런타임을 동봉합니다. 독립 설치 프로그램은 포함하지 않습니다. OS 격리와
 최소 권한이 필요합니다. 검증 범위는 [현재 현황](docs/STUDIO_STATUS.ko.md),
 보안 제약은 [SECURITY.md](SECURITY.md)를 참고하십시오. 프로젝트명과 배포 권리는
 공개 전에 확인해야 하며 Apache-2.0은 초기 라이선스 제안입니다.
 
-아래 버전별 절은 각 기능의 도입 증분을 설명합니다. 버전 표기는 게시된
-릴리스 목록과 구분합니다.
+## 상세 기능과 도입 기록
+
+아래는 기능별 명령 예시와 도입 당시의 범위·검증 기록입니다. 과거 증분의 제한이나
+검사 수는 해당 시점의 값이며, 현재 지원 범위와 통합 검증은 위 내용을 기준으로 합니다.
+버전 표기는 게시된 릴리스 목록과 구분합니다.
+
+<details>
+<summary>버전별 상세 기능·명령 예시 펼치기</summary>
 
 ## M1 개발 산출물
 
@@ -235,8 +341,10 @@ SQLite이며 기존 JDBC 프로필은 표시·보존합니다. 소스 Studio의 
 유지합니다. 별도의 폐기용 실행 환경 진단, 실제 frozen EXE CI, 파일 해시와 빌드
 출처를 기록하며 모델 서버는 별도로 설정합니다.
 
-실제 EXE·최종 ZIP 검증은 [PR #84](https://github.com/EricSeokgon/dbnavi/pull/84)의 기능
-커밋 CI에서 통과했습니다. 구현 검사와 Windows 패키징 실행 근거는 [개발 현황](docs/STUDIO_STATUS.ko.md)에
+[PR #84](https://github.com/EricSeokgon/dbnavi/pull/84)를 통합한 main `99c29f52e5b31`의
+[Reference](https://github.com/EricSeokgon/dbnavi/actions/runs/48477312864)·
+[Java/PostgreSQL](https://github.com/EricSeokgon/dbnavi/actions/runs/48477312909) CI가 성공했고,
+실제 EXE·최종 ZIP 재실행을 확인했습니다. 앞선 기능 커밋의 검증과 통합 기준은 [개발 현황](docs/STUDIO_STATUS.ko.md)에
 분리해 기록합니다. 실행·진단·다운로드 범위는 [Windows 가이드](docs/STUDIO_WINDOWS.ko.md)를
 참고하십시오. 네이티브 파일 선택창·DPI 수동 확인, 설치 프로그램·서명, frozen
 PostgreSQL은 후속 범위입니다.
@@ -326,3 +434,5 @@ Windows의 실제 파일 선택창·화면 배율 확인은 별도이며 소스�
 ## Studio 이력 및 증적 확인 (v0.5.0-alpha.8)
 
 History 탭에서 명시적으로 설정한 감사 파일의 최근 기록을 조회하고 작업·상태로 필터링합니다. 별도 합성 변경 창은 세션의 원천 바인딩·쓰기 정책에 맞는 이력을 표시합니다. 선택 기록의 증적 확인에는 정확한 원본 등록 초안이 필요하며 현재 작업 초안을 유지합니다. 저장된 이력과 실제 원천 증적은 구분해 표시합니다. [사용 가이드](docs/STUDIO_HISTORY.ko.md), [RFC-0026](docs/rfcs/0026-studio-history.md)를 참고하십시오.
+
+</details>
