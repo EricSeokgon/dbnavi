@@ -1,6 +1,6 @@
 # RFC-0037 — Connection readiness and guarded Studio dialogs
 
-Status: implemented; local full regression passed; exact-commit CI pending · 2026-12-11
+Status: implemented; local regression and exact feature-commit CI passed · 2026-12-11
 
 ## Problem and increment
 
@@ -187,10 +187,41 @@ input/error tests and 20 manager tests; they are already included in the full
 suite. The existing environment skips are not counted as passes or replaced by
 headless checks.
 
-Exact feature-commit CI results are pending. Record the final source revision,
-workflow results and matching archive provenance only after those executions
-complete. The existing RFC-0036 feature artifact and its historical tests do not
-include or verify this new guidance.
+Feature commit
+[`f1ee4f8183b9349328fd9a7f853ecd0a64455a2a`](https://github.com/EricSeokgon/dbnavi/commit/f1ee4f8183b9349328fd9a7f853ecd0a64455a2a)
+in [PR #91](https://github.com/EricSeokgon/dbnavi/pull/91) passed its
+[Reference push](https://github.com/EricSeokgon/dbnavi/actions/runs/48772281803)
+and [Reference PR](https://github.com/EricSeokgon/dbnavi/actions/runs/48772285509)
+workflows at that exact head. The separate
+[Java/PostgreSQL push](https://github.com/EricSeokgon/dbnavi/actions/runs/48772281570)
+and [PR](https://github.com/EricSeokgon/dbnavi/actions/runs/48772285798) gates are
+also complete and successful at the same head.
+
+The [Java/PostgreSQL job](https://github.com/EricSeokgon/dbnavi/actions/runs/48772281570/job/149939200051)
+ran **633 tests: 628 passed, 5 Windows-only skips, no failures**, in **23.793
+seconds**. Its separate governed PostgreSQL apply suite passed **9/9 tests** in
+**79.175 seconds**. Live JDBC/MCP and actual Tk SQLite/PostgreSQL explorer,
+SQL/CSV, AI controls, connection readiness and managed audit, Performance,
+History and isolated synthetic-change paths passed. These overlapping results
+are not added into a larger test total and do not claim new real-model quality.
+
+The [Windows source job](https://github.com/EricSeokgon/dbnavi/actions/runs/48772281803/job/149939200567)
+ran **395 tests: 393 passed, 2 platform-specific skips**, in **39.631 seconds**.
+The skips cover POSIX executable mode and case-colliding file names. The actual
+frozen EXE and final extracted ZIP passed **13 SQLite checks, 11 JDBC checks and
+12 final archive checks** under scope `sqlite_jdbc_external_portable`. The owned
+PostgreSQL fixture was stopped after verification.
+
+The matching [feature ZIP](https://github.com/EricSeokgon/dbnavi/actions/runs/48772281803/artifacts/16517338935)
+contains **1,008 files**, is **14,336,712 bytes**, and has SHA-256
+`7576ae6f78799dd144cf33c0836722d55a9f68178cb68d4e85b17cbe6f65373c`.
+Build report source/bytes/SHA-256 match uploaded artifact metadata. The artifact
+expires **2026-12-25 20:23:08 KST (11:23:08 UTC)**. Its frozen runtime is Python
+3.12.10 x64, Tcl/Tk 8.6.15 and SQLite 3.49.1.
+
+These results belong to the feature revision; later documentation/main commits
+need their own gates and artifacts. RFC-0036 artifacts remain historical and do
+not contain this increment.
 
 Input readiness does not establish file existence, Java/JAR version or integrity,
 runtime availability, database connectivity, credentials, schema permissions or

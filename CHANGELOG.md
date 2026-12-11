@@ -19,11 +19,18 @@ Source snapshots are recorded here; published releases are listed separately on 
   reject changed/restored drafts and nested prompts. Register completion polling
   before starting a connection worker and cancel it if worker startup fails.
 - Extend headless behavior tests and actual SQLite/JDBC source/frozen smoke
-  assertions without changing diagnostic report check names. Exact feature-CI
-  and portable artifact evidence will be recorded after execution.
+  assertions without changing diagnostic report check names.
 - Local full regression: 633 tests, 618 passed, 15 environment skips, no failures,
   20.926 seconds. The 34 additions (14 input and 20 manager behavior tests) are
-  included in this total. Actual source/frozen GUI and PostgreSQL remain CI gates.
+  included in this total.
+- Feature commit `f1ee4f8183b9349328fd9a7f853ecd0a64455a2a` passed
+  [Reference](https://github.com/EricSeokgon/dbnavi/actions/runs/48772281803) and
+  [Java/PostgreSQL](https://github.com/EricSeokgon/dbnavi/actions/runs/48772281570),
+  plus both same-head PR workflows. Windows Studio: 395 run, 393 passed, 2 skips
+  (39.631 s). Java-enabled full suite: 633 run, 628 passed, 5 Windows-only skips
+  (23.793 s). Actual source Tk, frozen SQLite/JDBC and final ZIP passed. README
+  pins that feature artifact's source, size, checksum and expiration; later
+  documentation/main revisions require their own verification.
 
 ### Studio Windows portable external JDBC (RFC-0036)
 
