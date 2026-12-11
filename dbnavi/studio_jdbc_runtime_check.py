@@ -279,11 +279,35 @@ def _exercise_runtime(report, config, password):
                 manager.variables['audit_db'].set(str(audit_path.resolve()))
                 for key in _CONFIG_FIELDS - {'schema_version'}:
                     manager.variables[key].set(config[key])
+                _require(manager._readiness()[:2] == (True, False), stage)
+                _require(not manager.save_button.instate(('disabled',)) and
+                         manager.test_button.instate(('disabled',)) and
+                         manager.open_button.instate(('disabled',)), stage)
                 manager.save_button.invoke()
                 root.update()
                 _require(len(store.list()) == 1 and manager.selected is not None, stage)
                 _require(manager.selected.config['java_executable'] == config['java_executable'], stage)
                 _require('password' not in manager.selected.config, stage)
+                _require(manager._readiness()[:2] == (True, True), stage)
+                saved_status = manager.status.get()
+                with patch('dbnavi.studio_connections.probe_profile', side_effect=unexpected) as blocked:
+                    manager.variables['java_executable'].set('relative.exe')
+                    _require(manager._readiness()[:2] == (False, False), stage)
+                    _require(manager.save_button.instate(('disabled',)) and
+                             manager.test_button.instate(('disabled',)) and
+                             manager.open_button.instate(('disabled',)), stage)
+                    manager.test_button.invoke()
+                    manager.open_button.invoke()
+                    manager.variables['java_executable'].set(config['java_executable'])
+                    manager.variables['user'].set('alternate_reader' if config['user'] == 'different_reader'
+                                                  else 'different_reader')
+                    _require(manager._readiness()[:2] == (True, False), stage)
+                    manager.test_button.invoke()
+                    manager.open_button.invoke()
+                    manager.variables['user'].set(config['user'])
+                    _require(manager._readiness()[:2] == (True, True), stage)
+                    _require(manager.status.get() == saved_status and
+                             prompt.call_count == 0 and blocked.call_count == 0, stage)
                 if len(password.encode('utf-8')) >= 16:
                     _require(password.encode('utf-8') not in profile_path.read_bytes(), stage)
                 report['checks'].append(stage)

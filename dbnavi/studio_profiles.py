@@ -28,8 +28,17 @@ URL=re.compile(r'jdbc:postgresql://(?:localhost|127\.0\.0\.1):([0-9]{1,5})/([a-z
 USER=re.compile(r'[a-zA-Z_][a-zA-Z0-9_]{0,62}')
 
 
-def invalid():
-    return NaviError('INVALID_ARGUMENT','Invalid local connection profile')
+class ProfileConfigError(NaviError):
+    """A fixed local field key, never the rejected value or exception text."""
+    def __init__(self,field=None):
+        self.field=field if field in ('name','engine','allow_tables','db','jdbc_url',
+                                     'user','schema','wire_jar','driver_jar',
+                                     'java_executable','audit_db') else None
+        super().__init__('INVALID_ARGUMENT','Invalid local connection profile')
+
+
+def invalid(field=None):
+    return ProfileConfigError(field)
 
 
 def unavailable():
@@ -40,21 +49,21 @@ def conflict():
     return NaviError('SQL_DENIED','Profile changed or name already exists; reload before editing')
 
 
-def _text(value,limit):
+def _text(value,limit,field=None):
     if not isinstance(value,str) or not 1<=len(value)<=limit or not value.isprintable():
-        raise invalid()
+        raise invalid(field)
     try:
         value.encode('utf-8')
     except UnicodeError:
-        raise invalid() from None
+        raise invalid(field) from None
     return value
 
 
-def _path(value):
-    p=Path(_text(value,4096))
+def _path(value,field=None,*,resolve=True):
+    p=Path(_text(value,4096,field))
     if not p.is_absolute():
-        raise invalid()
-    return str(p.resolve())
+        raise invalid(field)
+    return str(p.resolve()) if resolve else value
 
 
 def _same_file(left,right):
@@ -72,48 +81,65 @@ def _uuid(value):
         raise invalid() from None
 
 
-def validate_config(config):
-    """Return an independent canonical non-secret config; reject unknown fields."""
+def _validate_config(config,*,resolve_paths):
     if not isinstance(config,dict):
         raise invalid()
     common={'name','engine','allow_tables'}
     engine=config.get('engine')
     fields={'db'} if engine=='sqlite' else {'jdbc_url','user','schema','wire_jar','driver_jar'} if engine=='jdbc' else None
     optional={'audit_db'}|({'java_executable'} if engine=='jdbc' else set())
-    if fields is None or not (common|fields<=set(config)<=common|fields|optional):
+    if fields is None:
+        raise invalid('engine')
+    if not (common|fields<=set(config)<=common|fields|optional):
         raise invalid()
-    name=_text(config['name'],80)
+    name=_text(config['name'],80,'name')
     if name!=name.strip():
-        raise invalid()
+        raise invalid('name')
     tables=config['allow_tables']
     if (not isinstance(tables,list) or not 1<=len(tables)<=100 or
             any(not isinstance(t,str) or not SAFE_IDENT.fullmatch(t) or t.startswith('sqlite_') for t in tables)
             or len(set(tables))!=len(tables)):
-        raise invalid()
+        raise invalid('allow_tables')
     out={'name':name,'engine':engine,'allow_tables':list(tables)}
     if engine=='sqlite':
-        out['db']=_path(config['db'])
+        out['db']=_path(config['db'],'db',resolve=resolve_paths)
     else:
-        url=_text(config['jdbc_url'],256)
+        url=_text(config['jdbc_url'],256,'jdbc_url')
         match=URL.fullmatch(url)
         if not match or not 1<=int(match.group(1))<=65535:
-            raise invalid()
-        user=_text(config['user'],63)
-        schema=_text(config['schema'],63)
-        if (not USER.fullmatch(user) or not SAFE_IDENT.fullmatch(schema)
-                or schema.startswith('pg_') or schema=='information_schema'):
-            raise invalid()
+            raise invalid('jdbc_url')
+        user=_text(config['user'],63,'user')
+        schema=_text(config['schema'],63,'schema')
+        if not USER.fullmatch(user):
+            raise invalid('user')
+        if not SAFE_IDENT.fullmatch(schema) or schema.startswith('pg_') or schema=='information_schema':
+            raise invalid('schema')
         out.update(jdbc_url=url,user=user,schema=schema,
-                   wire_jar=_path(config['wire_jar']),driver_jar=_path(config['driver_jar']))
+                   wire_jar=_path(config['wire_jar'],'wire_jar',resolve=resolve_paths),
+                   driver_jar=_path(config['driver_jar'],'driver_jar',resolve=resolve_paths))
         if 'java_executable' in config:
-            out['java_executable']=_path(config['java_executable'])
+            out['java_executable']=_path(config['java_executable'],'java_executable',resolve=resolve_paths)
     if 'audit_db' in config:
-        out['audit_db']=_path(config['audit_db'])
+        out['audit_db']=_path(config['audit_db'],'audit_db',resolve=resolve_paths)
     try:
         encode(out,MAX_CONFIG)
     except (ValueError,TypeError,UnicodeError):
         raise invalid() from None
     return out
+
+
+def validate_config_syntax(config):
+    """Validate only input syntax and size; never resolve paths or inspect files.
+
+    This does not establish that a file, runtime or source is available. Explicit
+    save/open operations still use validate_config and the existing probe checks.
+    """
+    return _validate_config(config,resolve_paths=False)
+
+
+def validate_config(config):
+    """Return an independent canonical non-secret config; reject unknown fields."""
+    return _validate_config(config,resolve_paths=True)
 
 
 @dataclass(frozen=True)

@@ -323,12 +323,31 @@ def _exercise_runtime(report):
                 root.update()
                 _require(root.focus_lastfor() == manager.entries['name'], stage)
                 _require(tuple(manager.entries['engine']['values']) == ('sqlite',), stage)
+                _require(manager.save_button.instate(('disabled',)) and
+                         manager.test_button.instate(('disabled',)) and
+                         manager.open_button.instate(('disabled',)), stage)
                 manager.variables['name'].set('Portable diagnostic')
                 manager.variables['allow_tables'].set('orders')
                 manager.variables['db'].set(str(source))
+                _require(manager._readiness()[:2] == (True, False), stage)
+                _require(not manager.save_button.instate(('disabled',)) and
+                         manager.open_button.instate(('disabled',)), stage)
                 manager.save_button.invoke()
                 root.update()
                 _require(len(store.list()) == 1 and manager.selected is not None, stage)
+                _require(manager._readiness()[:2] == (True, True), stage)
+                saved_status = manager.status.get()
+                with patch('dbnavi.studio_connections.probe_profile', side_effect=unexpected) as blocked:
+                    manager.variables['allow_tables'].set('customers')
+                    _require(manager._readiness()[:2] == (True, False), stage)
+                    _require(manager.test_button.instate(('disabled',)) and
+                             manager.open_button.instate(('disabled',)), stage)
+                    manager.test_button.invoke()
+                    manager.open_button.invoke()
+                    _require(manager.status.get() == saved_status and blocked.call_count == 0, stage)
+                    manager.variables['allow_tables'].set('orders')
+                    _require(manager._readiness()[:2] == (True, True) and
+                             manager.status.get() == saved_status, stage)
                 manager.open_button.invoke()
                 _pump(root, manager, stage)
                 app = manager.workspace

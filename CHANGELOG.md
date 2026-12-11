@@ -4,6 +4,27 @@ Source snapshots are recorded here; published releases are listed separately on 
 
 ## Unreleased
 
+### Studio connection readiness and guidance (RFC-0037)
+
+- Share pure profile syntax validation with authoritative canonical validation.
+  Show fixed field guidance while editing without filesystem, runtime, source,
+  profile-store or model calls. Preserve optional Java/audit omission and existing
+  profile shape, identifier/URL policy and canonical path validation.
+- Enable Save only for valid draft syntax and Test/Open only for unchanged saved
+  settings. Keep Delete independent from draft validity and show readiness
+  separately from completed or failed operation results.
+- Use fixed connection-manager error guidance instead of SQL-editor guidance.
+  Do not expose raw exception text or claim a specific Java/authentication cause.
+- Recheck password/delete dialog context and saved revision before dispatch;
+  reject changed/restored drafts and nested prompts. Register completion polling
+  before starting a connection worker and cancel it if worker startup fails.
+- Extend headless behavior tests and actual SQLite/JDBC source/frozen smoke
+  assertions without changing diagnostic report check names. Exact feature-CI
+  and portable artifact evidence will be recorded after execution.
+- Local full regression: 633 tests, 618 passed, 15 environment skips, no failures,
+  20.926 seconds. The 34 additions (14 input and 20 manager behavior tests) are
+  included in this total. Actual source/frozen GUI and PostgreSQL remain CI gates.
+
 ### Studio Windows portable external JDBC (RFC-0036)
 
 - Add optional `java_executable` to JDBC profiles, its Browse control and protected

@@ -58,6 +58,11 @@ Explain 선택은 기존 관리형 프로필의 별도 opt-in입니다. 켜지 �
 
 ## PostgreSQL 연결하기
 
+RFC-0037을 포함한 연결 관리자에서는 입력 준비 안내에 따라 필수 설정을 채우고
+저장합니다. 미저장 편집이 있으면 Test/Open이 비활성화되며, 입력 안내는 기존 연결
+결과 메시지와 별도로 표시합니다. 입력 중 파일·Java·DB를 자동 검사하지 않습니다.
+오류별 점검 항목과 확인창 상태 보호는 [연결 관리 가이드](STUDIO_CONNECTIONS.ko.md)에 있습니다.
+
 먼저 loopback 주소에서 실행 중인 PostgreSQL과 조회 권한만 가진 계정, 별도 Java 21
 이상, 현재 DBNavi 소스에 맞는 wire JAR 및 신뢰하는 PostgreSQL JDBC 드라이버 JAR를
 준비합니다. Java와 두 JAR는 프로그램 번들 밖의 영문·숫자 중심 경로에 보관하는

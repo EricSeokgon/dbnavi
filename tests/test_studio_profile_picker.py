@@ -62,6 +62,10 @@ class ProfilePickerTests(unittest.TestCase):
         manager.busy=False
         manager.closed=False
         manager.workspace=None
+        manager._prompting=False
+        manager._updating_form=False
+        manager._form_revision=0
+        manager._form_traces=[]
         manager.variables={name:self.tk.StringVar(master=self.interpreter,value='before '+name) for name in FIELDS}
         manager.variables['engine'].set(engine)
         manager.status=self.tk.StringVar(master=self.interpreter,value='Existing guidance')

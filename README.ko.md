@@ -16,16 +16,17 @@ AI 시대의 범용 데이터베이스 인터페이스를 지향하는 오픈소
 
 ## 현재 개발 상태
 
-**2026-12-10 이번 증분의 기반:** [main `8916e39086e2`](https://github.com/EricSeokgon/dbnavi/commit/8916e39086e262c32dd15af527a3a6122ad0634b).
+**2026-12-11 이번 증분의 기반:** [main `86ed45c43219`](https://github.com/EricSeokgon/dbnavi/commit/86ed45c43219ed54ee81abaebbd582d6ab6a4013).
 연결·AI 입력·감사 보완([#81](https://github.com/EricSeokgon/dbnavi/pull/81)),
 SQL 파일([#82](https://github.com/EricSeokgon/dbnavi/pull/82)),
 표시 CSV([#83](https://github.com/EricSeokgon/dbnavi/pull/83)),
 시작 화면·Windows 포터블([#84](https://github.com/EricSeokgon/dbnavi/pull/84)),
 키보드 탐색·프로필 파일 선택([#86](https://github.com/EricSeokgon/dbnavi/pull/86)),
-배율 대응([#87](https://github.com/EricSeokgon/dbnavi/pull/87))을 main에 통합했습니다.
+배율 대응([#87](https://github.com/EricSeokgon/dbnavi/pull/87)),
+포터블 외부 JDBC([#88](https://github.com/EricSeokgon/dbnavi/pull/88))를 main에 통합했습니다.
 제품 표시 버전은 `0.5.0-alpha.8`로 유지하며, 이 개발 내용은 [Unreleased](CHANGELOG.md)에 기록합니다.
 
-이번 증분 [RFC-0036](docs/rfcs/0036-studio-portable-jdbc.md)과
+이전 증분 [RFC-0036](docs/rfcs/0036-studio-portable-jdbc.md)과
 [PR #88](https://github.com/EricSeokgon/dbnavi/pull/88)은 포터블의 외부 Java 실행
 환경을 분리하고, 선택적인 Java 실행 경로와 실제 frozen PostgreSQL 진단을 추가합니다.
 기능 커밋 [`42ba4b021be3`](https://github.com/EricSeokgon/dbnavi/commit/42ba4b021be3d2bcdd12b23d912d809733e81338)의
@@ -33,11 +34,18 @@ SQL 파일([#82](https://github.com/EricSeokgon/dbnavi/pull/82)),
 아래 다운로드와 근거는 이 정확한 기능 커밋에 귀속되며, 이후 문서·main 빌드는
 각각의 CI·체크섬으로 확인합니다. 자세한 범위는 [개발 현황 12절](docs/STUDIO_STATUS.ko.md)에 기록합니다.
 
+이번 [RFC-0037](docs/rfcs/0037-studio-connection-guidance.md)은 연결 폼의 입력 준비 안내와
+저장 상태별 버튼 제어, 연결 작업에 맞는 고정 오류 안내, 비밀번호·삭제 확인창 이후의
+설정 재확인을 추가합니다. 입력 중에는 파일·Java·DB를 확인하지 않으며, **Save profile**과
+**Test connection / Open workspace**에서 기존 실제 검사를 수행합니다. 로컬 전체 검사는
+633개 중 618개 통과·15개 환경 건너뜀·실패 0개(20.926초)입니다. 현재 기능 커밋의 CI는
+확인 중이며 아래 RFC-0036 ZIP에는 이 새 안내가 포함되지 않습니다.
+
 | 영역 | 구현·검증한 범위 | 상세 안내 |
 |---|---|---|
 | Core Read·연동 | 기능 확인, 허용 테이블·메타데이터, 제한된 파라미터 조회. SQLite 및 Java 21/JDBC PostgreSQL, JSON CLI, 선택형 MCP SDK v2 stdio | [명세](spec/README.md) · [Java/JDBC](java-core/README.md) |
 | 메타데이터·선택 확장 | 객체 ID·선언 FK, PostgreSQL 범용 결과 값, 업무 용어 사전, FK 기반 관계형 읽기, 비실행 Explain | [RFC 목록](docs/rfcs/) · [기능 발견](spec/examples/capabilities.json) |
-| Studio 연결·탐색·ERD | 로컬 프로필 CRUD·접속 검사·작업공간 전환, 허용 객체 탐색, 선언 FK 관계도, 선택형 감사 파일 | [연결](docs/STUDIO_CONNECTIONS.ko.md) · [ERD](docs/STUDIO_ERD.ko.md) |
+| Studio 연결·탐색·ERD | 로컬 프로필 CRUD·접속 검사·작업공간 전환, 입력별 준비 안내·미저장 연결 차단, 허용 객체 탐색, 선언 FK 관계도, 선택형 감사 파일 | [연결](docs/STUDIO_CONNECTIONS.ko.md) · [ERD](docs/STUDIO_ERD.ko.md) |
 | SQL 편집·파일 | 최대 5개 탭, 강조·정리·메타데이터 완성, 결과 검색·정렬, SQL 본문 열기·저장·다른 이름 저장, 미저장 변경 확인 | [SQL 가이드](docs/STUDIO_SQL.ko.md) |
 | 키보드·파일 선택 | F6 포커스 이동, Ctrl+F6 화면 전환, SQL 안의 Ctrl+PageUp/Down 쿼리 탭 전환, F1 도움말. 프로필 Browse 상태 검사·고정 오류 안내 | [Windows 가이드](docs/STUDIO_WINDOWS.ko.md) |
 | 배율·화면 접근 | 글꼴을 측정한 표 행 높이, 작업 버튼 줄바꿈, 시작·연결 폼·일반 작업공간의 로컬 스크롤과 포커스 표시 | [배율 대응 RFC](docs/rfcs/0035-studio-scaled-layout.md). 새 창의 합성 Tk 배율 검사이며 실제 OS DPI 전환은 별도 |

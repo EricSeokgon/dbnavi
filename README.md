@@ -19,24 +19,34 @@ Studio and Core Read/MCP remain read-only; synthetic changes use a separate,
 policy-bound operator workflow. This project is an interface proposal rather than
 an approved industry standard. The source version above is independent of published releases.
 
-## Current development baseline — 2026-12-10
+## Current development baseline — 2026-12-11
 
 The integrated implementation baseline used for this increment is main
-[`8916e39086e262c32dd15af527a3a6122ad0634b`](https://github.com/EricSeokgon/dbnavi/commit/8916e39086e262c32dd15af527a3a6122ad0634b).
+[`86ed45c43219ed54ee81abaebbd582d6ab6a4013`](https://github.com/EricSeokgon/dbnavi/commit/86ed45c43219ed54ee81abaebbd582d6ab6a4013).
 It includes model/input/profile-audit integration in [PR #81](https://github.com/EricSeokgon/dbnavi/pull/81),
 SQL files in [PR #82](https://github.com/EricSeokgon/dbnavi/pull/82), displayed CSV in
 [PR #83](https://github.com/EricSeokgon/dbnavi/pull/83), the desktop launcher and
 Windows portable build in [PR #84](https://github.com/EricSeokgon/dbnavi/pull/84),
 and keyboard navigation/help with guarded profile file selection in
 [PR #86](https://github.com/EricSeokgon/dbnavi/pull/86), and scaled layout in
-[PR #87](https://github.com/EricSeokgon/dbnavi/pull/87). Historical validation below
+[PR #87](https://github.com/EricSeokgon/dbnavi/pull/87), and external portable JDBC in
+[PR #88](https://github.com/EricSeokgon/dbnavi/pull/88). Historical validation below
 retains the exact source revisions to which each result belongs.
 
 The latest work keeps the product and Core Read versions unchanged. SQL files,
 CSV, portable distribution and keyboard navigation are integrated under
 [Unreleased](CHANGELOG.md); this work did not create a release tag or signed installer.
 
-The current source increment, [RFC-0036](docs/rfcs/0036-studio-portable-jdbc.md) in
+The current source increment, [RFC-0037](docs/rfcs/0037-studio-connection-guidance.md),
+adds connection-field readiness, fixed setup guidance and guarded password/delete
+dialogs. Save requires valid input syntax; Test/Open require unchanged saved
+settings. Readiness updates do not resolve paths, inspect files, access a profile
+store, launch Java or contact a source. Explicit operations retain the existing
+canonical-path, revision, runtime, audit and read-policy checks. Local full
+regression passed **633 tests: 618 passed, 15 environment skips, no failures**,
+in **20.926 seconds**. Exact feature-commit CI remains pending.
+
+The preceding [RFC-0036](docs/rfcs/0036-studio-portable-jdbc.md) increment in
 [PR #88](https://github.com/EricSeokgon/dbnavi/pull/88),
 adds an optional explicit Java executable to JDBC profiles, isolates external Java
 from the frozen application's DLL/PATH settings, and enables loopback PostgreSQL
@@ -44,7 +54,7 @@ connections in the portable manager. It also adds a separate, explicitly selecte
 JDBC runtime diagnostic and a disposable Windows PostgreSQL build gate. Java,
 the DBNavi wire JAR and the PostgreSQL driver remain external dependencies.
 
-**Feature-commit validation complete:**
+**Earlier RFC-0036 feature-commit validation complete:**
 [`42ba4b021be3d2bcdd12b23d912d809733e81338`](https://github.com/EricSeokgon/dbnavi/commit/42ba4b021be3d2bcdd12b23d912d809733e81338)
 passed [Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/runs/48535833121)
 and [Java/PostgreSQL CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48535833126),
@@ -54,8 +64,9 @@ The SQLite runtime check stays independent and does not launch Java or contact
 a model. Existing source profiles without an explicit Java path retain their
 Java-on-PATH behavior.
 
-The download below belongs to that exact feature commit. Later documentation
-revisions and main builds require their own CI and artifact evidence.
+The download below belongs to that RFC-0036 feature commit and does **not** include
+the new RFC-0037 connection guidance. Later revisions require their own CI and
+artifact evidence.
 [Detailed scope and earlier results](docs/STUDIO_STATUS.ko.md)
 
 ## What is in this source snapshot?
@@ -64,7 +75,7 @@ revisions and main builds require their own CI and artifact evidence.
 |---|---|---|
 | Core Read and adapters | Capability discovery, schema/table metadata, bounded parameterized reads, JSON schemas/fixtures; SQLite and Java 21/JDBC local PostgreSQL | [Specification](spec/README.md), [Java module](java-core/README.md). Restricted queries and allowlisted objects |
 | Metadata and query extensions | Declared FK metadata, PostgreSQL canonical result values, business glossary, structured FK joins/aggregates, non-executing Explain, audit and diagnostics | [Extension specifications](spec/README.md). Explicit capability/opt-in and source-specific limits |
-| Studio connections | Local profile create/edit/delete/test/open, workspace switching, optional separate Audit DB and explicit Java executable | [Connections](docs/STUDIO_CONNECTIONS.ko.md). No saved passwords; actual frozen loopback PostgreSQL read/audit/history paths verified |
+| Studio connections | Local profile create/edit/delete/test/open, workspace switching, optional Audit DB and Java executable; syntax readiness, fixed field hints and guarded confirmation dialogs | [Connections](docs/STUDIO_CONNECTIONS.ko.md), [RFC-0037](docs/rfcs/0037-studio-connection-guidance.md). No saved passwords; readiness does not probe files or establish connectivity. New feature CI pending |
 | Explorer and ERD | Visible table filtering, column/PK/FK details, declared relation diagrams and drill-down | [ERD](docs/STUDIO_ERD.ko.md). No inferred relationships or schema editing |
 | SQL workspace and files | Up to five tabs, formatting/completion, bind values, local result search/sort, Open SQL / Save SQL / Save SQL as | [SQL guide](docs/STUDIO_SQL.ko.md). UTF-8 SQL text only, 16 KiB; no automatic session restore |
 | Keyboard and file selection | F6 focus movement, Ctrl+F6 workspace views, SQL-only Ctrl+PageUp/Down query tabs, F1 help; guarded profile Browse and fixed error guidance | [Windows guide](docs/STUDIO_WINDOWS.ko.md). Navigation does not dispatch reads or model requests |
@@ -96,6 +107,9 @@ in [PR #88](https://github.com/EricSeokgon/dbnavi/pull/88), including external J
 scaled layout, keyboard navigation and guarded profile file selection.
 It contains **1,008 files**, including `DBNaviStudio.exe`, `_internal`, runtime
 licenses, `manifest.json` and `verification.json`.
+
+**This RFC-0036 archive does not include the RFC-0037 readiness and dialog guards
+in the current source.** That increment requires its own verified Windows build.
 
 The CI build verified the actual frozen EXE and the final extracted ZIP against
 SQLite and a disposable PostgreSQL 17 fixture. Its independent SQLite report
@@ -215,7 +229,25 @@ can create one explicitly. See the [Studio guide](docs/STUDIO.ko.md),
 
 ## Validation and evidence scope
 
-### Current external-JDBC increment
+### Current connection-guidance increment
+
+[RFC-0037](docs/rfcs/0037-studio-connection-guidance.md) adds pure input/size
+validation, readiness-based Save/Test/Open controls, separate operation status,
+fixed manager-specific errors and post-dialog context/revision checks. Tests
+cover zero automatic filesystem/store/process/source/model activity, invalid and
+unsaved drafts, cancellation, changed-and-restored fields, profile/scope/revision
+changes during dialogs, privacy and existing profile compatibility.
+
+Local full regression ran **633 tests: 618 passed, 15 environment skips, no
+failures**, in **20.926 seconds**. The **34 new tests** comprise 14 pure input/error
+checks and 20 manager checks, including poll registration before worker start and
+failure cleanup. These counts are included in the full suite, not added to it.
+Exact feature-commit CI remains pending.
+Existing source Tk and frozen SQLite/JDBC/ZIP gates remain required with their
+current report schemas and check names. The older results below and download above
+do not establish verification of the new guidance.
+
+### Earlier external-JDBC increment (RFC-0036)
 
 The CI results below belong to feature commit
 `42ba4b021be3d2bcdd12b23d912d809733e81338` in PR #88. The Windows 2025 job
@@ -224,7 +256,7 @@ digest-pinned PostgreSQL JDBC 42.7.15 driver, and passed both SQLite and JDBC
 diagnostics in the copied EXE and final extracted ZIP. Local regression is
 separate evidence. Repeated runs and skipped checks are not added to pass counts.
 
-The current local full regression ran **599 tests: 584 passed, 15 environment
+The RFC-0036 local full regression ran **599 tests: 584 passed, 15 environment
 skips, no failures**, in **22.236 seconds**. The **44 added checks** cover external
 process isolation, JDBC diagnostics and their private-data-safe observer,
 packaging, the Windows fixture, profile compatibility and launcher dispatch.
@@ -255,8 +287,8 @@ that Windows OS DPI settings or mixed-DPI monitor transitions were tested.
 
 Historical RFC-0033 portable, RFC-0034 keyboard and RFC-0035 layout results, including their exact
 commits and earlier artifact checksums, remain in [Studio status](docs/STUDIO_STATUS.ko.md).
-The new feature evidence above does not imply that a later documentation commit
-or main build has already passed verification.
+The RFC-0036 evidence above does not establish verification of RFC-0037 or a later
+documentation/main revision.
 
 To run the Python regression from the repository root, include the optional JSON
 envelope test dependency:
@@ -341,7 +373,7 @@ license and the license text is included.
 ## Next development priorities
 
 1. Validate native Windows 125%/150% DPI, mixed-monitor movement, file dialogs, physical keyboard focus and accessibility beyond the passed synthetic Tk scaling checks.
-2. Improve portable connection lifecycle and prerequisite guidance, including repeated open/disconnect/switch behavior with external Java installations.
+2. Exercise the new connection guidance and repeated open/disconnect/switch behavior with external Java installations on user machines; syntax readiness does not check runtime availability or credentials.
 3. Define versioned distribution, signing, installer/uninstaller and update procedures.
 4. Expand real-model evaluation to broader questions, repeats and PostgreSQL scenarios.
 
@@ -540,6 +572,24 @@ then repeats the actual frozen checks after ZIP extraction. Both Java and JARs
 remain outside the deliverable. Feature commit `42ba4b021be3d2bcdd12b23d912d809733e81338`
 passed the exact-head source and frozen workflows linked above; no new release
 tag or real-model quality result is claimed.
+
+#### Unreleased: connection readiness and guarded dialogs
+
+[RFC-0037](docs/rfcs/0037-studio-connection-guidance.md) adds fixed guidance for
+profile names, allowed tables, local JDBC URLs, reader/schema identifiers and
+absolute file paths. The Save button requires valid syntax; Test/Open require
+the saved settings to match the current form. Delete remains available for a
+selected supported profile even when its unsaved draft is invalid. A separate
+readiness line preserves the last operation result.
+
+Password and delete confirmations retain their original profile, form revision
+and scope, and reject stale dialog results before dispatch or deletion. Existing
+saved-revision checks remain authoritative. Error messages use fixed allowlisted
+codes without raw exceptions or an inferred authentication/Java diagnosis.
+Typing does not inspect files or run a connection check; existing explicit
+Save/Test/Open validation still applies. This source change keeps the profile
+format and product/specification versions unchanged. Feature CI is pending;
+the RFC-0036 ZIP linked above does not contain this increment.
 
 ### v0.5.0-alpha.3: filtered explorer and declared FK diagram
 Search visible tables by name/schema and build a metadata-only ERD for 1–12 filtered tables. Inspect ordered declared FK pairs, including composite and self references; implicit target columns remain unnamed. Select an edge or drill into table details. No inferred cardinality, row reads or writes. See [RFC-0021](docs/rfcs/0021-studio-erd.md) and [Korean guide](docs/STUDIO_ERD.ko.md).

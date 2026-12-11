@@ -48,6 +48,46 @@ Disconnect / Profiles를 누르면 기존 조회 창을 닫고 연결 관리자�
 새 연결에는 이전 SQL, 바인딩 값, 결과 Grid, 로드한 이력이 남지 않습니다.
 수정은 저장 후 적용되며 Delete는 프로파일만 삭제합니다.
 
+### 입력 준비 안내와 버튼 상태
+
+[RFC-0037](rfcs/0037-studio-connection-guidance.md)을 포함하는 연결 관리자는 버튼 위에
+입력 준비 상태를 별도로 표시합니다. 이 안내가 바뀌어도 하단의 연결 성공·실패 결과를
+지우지 않습니다. 파일 선택·편집은 새 연결을 시작하지 않습니다.
+
+| 표시 상태 | 다음 동작 |
+|---|---|
+| 이름·허용 테이블·주소·계정·경로 형식 안내 | 안내한 입력을 수정합니다. 유효한 입력 형식이 갖춰져야 Save profile이 활성화됩니다. |
+| Save this profile before testing or opening. | 새 설정을 Save profile로 저장합니다. |
+| Save edited settings before testing or opening. | 변경한 설정을 저장합니다. Test/Open은 미저장 상태에서 비활성화됩니다. |
+| Saved settings are ready. | 저장된 설정으로 Test connection 또는 Open workspace를 직접 누릅니다. 실제 접속 성공을 뜻하는 문구는 아닙니다. |
+
+준비 안내는 입력 형식과 저장된 값의 일치만 확인합니다. 입력할 때 파일의 존재·권한,
+Java 버전·PATH, JAR 내용, DB·감사 파일이나 비밀번호를 검사하지 않습니다. Save와
+Test/Open의 기존 경로 정규화·파일 분리·프로필 revision·원천 검사는 그대로 수행합니다.
+Java 입력은 선택 사항이며 비워 둔 기존 JDBC 프로필도 사용할 수 있습니다.
+
+비밀번호 또는 삭제 확인창이 열린 동안에는 중복 작업을 시작하지 않습니다. 확인창
+전후로 선택 프로필·입력·지원 범위·창 상태를 비교하고, 입력을 바꿨다가 되돌린 경우도
+해당 작업을 취소합니다. 저장소에서 프로필이 수정됐다면 다시 불러와 확인합니다.
+잘못된 미저장 초안이 있어도 **Delete**는 별도 확인 후 선택한 저장 프로필만 삭제할 수 있습니다.
+
+### 연결 오류 확인
+
+연결 관리자는 오류 코드에 맞는 고정 안내를 표시하며 원본 예외·명령·비밀번호나 경로를
+오류 메시지에 덧붙이지 않습니다. 다음 안내는 점검할 항목이며 실제 원인을 단정한 진단은 아닙니다.
+
+| 오류 코드 | 확인할 내용 |
+|---|---|
+| INVALID_ARGUMENT | 연결 입력 형식을 확인하고 유효한 설정을 저장합니다. SQL 편집 안내로 표시하지 않습니다. |
+| SQL_DENIED | 저장 프로필을 Reload하고 읽기 계정·허용 범위를 확인합니다. 저장할 때는 이름 중복도 확인합니다. |
+| SOURCE_UNAVAILABLE · JDBC | 로컬 PostgreSQL, 읽기 계정, Java·두 JAR, 선택형 Audit DB를 확인합니다. Java executable로 기존 Java 21 이상 실행 파일을 지정할 수 있습니다. |
+| SOURCE_UNAVAILABLE · SQLite | SQLite 파일과 읽기 권한, 선택형 Audit DB를 확인합니다. |
+| QUERY_TIMEOUT | 제한 시간 안에 연결 검사를 마치지 못했습니다. 로컬 원천 상태를 확인한 뒤 직접 다시 검사합니다. |
+
+이 안내만으로 비밀번호 오류, Java 버전 또는 파일 손상을 확정하지 않습니다.
+Java/JAR 경로의 Windows 문자 집합 제약과 상세 진단은 아래 PostgreSQL 절 및
+[Windows 가이드](STUDIO_WINDOWS.ko.md)를 따릅니다.
+
 ## 3. PostgreSQL 연결
 
 loopback 주소에서 실행하는 PostgreSQL과 기존 읽기 전용 계정을 준비합니다.

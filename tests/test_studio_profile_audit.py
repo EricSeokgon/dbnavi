@@ -267,8 +267,10 @@ class ProfileAuditManagerTests(ProfileAuditFixture):
         manager.supported_engines=('sqlite','jdbc')
         manager.selected=None;manager.records={};manager.workspace=None
         manager.busy=False;manager.closed=False
+        manager._form_revision=0;manager._updating_form=False;manager._prompting=False
         manager.variables={name:tk.StringVar(master=interpreter) for name in FIELDS}
         manager.status=tk.StringVar(master=interpreter)
+        manager.readiness=tk.StringVar(master=interpreter)
         manager.entries={name:Mock() for name in FIELDS}
         manager.pick_buttons={name:Mock() for name in ('db','wire_jar','driver_jar','audit_db')}
         manager.listbox=Mock()
@@ -276,6 +278,8 @@ class ProfileAuditManagerTests(ProfileAuditFixture):
         manager.listbox.get_children.return_value=()
         for name in ('new_button','reload_button','save_button','delete_button','test_button','open_button'):
             setattr(manager,name,Mock())
+        manager._form_traces=[(variable,variable.trace_add('write',manager._changed))
+                              for variable in manager.variables.values()]
         manager.new()
         self.manager=manager
 
