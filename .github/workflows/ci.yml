@@ -98,11 +98,49 @@ jobs:
           }
           ('zip_path=' + $taskResult.archive.path) | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding UTF8
           ('zip_sha256=' + $taskResult.archive.sha256) | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding UTF8
+          ('build_result_path=' + (Join-Path $taskOutput 'build-result.json')) | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding UTF8
+      - name: Stage exact verified bytes and final verification provenance
+        id: promotion
+        shell: pwsh
+        env:
+          DBNAVI_BUILD_RESULT: ${{ steps.bundle.outputs.build_result_path }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $taskStage = Join-Path $env:RUNNER_TEMP ('dbnavi-release-assets-' + $env:GITHUB_RUN_ID + '-' + $env:GITHUB_RUN_ATTEMPT)
+          python -m scripts.release_portable stage-ci --build-result $env:DBNAVI_BUILD_RESULT --output-directory $taskStage
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Upload the verified portable ZIP
         id: artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: ${{ steps.bundle.outputs.zip_path }}
+          path: ${{ steps.promotion.outputs.zip_path }}
+          archive: false
+          retention-days: 14
+          if-no-files-found: error
+      - name: Upload the verified portable checksum
+        id: checksum
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ steps.promotion.outputs.checksum_path }}
+          archive: false
+          retention-days: 14
+          if-no-files-found: error
+      - name: Bind final verification to immutable uploaded artifact IDs
+        shell: pwsh
+        env:
+          DBNAVI_PROVENANCE: ${{ steps.promotion.outputs.provenance_path }}
+          DBNAVI_ZIP_ARTIFACT_ID: ${{ steps.artifact.outputs.artifact-id }}
+          DBNAVI_ZIP_DIGEST: ${{ steps.artifact.outputs.artifact-digest }}
+          DBNAVI_CHECKSUM_ARTIFACT_ID: ${{ steps.checksum.outputs.artifact-id }}
+          DBNAVI_CHECKSUM_DIGEST: ${{ steps.checksum.outputs.artifact-digest }}
+        run: |
+          python -m scripts.release_portable seal-ci --provenance $env:DBNAVI_PROVENANCE
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Upload sealed final verification provenance
+        id: provenance
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ steps.promotion.outputs.provenance_path }}
           archive: false
           retention-days: 14
           if-no-files-found: error
@@ -112,13 +150,19 @@ jobs:
           DBNAVI_PORTABLE_URL: ${{ steps.artifact.outputs.artifact-url }}
           DBNAVI_PORTABLE_SHA: ${{ steps.bundle.outputs.zip_sha256 }}
           DBNAVI_ARTIFACT_DIGEST: ${{ steps.artifact.outputs.artifact-digest }}
+          DBNAVI_CHECKSUM_URL: ${{ steps.checksum.outputs.artifact-url }}
+          DBNAVI_PROVENANCE_URL: ${{ steps.provenance.outputs.artifact-url }}
         run: |
           @(
             '## Windows x64 SQLite and external JDBC portable preview'
             ('Source commit: ' + $env:GITHUB_SHA)
             ('[Download the verified ZIP](' + $env:DBNAVI_PORTABLE_URL + ')')
+            ('[Release checksum](' + $env:DBNAVI_CHECKSUM_URL + ')')
+            ('[Final verification and provenance](' + $env:DBNAVI_PROVENANCE_URL + ')')
+            ('Producing run/attempt: ' + $env:GITHUB_RUN_ID + '/' + $env:GITHUB_RUN_ATTEMPT)
             ('ZIP SHA-256: ' + $env:DBNAVI_PORTABLE_SHA)
             ('Actions artifact digest: ' + $env:DBNAVI_ARTIFACT_DIGEST)
+            'CI filenames identify the producing attempt. Rename the ZIP to DBNaviStudio-windows-x64.zip before checking the unchanged release checksum.'
             'Includes Python and Tcl/Tk. PostgreSQL uses separately installed Java 21 and operator-selected JARs.'
             'The copied bundle and final archived EXE both passed live PostgreSQL checks. Java, JARs and databases are not bundled.'
             'Unsigned portable preview; no installer or release tag.'
