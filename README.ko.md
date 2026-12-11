@@ -16,28 +16,42 @@ AI 시대의 범용 데이터베이스 인터페이스를 지향하는 오픈소
 
 ## 현재 개발 상태
 
-**2026-12-10 이번 증분의 기반:** [main `8916e39086e2`](https://github.com/EricSeokgon/dbnavi/commit/8916e39086e262c32dd15af527a3a6122ad0634b).
+**2026-12-11 이번 증분의 기반:** [main `86ed45c43219`](https://github.com/EricSeokgon/dbnavi/commit/86ed45c43219ed54ee81abaebbd582d6ab6a4013).
 연결·AI 입력·감사 보완([#81](https://github.com/EricSeokgon/dbnavi/pull/81)),
 SQL 파일([#82](https://github.com/EricSeokgon/dbnavi/pull/82)),
 표시 CSV([#83](https://github.com/EricSeokgon/dbnavi/pull/83)),
 시작 화면·Windows 포터블([#84](https://github.com/EricSeokgon/dbnavi/pull/84)),
 키보드 탐색·프로필 파일 선택([#86](https://github.com/EricSeokgon/dbnavi/pull/86)),
-배율 대응([#87](https://github.com/EricSeokgon/dbnavi/pull/87))을 main에 통합했습니다.
+배율 대응([#87](https://github.com/EricSeokgon/dbnavi/pull/87)),
+포터블 외부 JDBC([#88](https://github.com/EricSeokgon/dbnavi/pull/88))를 main에 통합했습니다.
 제품 표시 버전은 `0.5.0-alpha.8`로 유지하며, 이 개발 내용은 [Unreleased](CHANGELOG.md)에 기록합니다.
 
-이번 증분 [RFC-0036](docs/rfcs/0036-studio-portable-jdbc.md)과
+이전 증분 [RFC-0036](docs/rfcs/0036-studio-portable-jdbc.md)과
 [PR #88](https://github.com/EricSeokgon/dbnavi/pull/88)은 포터블의 외부 Java 실행
 환경을 분리하고, 선택적인 Java 실행 경로와 실제 frozen PostgreSQL 진단을 추가합니다.
 기능 커밋 [`42ba4b021be3`](https://github.com/EricSeokgon/dbnavi/commit/42ba4b021be3d2bcdd12b23d912d809733e81338)의
 실제 Windows EXE와 최종 ZIP에서 SQLite·PostgreSQL 검증을 완료했습니다.
-아래 다운로드와 근거는 이 정확한 기능 커밋에 귀속되며, 이후 문서·main 빌드는
-각각의 CI·체크섬으로 확인합니다. 자세한 범위는 [개발 현황 12절](docs/STUDIO_STATUS.ko.md)에 기록합니다.
+이전 검증 근거는 이 정확한 기능 커밋에 귀속됩니다. 자세한 범위는
+[개발 현황 12절](docs/STUDIO_STATUS.ko.md)에 기록하며, 아래 다운로드는 새 RFC-0037 빌드입니다.
+
+이번 [RFC-0037](docs/rfcs/0037-studio-connection-guidance.md)은 연결 폼의 입력 준비 안내와
+저장 상태별 버튼 제어, 연결 작업에 맞는 고정 오류 안내, 비밀번호·삭제 확인창 이후의
+설정 재확인을 추가합니다. 입력 중에는 파일·Java·DB를 확인하지 않으며, **Save profile**과
+**Test connection / Open workspace**에서 기존 실제 검사를 수행합니다. 로컬 전체 검사는
+633개 중 618개 통과·15개 환경 건너뜀·실패 0개(20.926초)입니다.
+[PR #91](https://github.com/EricSeokgon/dbnavi/pull/91)의 기능 커밋
+[`f1ee4f8183b9`](https://github.com/EricSeokgon/dbnavi/commit/f1ee4f8183b9349328fd9a7f853ecd0a64455a2a)은
+[Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/runs/48772281803)에서
+실제 Windows 화면·포터블 EXE·최종 ZIP 검증을 통과했습니다.
+[Java/PostgreSQL CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48772281570)와
+동일한 head의 두 PR workflow도 통과했습니다. 정확한 실행 근거는
+[개발 현황 13절](docs/STUDIO_STATUS.ko.md)에 기록하며, 이후 문서·main 커밋은 별도 CI로 확인합니다.
 
 | 영역 | 구현·검증한 범위 | 상세 안내 |
 |---|---|---|
 | Core Read·연동 | 기능 확인, 허용 테이블·메타데이터, 제한된 파라미터 조회. SQLite 및 Java 21/JDBC PostgreSQL, JSON CLI, 선택형 MCP SDK v2 stdio | [명세](spec/README.md) · [Java/JDBC](java-core/README.md) |
 | 메타데이터·선택 확장 | 객체 ID·선언 FK, PostgreSQL 범용 결과 값, 업무 용어 사전, FK 기반 관계형 읽기, 비실행 Explain | [RFC 목록](docs/rfcs/) · [기능 발견](spec/examples/capabilities.json) |
-| Studio 연결·탐색·ERD | 로컬 프로필 CRUD·접속 검사·작업공간 전환, 허용 객체 탐색, 선언 FK 관계도, 선택형 감사 파일 | [연결](docs/STUDIO_CONNECTIONS.ko.md) · [ERD](docs/STUDIO_ERD.ko.md) |
+| Studio 연결·탐색·ERD | 로컬 프로필 CRUD·접속 검사·작업공간 전환, 입력별 준비 안내·미저장 연결 차단, 허용 객체 탐색, 선언 FK 관계도, 선택형 감사 파일 | [연결](docs/STUDIO_CONNECTIONS.ko.md) · [ERD](docs/STUDIO_ERD.ko.md) |
 | SQL 편집·파일 | 최대 5개 탭, 강조·정리·메타데이터 완성, 결과 검색·정렬, SQL 본문 열기·저장·다른 이름 저장, 미저장 변경 확인 | [SQL 가이드](docs/STUDIO_SQL.ko.md) |
 | 키보드·파일 선택 | F6 포커스 이동, Ctrl+F6 화면 전환, SQL 안의 Ctrl+PageUp/Down 쿼리 탭 전환, F1 도움말. 프로필 Browse 상태 검사·고정 오류 안내 | [Windows 가이드](docs/STUDIO_WINDOWS.ko.md) |
 | 배율·화면 접근 | 글꼴을 측정한 표 행 높이, 작업 버튼 줄바꿈, 시작·연결 폼·일반 작업공간의 로컬 스크롤과 포커스 표시 | [배율 대응 RFC](docs/rfcs/0035-studio-scaled-layout.md). 새 창의 합성 Tk 배율 검사이며 실제 OS DPI 전환은 별도 |
@@ -60,10 +74,11 @@ SQL 파일([#82](https://github.com/EricSeokgon/dbnavi/pull/82)),
 
 ### Windows 포터블 빠른 실행
 
-[검증된 RFC-0036 기능 빌드 ZIP 다운로드](https://github.com/EricSeokgon/dbnavi/actions/runs/48535833121/artifacts/16401445326)
-— `DBNaviStudio-windows-x64.zip`, **14,325,960바이트·1,008개 파일**.
-[PR #88](https://github.com/EricSeokgon/dbnavi/pull/88)의 기능 커밋
-`42ba4b021be3d2bcdd12b23d912d809733e81338`로 빌드했으며 외부 JDBC·키보드·배율 대응을 포함합니다.
+[검증된 RFC-0037 기능 빌드 ZIP 다운로드](https://github.com/EricSeokgon/dbnavi/actions/runs/48772281803/artifacts/16517338935)
+— `DBNaviStudio-windows-x64.zip`, **14,336,712바이트·1,008개 파일**.
+[PR #91](https://github.com/EricSeokgon/dbnavi/pull/91)의 기능 커밋
+`f1ee4f8183b9349328fd9a7f853ecd0a64455a2a`로 빌드했으며 연결 입력 안내·확인창 보호와
+기존 외부 JDBC·키보드·배율 대응을 포함합니다.
 
 1. ZIP **전체**를 새 폴더에 풉니다. `DBNaviStudio.exe`와 `_internal` 폴더를 함께 유지합니다.
 2. `DBNaviStudio/DBNaviStudio.exe`를 실행합니다.
@@ -83,13 +98,13 @@ Windows Java의 문자 집합 제한을 피하려면 외부 Java와 JAR는 영�
 서명 없는 포터블 미리보기이며 설치 프로그램이나 자동 업데이트는 제공하지 않습니다.
 
 다운로드에는 GitHub 로그인과 저장소 읽기 권한이 필요합니다. 이 CI 산출물은 **14일 보관**하며,
-위 파일의 만료 시각은 **2026-12-24 20:30:40 KST**입니다. 만료된 경우
+위 파일의 만료 시각은 **2026-12-25 20:23:08 KST**입니다. 만료된 경우
 [Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/workflows/ci.yml)의 성공한 **main** 실행에서
 산출물과 해당 소스 SHA를 확인하거나 [Windows 빌드 가이드](docs/STUDIO_WINDOWS.ko.md)를 따릅니다.
 고정된 위 ZIP의 SHA-256은 다음과 같으며 다른 커밋의 빌드에 재사용하지 않습니다.
 
 ```text
-0fee245a69731d87c70018feeb6aca6a50673e8782997382ec0d00219d08e393
+7576ae6f78799dd144cf33c0836722d55a9f68178cb68d4e85b17cbe6f65373c
 ```
 
 `--check-runtime REPORT.json`을 사용하는 내장 진단, GUI EXE의 종료 코드 확인,

@@ -1,8 +1,8 @@
 # Studio Windows 포터블 실행 가이드
 
-상태: RFC-0036 외부 JDBC 지원은 기능 커밋 `42ba4b02`의 실제 Windows 포터블 EXE와
-최종 ZIP에서 SQLite·PostgreSQL 진단을 모두 통과했습니다. RFC-0035의 배율 대응도
-이 빌드에 포함합니다. 아래 최신 기능 ZIP과 기존 RFC-0035 SQLite 산출물을 구분합니다.
+상태: RFC-0037 연결 입력 안내는 기능 커밋 `f1ee4f81`의 실제 Windows 포터블 EXE와
+최종 ZIP에서 SQLite·PostgreSQL 진단을 모두 통과했습니다. RFC-0036 외부 JDBC 및
+RFC-0035 배율 대응을 포함합니다. 아래 최신 기능 ZIP과 이전 산출물을 구분합니다.
 정확한 커밋·CI·산출물 근거는 [Studio 개발 현황](STUDIO_STATUS.ko.md)에 기록합니다.
 
 ## 실행 범위
@@ -57,6 +57,11 @@ Explain 선택은 기존 관리형 프로필의 별도 opt-in입니다. 켜지 �
 정책을 유지하며, 켜더라도 실제 실행이나 자동 튜닝을 허용하는 것은 아닙니다.
 
 ## PostgreSQL 연결하기
+
+RFC-0037을 포함한 연결 관리자에서는 입력 준비 안내에 따라 필수 설정을 채우고
+저장합니다. 미저장 편집이 있으면 Test/Open이 비활성화되며, 입력 안내는 기존 연결
+결과 메시지와 별도로 표시합니다. 입력 중 파일·Java·DB를 자동 검사하지 않습니다.
+오류별 점검 항목과 확인창 상태 보호는 [연결 관리 가이드](STUDIO_CONNECTIONS.ko.md)에 있습니다.
 
 먼저 loopback 주소에서 실행 중인 PostgreSQL과 조회 권한만 가진 계정, 별도 Java 21
 이상, 현재 DBNavi 소스에 맞는 wire JAR 및 신뢰하는 PostgreSQL JDBC 드라이버 JAR를
@@ -335,7 +340,30 @@ RFC-0034의 생성된 Tk 키 이벤트 검사는 소스 Windows와 frozen EXE에
 이는 사용자 장비의 실제 키 입력·네이티브 파일 선택창·화면 배율/DPI·스크린리더를
 수동 확인한 근거와 구분합니다. 실제 Ollama 품질 평가도 별도로 기록합니다.
 
-### RFC-0036 검증 산출물
+### RFC-0037 검증 산출물
+
+[PR #91](https://github.com/EricSeokgon/dbnavi/pull/91)의 기능 커밋
+`f1ee4f8183b9349328fd9a7f853ecd0a64455a2a`는
+[Windows 포터블 job](https://github.com/EricSeokgon/dbnavi/actions/runs/48772281803/job/149939201038)에서
+복사한 번들과 최종 ZIP의 실제 EXE 실행을 모두 통과했습니다. 기존 SQLite 13개·JDBC 11개
+진단 단계에 새 입력 준비·미저장 연결 차단·완료 상태 보존 검사를 포함하며,
+최종 ZIP 검증 12개와 임시 PostgreSQL 종료를 확인했습니다.
+
+| 항목 | 확인한 값 |
+|---|---|
+| 다운로드 | [DBNaviStudio-windows-x64.zip](https://github.com/EricSeokgon/dbnavi/actions/runs/48772281803/artifacts/16517338935) |
+| 검증 범위 | `sqlite_jdbc_external_portable` |
+| 소스 커밋 | `f1ee4f8183b9349328fd9a7f853ecd0a64455a2a` |
+| ZIP 크기 / 파일 수 | 14,336,712 bytes / 1,008개 |
+| ZIP SHA-256 | `7576ae6f78799dd144cf33c0836722d55a9f68178cb68d4e85b17cbe6f65373c` |
+| 산출물 만료 | 2026-12-25 20:23:08 KST |
+
+소스 SHA·크기·digest를 빌드 보고서와 산출물 API에서 대조했습니다. Windows 소스 검사는
+395개 중 393개 통과·2개 플랫폼 건너뜀(39.631초)이며 실제 Tk 배율·키보드 진단도 통과했습니다.
+준비 안내는 파일 존재·Java/JAR 버전·인증 성공을 확정하는 진단이 아닙니다. 자동화 검사와
+사용자 장비의 네이티브 대화상자·실제 OS DPI 확인은 별도로 관리합니다.
+
+### 이전 RFC-0036 검증 산출물
 
 [PR #88](https://github.com/EricSeokgon/dbnavi/pull/88)의 기능 커밋
 `42ba4b021be3d2bcdd12b23d912d809733e81338`은

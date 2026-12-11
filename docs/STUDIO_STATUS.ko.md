@@ -1,6 +1,6 @@
 # DBNavi Studio 개발 현황과 검증 범위
 
-확인일: 2026-12-10 (Asia/Seoul).
+확인일: 2026-12-11 (Asia/Seoul).
 
 기준 버전은 `v0.5.0-alpha.8`입니다. 원격 기준 소스, 이후 로컬 보완,
 운영자가 실제 장비에서 확인한 결과를 구분합니다. 기능 구현 수만으로
@@ -21,7 +21,8 @@ P0 통합 기준은 [PR #81](https://github.com/EricSeokgon/dbnavi/pull/81)을
 이 결과는 P0 통합 기준의 근거이며, 이후 RFC-0031 SQL 파일 및 RFC-0032 CSV
 기능의 검증을 대신하지 않습니다. SQL 파일 통합 기준과 새 CSV 상태는 각각
 7절과 8절에 기록하며, 시작 화면·Windows 포터블은 9절에 기록합니다.
-키보드 탐색은 10절, 배율 대응은 11절, 포터블 외부 Java/PostgreSQL 증분은 12절에 기록합니다.
+키보드 탐색은 10절, 배율 대응은 11절, 포터블 외부 Java/PostgreSQL 증분은 12절,
+연결 입력·오류 안내는 13절에 기록합니다.
 새 변경은 해당 커밋의 두 필수 workflow와 실제 실행
 단계를 다시 확인합니다. 이전 원격 기준은
 `fbac5152439d8265c504f1978600c8f4cdc3f503`이며 당시
@@ -626,7 +627,57 @@ Tcl/Tk 8.6.15, SQLite 3.49.1이며 검증 scope는 `sqlite_jdbc_external_portabl
 환경 검사 13개와 새 Windows 전용 2개가 포함됩니다. 이 로컬 수치는 실제
 Windows/native API·Tk/PostgreSQL 실행 결과를 대신하지 않습니다.
 
-## 13. 후속 후보
+## 13. 연결 입력 준비와 오류 안내 — RFC-0037
+
+**상태: 구현·로컬 회귀 및 정확한 기능 커밋의 네 가지 필수 CI·실제 포터블 검증 완료.**
+2026-12-11의 기반은 [PR #88](https://github.com/EricSeokgon/dbnavi/pull/88)을 통합한
+main `86ed45c43219ed54ee81abaebbd582d6ab6a4013`입니다.
+[설계](rfcs/0037-studio-connection-guidance.md)는 제품 버전·프로필 형식·Core Read 계약을 유지합니다.
+
+- 입력할 때 공유 문법 검사로 고정된 필드 안내를 표시합니다. 경로 해석·파일 검사,
+  저장소·Java·원천·모델 호출은 하지 않습니다. 실제 검사는 명시적 Save/Test/Open에 남습니다.
+- 유효한 초안만 Save를 허용하고, 저장된 설정과 같을 때만 Test/Open을 활성화합니다.
+  Delete는 저장 프로필에 대한 별도 동작이며 잘못된 미저장 초안에 막히지 않습니다.
+- 준비 안내와 연결 결과를 분리해 입력 편집이 완료·실패 상태를 지우지 않도록 합니다.
+  연결 오류에는 SQL 편집 문구 대신 해당 작업의 고정 점검 안내를 사용합니다.
+- 비밀번호·삭제 확인창 전후의 선택·입력·지원 범위·창 상태와 저장 revision을 재확인합니다.
+  편집 후 원복, 중복 확인창, 변경된 프로필을 통한 작업 시작을 거부합니다.
+- 완료 콜백을 등록한 후 연결 worker를 시작합니다. 등록 실패 시 worker를 시작하지 않으며,
+  worker 시작 실패 시 등록한 콜백을 취소합니다.
+
+새 검사는 입력 문법·오류 안내 14개, Tcl 변수·임시 저장소를 사용하는 관리자 동작 20개로
+총 34개입니다. 로컬 전체 회귀는 **633개 중 618개 통과·15개 환경 건너뜀·실패 0개**,
+20.926초입니다. 새 검사 수를 전체 결과에 더하지 않습니다. 실제 SQLite/JDBC
+화면 및 포터블 진단에는 기존 단계 안에 준비 안내·버튼 상태·오류/완료 상태 보존 검사를
+추가합니다. 기존 SQLite 13개·JDBC 11개 보고서 이름과 최종 ZIP 검사 계약을 변경하지 않습니다.
+입력 준비는 파일 존재·JAR 내용·Java 버전·인증 성공을 보장하지 않으며, 사용자 Windows의
+네이티브 대화상자·실제 OS DPI·모델 품질 평가는 별도입니다. 12절의 RFC-0036 ZIP은 이
+새 안내의 실행 검증 근거가 아닙니다.
+
+기능 커밋 [`f1ee4f8183b9349328fd9a7f853ecd0a64455a2a`](https://github.com/EricSeokgon/dbnavi/commit/f1ee4f8183b9349328fd9a7f853ecd0a64455a2a)은
+[PR #91](https://github.com/EricSeokgon/dbnavi/pull/91)에서 검토하며,
+[push Reference](https://github.com/EricSeokgon/dbnavi/actions/runs/48772281803)와
+[PR Reference](https://github.com/EricSeokgon/dbnavi/actions/runs/48772285509)가 모두 통과했습니다.
+같은 head의 [push Java/PostgreSQL](https://github.com/EricSeokgon/dbnavi/actions/runs/48772281570)과
+[PR Java/PostgreSQL](https://github.com/EricSeokgon/dbnavi/actions/runs/48772285798)도 모두 통과했습니다.
+
+| 검사 | 해당 기능 커밋의 결과 |
+|---|---|
+| Windows Studio 회귀 | 395개 중 393개 통과·2개 플랫폼 건너뜀, 39.631초 |
+| Java 환경 전체 회귀 | 633개 중 628개 통과·Windows 전용 5개 건너뜀, 23.793초. 별도 PostgreSQL 변경 적용 9/9 통과, 79.175초 |
+| 실제 Tk | Linux 화면, Windows 소스 시작·프로필 관리·읽기·SQL/CSV·키보드·100/125/150% 배율 검사 통과 |
+| 실제 PostgreSQL 연동 | JDBC/MCP 및 Tk SQLite/PostgreSQL 탐색·SQL/CSV·AI·연결 준비/감사·성능·이력·합성 변경 경로 통과 |
+| 실제 frozen EXE·최종 ZIP | SQLite 13개·JDBC 11개 기존 단계에 새 준비 안내·버튼 차단 검사를 포함해 통과. 최종 ZIP 12개 검증과 소유한 임시 PostgreSQL 종료 확인 |
+
+[새 기능 ZIP](https://github.com/EricSeokgon/dbnavi/actions/runs/48772281803/artifacts/16517338935)은
+**14,336,712바이트·1,008개 파일**이며 SHA-256은
+`7576ae6f78799dd144cf33c0836722d55a9f68178cb68d4e85b17cbe6f65373c`입니다.
+보관 만료는 **2026-12-25 20:23:08 KST**이고, 빌드 보고서의 소스·크기·SHA-256이
+산출물 API와 일치합니다. scope는 `sqlite_jdbc_external_portable`이며 실제 런타임은
+Python 3.12.10 x64, Tcl/Tk 8.6.15, SQLite 3.49.1입니다. 이후 문서·main 커밋은 각자의
+CI와 산출물로 확인하며, 이 기능 ZIP의 해시를 다른 빌드에 재사용하지 않습니다.
+
+## 14. 후속 후보
 
 1. **개발 기준점과 배포 준비:** 검증된 로컬 변경·문서·결과를 정리하고,
    원격 반영 시 해당 커밋의 필수 CI를 확인합니다. 현재 릴리스 workflow는

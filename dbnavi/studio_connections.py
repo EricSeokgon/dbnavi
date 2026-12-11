@@ -7,8 +7,9 @@ from pathlib import Path
 
 from .core import NaviError
 from .studio import StudioApp
-from .studio_client import display_text,public_error
+from .studio_client import display_text
 from .studio_profiles import validate_config,probe_profile
+from .studio_profile_inputs import profile_input,profile_error
 from .studio_layout import FlowRow, configure_tree_style, fit_window, pixels, wrap_label
 from .studio_scroll import ScrollArea
 
@@ -53,16 +54,22 @@ class ProfileManager:
         self.workspace=None
         self.busy=False
         self.closed=False
+        self._prompting=False
+        self._updating_form=False
+        self._form_revision=0
         self.completions=queue.Queue()
         self.poll_id=None
         self.variables={name:tk.StringVar(master=root) for name in FIELDS}
         self.status=tk.StringVar(master=root,value='Select a saved profile or create a new one.')
+        self.readiness=tk.StringVar(master=root)
         self.entries={}
         self.pick_buttons={}
         root.title('DBNavi Studio — Connection Manager')
         fit_window(root,preferred=(980,740),minimum=(820,660))
         root.protocol('WM_DELETE_WINDOW',self.close)
         self._build()
+        self._form_traces=[(variable,variable.trace_add('write',self._changed))
+                           for variable in self.variables.values()]
         self.reload()
         self.new()
         self.entries['name'].focus_set()
@@ -115,7 +122,6 @@ class ProfileManager:
             ttk.Label(form,text=labels[name]).grid(row=row,column=0,sticky='w',padx=(0,10),pady=5)
             if name=='engine':
                 entry=ttk.Combobox(form,values=self.supported_engines,state='readonly',textvariable=self.variables[name])
-                entry.bind('<<ComboboxSelected>>',lambda _:self._controls())
             else:
                 entry=ttk.Entry(form,textvariable=self.variables[name])
             entry.grid(row=row,column=1,sticky='ew',pady=5)
@@ -136,8 +142,11 @@ class ProfileManager:
               'Save settings before testing or opening.')
         note_label=ttk.Label(form,text=note,wraplength=pixels(self.root,520),justify='left')
         note_label.grid(row=len(FIELDS),column=0,columnspan=3,sticky='ew',pady=(10,12))
+        readiness_label=ttk.Label(form,textvariable=self.readiness,justify='left',
+                                  wraplength=pixels(self.root,520))
+        readiness_label.grid(row=len(FIELDS)+1,column=0,columnspan=3,sticky='ew',pady=(0,10))
         bar=ttk.Frame(form)
-        bar.grid(row=len(FIELDS)+1,column=0,columnspan=3,sticky='ew')
+        bar.grid(row=len(FIELDS)+2,column=0,columnspan=3,sticky='ew')
         self.save_button=ttk.Button(bar,text='Save profile',command=self.save)
         self.delete_button=ttk.Button(bar,text='Delete',command=self.delete)
         self.test_button=ttk.Button(bar,text='Test connection',command=lambda:self.start(False))
@@ -147,11 +156,42 @@ class ProfileManager:
         status_label=ttk.Label(self.root,textvariable=self.status,anchor='w',padding=(12,8),
                                wraplength=pixels(self.root,900))
         status_label.grid(row=2,column=0,sticky='ew')
-        self._layout_wraps=[wrap_label(label,padding=0) for label in (note_label,status_label)]
+        self._layout_wraps=[wrap_label(label,padding=0) for label in (note_label,readiness_label,status_label)]
         self.form_scroll.bind_focus()
 
+    def _values(self):
+        return {name:variable.get() for name,variable in self.variables.items()}
+
+    def _changed(self,*_):
+        self._form_revision+=1
+        if not self._updating_form and not self.closed:
+            self._controls()
+
+    def _readiness(self):
+        """Describe the local draft without resolving paths or accessing a source."""
+        if self.closed:
+            return False,False,'The connection manager is closed.'
+        if self._prompting:
+            return False,False,'Finish or cancel the open confirmation dialog.'
+        if self.busy:
+            return False,False,'Wait for the current connection check to finish.'
+        if self.workspace is not None:
+            return False,False,'Disconnect the open workspace before changing connections.'
+        if not self._scope_allowed():
+            return False,False,(SQLITE_SCOPE_TEXT if self.supported_engines==('sqlite',)
+                                else 'Choose a supported connection engine.')
+        state=profile_input(self._values())
+        config=state.config
+        if config is None:
+            return False,False,state.message
+        if self.selected is None:
+            return True,False,'Save this profile before testing or opening.'
+        if config!=self.selected.config:
+            return True,False,'Save edited settings before testing or opening.'
+        return True,True,'Saved settings are ready. Test the connection or open the workspace.'
+
     def _controls(self):
-        blocked=self.busy or self.workspace is not None or self.closed
+        blocked=self.busy or self.workspace is not None or self.closed or self._prompting
         engine=self.variables['engine'].get()
         supported=self._scope_allowed()
         saved_unsupported=self.selected is not None and self.selected.config['engine'] not in self.supported_engines
@@ -165,9 +205,12 @@ class ProfileManager:
         self.listbox.configure(selectmode='none' if blocked else 'browse')
         for button in (self.new_button,self.reload_button):
             button.configure(state='disabled' if blocked else 'normal')
-        self.save_button.configure(state='normal' if not blocked and supported else 'disabled')
-        for button in (self.delete_button,self.test_button,self.open_button):
-            button.configure(state='normal' if not blocked and supported and self.selected is not None else 'disabled')
+        can_save,can_connect,hint=self._readiness()
+        self.readiness.set(hint)
+        self.save_button.configure(state='normal' if can_save else 'disabled')
+        self.delete_button.configure(state='normal' if not blocked and supported and self.selected is not None else 'disabled')
+        for button in (self.test_button,self.open_button):
+            button.configure(state='normal' if can_connect else 'disabled')
 
     def _scope_allowed(self):
         return (self.variables['engine'].get() in self.supported_engines
@@ -183,7 +226,7 @@ class ProfileManager:
 
     def _browse_allowed(self,name):
         if (type(name) is not str or name not in ('db','wire_jar','driver_jar','java_executable','audit_db')
-                or self.busy or self.closed or self.workspace is not None or not self._scope_allowed()):
+                or self.busy or self.closed or self._prompting or self.workspace is not None or not self._scope_allowed()):
             return False
         engine=self.variables['engine'].get()
         return name=='audit_db' or (name=='db' if engine=='sqlite' else name in ('wire_jar','driver_jar','java_executable'))
@@ -217,7 +260,7 @@ class ProfileManager:
         return True
 
     def reload(self):
-        if self.busy or self.workspace is not None:
+        if self.busy or self.workspace is not None or self.closed or self._prompting:
             return
         try:
             rows=self.store.list()
@@ -235,19 +278,23 @@ class ProfileManager:
             children=self.listbox.get_children()
             if children:self.listbox.delete(*children)
             self.selected=None
-            self.status.set(public_error(exc))
+            self.status.set(profile_error(exc,action='load'))
             self._controls()
 
     def new(self):
-        if self.busy or self.workspace is not None:
+        if self.busy or self.workspace is not None or self.closed or self._prompting:
             return
         self.selected=None
-        for name,value in self.variables.items():
-            value.set('')
-        self.variables['engine'].set('sqlite')
-        self.variables['jdbc_url'].set('jdbc:postgresql://127.0.0.1:5432/dbnavi_test')
-        self.variables['user'].set('dbnavi_reader')
-        self.variables['schema'].set('dbnavi_demo')
+        self._updating_form=True
+        try:
+            for value in self.variables.values():
+                value.set('')
+            self.variables['engine'].set('sqlite')
+            self.variables['jdbc_url'].set('jdbc:postgresql://127.0.0.1:5432/dbnavi_test')
+            self.variables['user'].set('dbnavi_reader')
+            self.variables['schema'].set('dbnavi_demo')
+        finally:
+            self._updating_form=False
         selection=self.listbox.selection()
         if selection:self.listbox.selection_remove(*selection)
         self.status.set('Enter settings for a new SQLite read-only connection.' if self.supported_engines==('sqlite',)
@@ -256,14 +303,18 @@ class ProfileManager:
 
     def _load(self,p):
         self.selected=p
-        for name,var in self.variables.items():
-            var.set(p.config.get(name,'') if name!='allow_tables' else ','.join(p.config['allow_tables']))
+        self._updating_form=True
+        try:
+            for name,var in self.variables.items():
+                var.set(p.config.get(name,'') if name!='allow_tables' else ','.join(p.config['allow_tables']))
+        finally:
+            self._updating_form=False
         self.status.set('Saved profile selected. Save changes before opening.' if self._scope_allowed()
                         else SQLITE_SCOPE_TEXT)
         self._controls()
 
     def _select(self,_event=None):
-        if self.busy or self.workspace is not None:
+        if self.busy or self.workspace is not None or self.closed or self._prompting:
             return
         sel=self.listbox.selection()
         if sel:
@@ -272,20 +323,43 @@ class ProfileManager:
                 self._load(profile)
 
     def _config(self):
-        v={n:var.get().strip() for n,var in self.variables.items()}
-        common={'name':v['name'],'engine':v['engine'],
-                'allow_tables':[x.strip() for x in v['allow_tables'].split(',')]}
-        if v['audit_db']:
-            common['audit_db']=v['audit_db']
-        if v['engine']=='jdbc' and v['java_executable']:
-            common['java_executable']=v['java_executable']
-        extra=('db',) if v['engine']=='sqlite' else ('jdbc_url','user','schema','wire_jar','driver_jar')
-        return validate_config({**common,**{name:v[name] for name in extra}})
+        state=profile_input(self._values())
+        config=state.config
+        if config is None:
+            raise NaviError('INVALID_ARGUMENT',state.message)
+        return validate_config(config)
+
+    def _context(self):
+        return (self.selected,self.supported_engines,tuple(self._values().items()),
+                self._form_revision,self.status.get())
+
+    def _same_context(self,context):
+        selected,scope,values,revision,_status=context
+        return (not self.closed and not self.busy and not self._prompting and self.workspace is None
+                and self.selected is selected and self.supported_engines==scope
+                and tuple(self._values().items())==values and self._form_revision==revision
+                and self._scope_allowed())
+
+    def _context_changed(self,context):
+        # Preserve a newer selection/lifecycle result produced by a modal event loop.
+        if (not self.closed and not self.busy and self.workspace is None
+                and self.status.get()==context[4]):
+            self.status.set('Settings changed while the dialog was open. Review the current profile and try again.')
+
+    def _show_input_hint(self,hint):
+        self.status.set(hint)
+        state=profile_input(self._values())
+        if state.field in self.entries:
+            self.entries[state.field].focus_set()
 
     def save(self):
-        if self.busy or self.workspace is not None or self.closed:
+        if self.busy or self.workspace is not None or self.closed or self._prompting:
             return
         if self._scope_rejected():
+            return
+        can_save,_can_connect,hint=self._readiness()
+        if not can_save:
+            self._show_input_hint(hint)
             return
         try:
             p=self.store.save(self._config(),self.selected)
@@ -295,30 +369,56 @@ class ProfileManager:
                 self._load(self.records[p.profile_id])
                 self.status.set('Profile saved. No password or source data was saved.')
         except Exception as exc:
-            self.status.set(public_error(exc))
+            self.status.set(profile_error(exc,action='save'))
+            self._controls()
 
     def delete(self):
-        if self.busy or self.workspace is not None or self.selected is None or self.closed:
+        if self.busy or self.workspace is not None or self.selected is None or self.closed or self._prompting:
             return
         if self._scope_rejected():
             return
         from tkinter import messagebox
-        if not messagebox.askyesno('Delete profile?','Delete the saved connection settings only? The source database is not changed.',parent=self.root):
-            return
+        context=self._context()
+        selected=self.selected
         try:
-            self.store.delete(self.selected)
+            self._prompting=True
+            self._controls()
+            try:
+                confirmed=messagebox.askyesno('Delete profile?','Delete the saved connection settings only? The source database is not changed.',parent=self.root)
+            finally:
+                self._prompting=False
+                if not self.closed:self._controls()
+            if not self._same_context(context):
+                self._context_changed(context)
+                return
+            if not confirmed:
+                return
+            self.store.current(selected)
+            self.store.delete(selected)
             self.reload()
             self.status.set('Profile deleted. Source database unchanged.')
         except Exception as exc:
-            self.status.set(public_error(exc))
+            if not self.closed:
+                if self._same_context(context):
+                    self.status.set(profile_error(exc,action='delete'))
+                else:
+                    self._context_changed(context)
+                self._controls()
 
     def start(self,open_workspace):
-        if self.busy or self.workspace is not None or self.selected is None or self.closed:
+        if self.busy or self.workspace is not None or self.closed or self._prompting:
             return
         if self._scope_rejected():
             return
+        _can_save,can_connect,hint=self._readiness()
+        if not can_connect:
+            self._show_input_hint(hint)
+            return
+        context=self._context()
+        p=self.selected
+        owns_busy=False
+        pending_poll=None
         try:
-            p=self.selected
             if self._config()!=p.config:
                 self.status.set('Save edited settings before testing or opening.')
                 return
@@ -326,15 +426,34 @@ class ProfileManager:
             password=None
             if p.config['engine']=='jdbc':
                 from tkinter import simpledialog
-                password=simpledialog.askstring('PostgreSQL password','Enter the configured read-only user password.',
-                                               show='*',parent=self.root)
+                self._prompting=True
+                self._controls()
+                try:
+                    password=simpledialog.askstring('PostgreSQL password','Enter the configured read-only user password.',
+                                                   show='*',parent=self.root)
+                finally:
+                    self._prompting=False
+                    if not self.closed:self._controls()
+                if not self._same_context(context):
+                    self._context_changed(context)
+                    return
                 if password is None:
                     self.status.set('Connection cancelled.')
                     return
-                if not password:
-                    self.status.set('Enter a nonempty password.')
+                if not isinstance(password,str) or not 1<=len(password)<=4096 or '\x00' in password:
+                    self.status.set('Enter a nonempty password using at most 4096 characters.')
                     return
+                # A password dialog runs a nested event loop. Recheck the saved
+                # revision and canonical settings before handing credentials to a worker.
+                if self._config()!=p.config:
+                    self.status.set('Save edited settings before testing or opening.')
+                    return
+                self.store.current(p)
+            if not self._same_context(context):
+                self._context_changed(context)
+                return
             self.busy=True
+            owns_busy=True
             self._controls()
             self.status.set('Checking read capabilities and visible tables…')
             # Worker owns only the captured saved settings. No Tk calls.
@@ -346,13 +465,26 @@ class ProfileManager:
                     else:
                         self.completions.put((True,(client.dialect,len(client.objects)),None))
                 except Exception as exc:
-                    self.completions.put((False,public_error(exc),None))
-            threading.Thread(target=worker,daemon=True).start()
+                    self.completions.put((False,profile_error(exc,action='connect',engine=p.config['engine']),None))
+            thread=threading.Thread(target=worker,daemon=True)
+            # Register completion delivery before a worker can use credentials.
+            # A failed Tk callback registration must not leave an untracked check.
             self.poll_id=self.root.after(40,self._poll)
+            pending_poll=self.poll_id
+            thread.start()
         except Exception as exc:
-            self.status.set(public_error(exc))
-            self.busy=False
-            self._controls()
+            if owns_busy:
+                self.busy=False
+                if pending_poll is not None and self.poll_id==pending_poll:
+                    self.poll_id=None
+                    try:self.root.after_cancel(pending_poll)
+                    except Exception:pass
+            if not self.closed:
+                if owns_busy or self._same_context(context):
+                    self.status.set(profile_error(exc,action='connect',engine=p.config['engine']))
+                else:
+                    self._context_changed(context)
+                self._controls()
 
     def _poll(self):
         self.poll_id=None
@@ -384,7 +516,7 @@ class ProfileManager:
         except Exception as exc:
             self.workspace=None
             self.root.deiconify()
-            self.status.set(public_error(exc))
+            self.status.set(profile_error(exc,action='connect',engine=self.variables['engine'].get()))
         finally:
             self._controls()
 
@@ -396,10 +528,15 @@ class ProfileManager:
         self._controls()
 
     def close(self):
-        if self.busy or self.workspace is not None:
+        if self.closed:
+            return
+        if self.busy or self.workspace is not None or self._prompting:
             self.status.set('Disconnect or let the bounded connection check finish before closing.')
             return
         self.closed=True
         if self.poll_id is not None:
             self.root.after_cancel(self.poll_id)
+        for variable,token in self._form_traces:
+            variable.trace_remove('write',token)
+        self._form_traces=[]
         self.root.destroy()

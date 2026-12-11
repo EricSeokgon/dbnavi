@@ -28,9 +28,14 @@ def verify(postgres=False):
         root=tk.Tk()
         manager=ProfileManager(root,store,tk,ttk)
         try:
+            assert manager.save_button.instate(('disabled',))
+            assert manager.test_button.instate(('disabled',)) and manager.open_button.instate(('disabled',))
             manager.variables['name'].set('Customers')
             manager.variables['db'].set(str(source))
             manager.variables['allow_tables'].set('customers')
+            assert manager._readiness()[:2]==(True,False)
+            assert not manager.save_button.instate(('disabled',))
+            assert manager.test_button.instate(('disabled',)) and manager.open_button.instate(('disabled',))
             assert not manager.entries['audit_db'].instate(('disabled',))
             with patch('tkinter.filedialog.askopenfilename',return_value=str(audit)):
                 manager.pick_buttons['audit_db'].invoke()
@@ -39,10 +44,24 @@ def verify(postgres=False):
             root.update()
             assert len(store.list())==1,manager.status.get()
             first=manager.selected
+            assert manager._readiness()[:2]==(True,True)
+            assert not manager.test_button.instate(('disabled',)) and not manager.open_button.instate(('disabled',))
             manager.test_button.invoke()
             pump(root,manager)
             assert 'Connection test passed' in manager.status.get(),manager.status.get()
             assert audit.read_bytes()==audit_before
+            completed_status=manager.status.get()
+            with patch('dbnavi.studio_connections.probe_profile',side_effect=AssertionError('Unsaved settings dispatched')) as blocked:
+                manager.variables['allow_tables'].set('orders')
+                assert manager._readiness()[:2]==(True,False)
+                assert manager.test_button.instate(('disabled',)) and manager.open_button.instate(('disabled',))
+                manager.test_button.invoke();manager.open_button.invoke()
+                assert manager.status.get()==completed_status
+                manager.variables['allow_tables'].set('customers')
+                assert manager._readiness()[:2]==(True,True)
+                assert manager.status.get()==completed_status
+                blocked.assert_not_called()
+            assert manager.selected is first and audit.read_bytes()==audit_before
             manager.open_button.invoke()
             pump(root,manager)
             a=manager.workspace
@@ -111,7 +130,7 @@ def verify(postgres=False):
             assert [p.config['name'] for p in store.list()]==['Customers']
             assert len(AuditStore(audit).history()['events'])==1
             assert source.read_bytes()==source_before
-            print('PASS actual Tk Studio managed audit, local history/statistics and isolated profile lifecycle (sqlite)')
+            print('PASS actual Tk Studio connection readiness, managed audit, local history/statistics and isolated profile lifecycle (sqlite)')
             if postgres:
                 pg_audit=Path(td)/'pg-audit.sqlite';init_audit(pg_audit)
                 pg_audit_before=pg_audit.read_bytes()
@@ -127,12 +146,22 @@ def verify(postgres=False):
                 root.update()
                 assert manager.selected==p
                 assert manager.variables['audit_db'].get()==str(pg_audit.resolve())
+                assert manager._readiness()[:2]==(True,True)
                 assert not manager.entries['audit_db'].instate(('disabled',))
                 assert not manager.pick_buttons['audit_db'].instate(('disabled',))
                 # Ambient reader/writer config cannot override the selected profile.
                 with patch.dict(os.environ,{'DBNAVI_DB_USER':'wrong_ambient','DBNAVI_DB_PASSWORD':'wrong_ambient',
                     'DBNAVI_DB_SCHEMA':'wrong_ambient','DBNAVI_WRITE_DB_PASSWORD':'unused_writer'}),patch(
                     'tkinter.simpledialog.askstring',return_value=password) as prompt:
+                    with patch('dbnavi.studio_connections.probe_profile',side_effect=AssertionError('Invalid JDBC draft dispatched')) as blocked:
+                        manager.variables['wire_jar'].set('relative.jar')
+                        assert manager._readiness()[:2]==(False,False)
+                        assert manager.save_button.instate(('disabled',))
+                        assert manager.test_button.instate(('disabled',)) and manager.open_button.instate(('disabled',))
+                        manager.test_button.invoke();manager.open_button.invoke()
+                        manager.variables['wire_jar'].set(pg['wire_jar'])
+                        assert manager._readiness()[:2]==(True,True)
+                        prompt.assert_not_called();blocked.assert_not_called()
                     manager.test_button.invoke()
                     pump(root,manager)
                     assert 'Connection test passed' in manager.status.get(),manager.status.get()
