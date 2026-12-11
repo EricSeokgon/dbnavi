@@ -1,6 +1,12 @@
 name: Publish DBNavi prerelease
 on:
   workflow_dispatch:
+    inputs:
+      resume_draft_id:
+        description: 'Optional exact draft release ID to resume; any existing tag still blocks publication'
+        type: string
+        required: false
+        default: ''
 permissions:
   contents: write
   actions: read
@@ -11,55 +17,22 @@ jobs:
   release:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Verify version and successful CI on this exact main commit
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify version and release regression gates
         run: |
           set -euo pipefail
           python -m unittest discover -s tests -p test_version.py -v
-          version="$(cat VERSION)"
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-(alpha|beta|rc)\.[0-9]+$ ]]
-          gh api --method GET "repos/$GITHUB_REPOSITORY/actions/runs" -f head_sha="$GITHUB_SHA" -f branch=main -f event=push -f per_page=100 > "$RUNNER_TEMP/dbnavi-ci.json"
-          python - "$RUNNER_TEMP/dbnavi-ci.json" <<'PY'
-          import json, os, sys
-          runs = json.load(open(sys.argv[1], encoding="utf-8"))["workflow_runs"]
-          required = {"Reference conformance", "Java Core and PostgreSQL integration"}
-          for name in required:
-              matches = [r for r in runs if r["name"] == name and r["head_sha"] == os.environ["GITHUB_SHA"] and r["event"] == "push" and r["head_branch"] == "main"]
-              if not matches:
-                  raise SystemExit(f"No main push CI run for {name}")
-              latest = max(matches, key=lambda r: (r["created_at"], r["id"], r.get("run_attempt", 1)))
-              if latest["status"] != "completed" or latest["conclusion"] != "success":
-                  raise SystemExit(f"Latest required workflow is not successful: {name}")
-          PY
-          echo "Verified v$version at $GITHUB_SHA"
-      - name: Create immutable version tag and GitHub prerelease
+          python -m unittest discover -s tests -p 'test_*release*.py' -v
+      - name: Verify exact main CI artifacts, stage draft, and publish unsigned prerelease
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          version="$(cat VERSION)"
-          tag="v$version"
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-(alpha|beta|rc)\.[0-9]+$ ]]
-          current="$(git ls-remote origin refs/heads/main | cut -f1)"
-          [[ "$current" == "$GITHUB_SHA" ]] || { echo "main advanced; start a new release run"; exit 1; }
-          existing="$(git ls-remote --tags origin "refs/tags/$tag")"
-          [[ -z "$existing" ]] || { echo "Tag already exists; never overwrite"; exit 1; }
-          python - "$version" "$RUNNER_TEMP/dbnavi-release-notes.md" <<'PY'
-          from pathlib import Path
-          import sys
-          version, output = sys.argv[1:]
-          text = Path("CHANGELOG.md").read_text(encoding="utf-8")
-          marker = f"## [{version}]"
-          lines = text.splitlines()
-          start = next((i for i, line in enumerate(lines) if line.startswith(marker)), None)
-          if start is None:
-              raise SystemExit("Missing changelog entry")
-          end = next((i for i in range(start+1, len(lines)) if lines[i].startswith("## [")), len(lines))
-          Path(output).write_text("\n".join(lines[start+1:end]).strip()+"\n", encoding="utf-8")
-          PY
-          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "DBNavi $tag" --prerelease --latest=false --notes-file "$RUNNER_TEMP/dbnavi-release-notes.md"
+          DBNAVI_RESUME_DRAFT_ID: ${{ inputs.resume_draft_id }}
+        run: python -m scripts.release_portable publish
