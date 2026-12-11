@@ -41,6 +41,12 @@ PowerShell에서 이 패치를 적용한 저장소 루트로 이동합니다. Py
 PostgreSQL **서비스를 시작할 필요는 없습니다**. `initdb.exe`, `pg_ctl.exe`,
 `psql.exe`가 있는 `bin` 디렉터리를 사용합니다.
 
+Windows에서는 새 평가 임시 디렉터리에 현재 실행 계정의 SID를 명시적으로
+허용합니다. Python의 임시 디렉터리 ACL과 PostgreSQL의 권한 축소 실행이
+충돌하는 경우를 처리하며, `whoami.exe`로 계정을 확인하고 `icacls.exe`를 그
+새 디렉터리에만 적용합니다. 기존 디렉터리 권한이나 PostgreSQL 서비스 계정은
+변경하지 않습니다. 두 도구는 Windows의 `System32`에서 실행합니다.
+
 도구는 `initdb --version`을 확인하여 15 미만을 거부합니다. 실제 서버 버전은
 연결 후 별도로 기록합니다. PostgreSQL 15 이상이라는 입력 조건을 모든 버전의
 실행 검증 완료로 해석하지 않습니다.

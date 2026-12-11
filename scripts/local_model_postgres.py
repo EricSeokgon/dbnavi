@@ -6,6 +6,7 @@ model proposals use the ordinary read-only JDBC service as its separate reader.
 """
 from __future__ import annotations
 
+import csv
 import hashlib
 import json
 import os
@@ -262,6 +263,32 @@ class PostgresFixture:
             raise ValueError('Owned PostgreSQL fixture command failed')
         return process
 
+    def _grant_windows_directory_access(self):
+        # CPython's private temporary-directory ACL can name Administrators as
+        # the owner when elevated. PostgreSQL drops that group from its token.
+        # Add only the actual user SID on this new directory, preserving the
+        # private ACL and PostgreSQL's restricted-token behavior.
+        # https://github.com/python/cpython/issues/157876
+        system_root = Path(os.environ.get('SystemRoot', ''))
+        if not system_root.is_absolute():
+            raise ValueError('Windows system utilities are required for the owned fixture')
+        commands = {name: _existing_file(system_root / 'System32' / (name + '.exe'),
+                    'Windows system utilities are required for the owned fixture')
+                    for name in ('whoami', 'icacls')}
+        identity = self._run([commands['whoami'], '/user', '/fo', 'csv', '/nh'], timeout=10)
+        try:
+            # The account name may use an OEM code page; only the ASCII SID is
+            # used. Never trust USERNAME or substitute a broad group grant.
+            rows = list(csv.reader(identity.stdout.decode('ascii', errors='replace').splitlines(), strict=True))
+            if len(rows) != 1 or len(rows[0]) != 2:
+                raise ValueError
+            sid = rows[0][1]
+            if not re.fullmatch(r'S-1-(?:[0-9]+-){1,15}[0-9]+', sid):
+                raise ValueError
+        except (ValueError, csv.Error):
+            raise ValueError('Windows fixture owner identity could not be verified') from None
+        self._run([commands['icacls'], self._directory, '/grant', f'*{sid}:(OI)(CI)F', '/Q'], timeout=10)
+
     def _psql(self, sql, *, reader=False, database=DATABASE, allow_error=False):
         environment = _isolated_environment()
         environment.update(PGPASSWORD=self._reader_password if reader else self._admin_password,
@@ -362,6 +389,8 @@ class PostgresFixture:
                                     'driver_jar_sha256': _file_digest(self._driver)}
             self._directory = Path(tempfile.mkdtemp(prefix='dbnavi-model-eval-postgres-'))
             self._data = self._directory / 'data'
+            if os.name == 'nt':
+                self._grant_windows_directory_access()
             password_file = self._directory / 'bootstrap-password.txt'
             descriptor = os.open(password_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
             with os.fdopen(descriptor, 'w', encoding='ascii') as stream:

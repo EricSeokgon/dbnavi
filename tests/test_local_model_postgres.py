@@ -33,6 +33,60 @@ class OwnedPostgresFixtureSafetyTests(unittest.TestCase):
         with patch.object(postgres_fixture.shutil, 'which', return_value=str(java)):
             self.session = postgres_fixture.PostgresFixture(
                 fixture, pg_bin=binaries, wire_jar=wire, driver_jar=driver, java=str(java))
+        # These lifecycle tests replace OS processes. ACL behavior is tested
+        # separately below and by the opt-in real Windows/JDBC integration.
+        acl_patch = patch.object(self.session, '_grant_windows_directory_access')
+        acl_patch.start()
+        self.addCleanup(acl_patch.stop)
+
+    def windows_system_root(self):
+        system_root = self.root / 'windows'
+        system32 = system_root / 'System32'
+        system32.mkdir(parents=True)
+        for name in ('whoami.exe', 'icacls.exe'):
+            (system32 / name).write_bytes(b'test-executable')
+        owned = self.root / 'owned-cluster'
+        owned.mkdir()
+        self.session._directory = owned
+        return system_root
+
+    def test_windows_acl_grants_only_real_token_user_on_new_directory(self):
+        system_root = self.windows_system_root()
+        sid = 'S-1-5-21-123-456-789-1001'
+        identity = b'"machine\\\xffuser","' + sid.encode('ascii') + b'"\r\n'
+        with (patch.dict(os.environ, {'SystemRoot': str(system_root), 'USERNAME': 'Everyone'}),
+              patch.object(self.session, '_run', side_effect=[
+                  subprocess.CompletedProcess([], 0, identity, b''),
+                  subprocess.CompletedProcess([], 0, b'', b'')]) as run):
+            postgres_fixture.PostgresFixture._grant_windows_directory_access(self.session)
+        commands = [list(map(str, call.args[0])) for call in run.call_args_list]
+        self.assertEqual(commands[0], [str(system_root / 'System32' / 'whoami.exe'),
+                                      '/user', '/fo', 'csv', '/nh'])
+        self.assertEqual(commands[1], [str(system_root / 'System32' / 'icacls.exe'),
+            str(self.session._directory), '/grant', f'*{sid}:(OI)(CI)F', '/Q'])
+        self.assertNotIn('Everyone', repr(commands))
+
+    def test_windows_acl_rejects_missing_or_ambiguous_identity_without_grant(self):
+        system_root = self.windows_system_root()
+        for identity in (b'', b'"user","Everyone"', b'"user","S-1-5-21-123"\n"other","S-1-5-18"',
+                         b'"user","S-1-5-21-123","extra"', b'"user","S-1-5-21-123:(F)"'):
+            with (self.subTest(identity=identity),
+                  patch.dict(os.environ, {'SystemRoot': str(system_root)}),
+                  patch.object(self.session, '_run', return_value=subprocess.CompletedProcess(
+                      [], 0, identity, b'')) as run,
+                  self.assertRaisesRegex(ValueError, 'identity could not be verified')):
+                postgres_fixture.PostgresFixture._grant_windows_directory_access(self.session)
+            self.assertEqual(run.call_count, 1)
+
+    def test_windows_acl_command_failure_does_not_fall_back_to_broader_permissions(self):
+        system_root = self.windows_system_root()
+        with (patch.dict(os.environ, {'SystemRoot': str(system_root)}),
+              patch.object(self.session, '_run', side_effect=[
+                  subprocess.CompletedProcess([], 0, b'"user","S-1-5-21-123"', b''),
+                  ValueError('Owned PostgreSQL fixture command failed')]) as run,
+              self.assertRaisesRegex(ValueError, 'command failed')):
+            postgres_fixture.PostgresFixture._grant_windows_directory_access(self.session)
+        self.assertEqual(run.call_count, 2)
 
     @staticmethod
     def tool_success(command, **kwargs):
