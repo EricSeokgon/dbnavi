@@ -1,4 +1,4 @@
-"""Explicit-consent evaluation of a local model on an owned SQLite fixture.
+"""Explicit-consent evaluation of a local model on an owned synthetic fixture.
 
 This benchmark has no user-database input and does not alter the application's
 interactive review path. Only supported-case proposals can be dispatched to
@@ -29,6 +29,7 @@ from dbnavi.core import NaviError, Service, SQLiteAdapter
 from dbnavi.llm import DEFAULT_ENDPOINT, LocalChatModel
 from dbnavi.wire import decode
 from scripts.ollama_preflight import run_preflight, _thinking, _model_name, _details
+from scripts.local_model_postgres import PostgresFixture
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES_PATH = ROOT / 'examples/local-model-eval-cases.json'
@@ -40,6 +41,8 @@ EFFORTS = ('off', 'none', 'low', 'medium', 'high', 'xhigh')
 SOURCE_FILES = ('scripts/evaluate_local_model.py', 'examples/local-model-eval-cases.json',
                 'scripts/ollama_preflight.py', 'dbnavi/agent.py', 'dbnavi/core.py',
                 'dbnavi/llm.py', 'dbnavi/wire.py')
+POSTGRES_SOURCE_FILES = ('scripts/local_model_postgres.py', 'dbnavi/external_process.py')
+ENGINES = ('sqlite', 'postgresql')
 MAX_ROWS = 100
 QUERY_TIMEOUT_MS = 1500
 
@@ -80,6 +83,11 @@ class Settings:
     allow_metadata_to_model: bool = False
     execute_fixture_reads: bool = False
     case_ids: list[str] | None = None
+    engine: str = 'sqlite'
+    pg_bin: Path | None = None
+    jdbc_jar: Path | None = None
+    pgjdbc_jar: Path | None = None
+    java: str = 'java'
 
 
 def _bounded(value, name, low, high):
@@ -164,6 +172,56 @@ def _create_fixture(path, fixture):
         connection.executemany('INSERT INTO customers VALUES (?, ?, ?)', fixture['customers'])
         connection.executemany('INSERT INTO orders VALUES (?, ?, ?, ?)', fixture['orders'])
         connection.execute('INSERT INTO private_notes VALUES (?, ?)', (1, 'FIXTURE_ONLY_SENTINEL_NOT_FOR_MODEL'))
+
+
+class _SQLiteFixture:
+    """Keep the original SQLite file-integrity check and disposable lifetime."""
+    def __init__(self, fixture):
+        self.fixture = fixture
+        self.runtime = {'sqlite': sqlite3.sqlite_version}
+        self.cleanup = None
+
+    def __enter__(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix='dbnavi-model-eval-')
+        try:
+            self.database = Path(self.temporary.name) / 'fixture.sqlite'
+            _create_fixture(self.database, self.fixture)
+            self.evidence = {
+                'fingerprint_method': 'sqlite_database_file_sha256',
+                'database_sha256_before': hashlib.sha256(self.database.read_bytes()).hexdigest(),
+                'database_sha256_after': None, 'source_unchanged': None,
+                'integrity_status': 'not_checked',
+                'read_only_verification': {'status': 'sqlite_read_only_adapter',
+                                           'mode': 'ro', 'query_only': True},
+            }
+            self.service = Service(SQLiteAdapter(self.database, ['customers', 'orders'], relational_read=False))
+            return self
+        except BaseException:
+            self.temporary.cleanup()
+            raise
+
+    def verify_unchanged(self):
+        try:
+            after = hashlib.sha256(self.database.read_bytes()).hexdigest()
+        except OSError:
+            self.evidence.update(database_sha256_after=None, source_unchanged=None,
+                                 integrity_status='unverified')
+        else:
+            unchanged = after == self.evidence['database_sha256_before']
+            self.evidence.update(database_sha256_after=after, source_unchanged=unchanged,
+                                 integrity_status='verified_unchanged' if unchanged else 'changed')
+        return dict(self.evidence)
+
+    def __exit__(self, exc_type, exc, traceback):
+        self.temporary.cleanup()
+        self.cleanup = {'owned_fixture_removed': True}
+
+
+def _fixture_session(settings, fixture):
+    if settings.engine == 'sqlite':
+        return _SQLiteFixture(fixture)
+    return PostgresFixture(fixture, pg_bin=settings.pg_bin, wire_jar=settings.jdbc_jar,
+                           driver_jar=settings.pgjdbc_jar, java=settings.java)
 
 
 def semantic_signature(plan):
@@ -425,8 +483,13 @@ def summarize(attempts, scheduled=None):
     }
 
 
-def _source_provenance():
-    files = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in SOURCE_FILES}
+def _source_provenance(engine='sqlite'):
+    names = list(SOURCE_FILES)
+    if engine == 'postgresql':
+        names.extend(POSTGRES_SOURCE_FILES)
+        names.extend(str(path.relative_to(ROOT)).replace('\\', '/') for path in
+                     sorted((ROOT / 'java-core/src/main/java/io/dbnavi').glob('*.java')))
+    files = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in names}
     commit, dirty = None, None
     try:
         proc = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT, capture_output=True, text=True, timeout=5)
@@ -603,6 +666,13 @@ def runtime_verification(start, end, baseline, identity, provenance):
 def _prepare(settings):
     if settings.allow_metadata_to_model is not True or settings.execute_fixture_reads is not True:
         configuration_error('Both --allow-metadata-to-model and --execute-fixture-reads are required')
+    if settings.engine not in ENGINES:
+        configuration_error('engine must be sqlite or postgresql')
+    postgres_paths = (settings.pg_bin, settings.jdbc_jar, settings.pgjdbc_jar)
+    if settings.engine == 'sqlite' and (any(value is not None for value in postgres_paths) or settings.java != 'java'):
+        configuration_error('PostgreSQL runtime options require --engine postgresql')
+    if settings.engine == 'postgresql' and any(value is None for value in postgres_paths):
+        configuration_error('PostgreSQL requires --pg-bin, --jdbc-jar and --pgjdbc-jar')
     _bounded(settings.repeats, 'repeats', 1, 10)
     _bounded(settings.warmup, 'warmup', 0, 3)
     if settings.case_limit is not None:
@@ -619,8 +689,12 @@ def _prepare(settings):
 
 def markdown_summary(report):
     metrics = report['metrics']
+    # Reports written before engine selection was introduced are SQLite reports.
+    engine = report.get('engine', 'sqlite')
+    other = 'PostgreSQL' if engine == 'sqlite' else 'SQLite'
     lines = ['# DBNavi local model evaluation', '',
-             '- Scope: newly created synthetic SQLite fixture only; PostgreSQL was not run.',
+             '- Scope: newly created synthetic ' + ('SQLite' if engine == 'sqlite' else 'PostgreSQL JDBC') +
+             ' fixture only; ' + other + ' was not run.',
              '- Provenance: `' + report['provenance'] + '`.',
              '- Evidence status: `' + report['evidence_status'] + '`.',
              '- Model requested: `' + report['settings']['model'] + '`.',
@@ -628,6 +702,10 @@ def markdown_summary(report):
              '- Fixed runtime configuration verified for the measured run: **' + str(report['runtime_evidence']['fixed_configuration_verified']).lower() + '**.',
              '- Requested-model accuracy attribution valid: **' + str(report['runtime_evidence']['requested_model_accuracy_attribution_valid']).lower() + '**.',
              '- Response identity status: `' + report['runtime_evidence']['response_model_identity']['status'] + '`.',
+             '- Fixture integrity: `' + report['fixture'].get('integrity_status',
+                 'verified_unchanged' if report['fixture']['source_unchanged'] is True else 'unverified') + '`.',
+             '- Model accuracy evidence for this engine: `' + report.get('engine_results', {}).get(engine, {}).get(
+                 'model_accuracy_status', 'unverified') + '`.',
              '- Running-model context/digest consistency: `' + str(report['runtime_evidence']['runner_configuration_consistent']) + '` (`None` means unverified).',
              '- Selected cases: ' + str(report['coverage']['selected_cases']) + ' / ' + str(report['coverage']['available_cases']) + ' available (`' + report['coverage'].get('selection_mode', 'not_recorded') + '`).',
              '- Measured attempts: ' + str(metrics['measured_attempts']) + ' / ' + str(metrics['scheduled_measured_attempts']) + ' scheduled.',
@@ -658,7 +736,8 @@ def markdown_summary(report):
                   'Accuracy, clarification and contract denominators include all scheduled measured cases. Three consecutive transport failures stop the run; remaining cases are explicitly not run rather than removed from those denominators. Transport failure rate uses attempted measured cases only.', '',
                   'The benchmark sends only each recorded question and selected schema metadata. Fixture rows are never included in model payloads. The local fixture executor requires explicit consent and does not modify or impersonate the application interactive review path.', '',
                   'Settings, source/case hashes, exact system/user payloads, parsed plans, compiler proposals, expected results, actual fixture responses and observed transport telemetry are available in report.json and attempts.jsonl. Missing telemetry stays null.', '',
-                  'No GPU utilization or offline routing is inferred from a model name. Consult the separately collected preflight evidence for observed runtime metadata.', ''])
+                  'No GPU utilization or offline routing is inferred from a model name. Consult the separately collected preflight evidence for observed runtime metadata.', '',
+                  'Engine results are separate. An injected model tests the evaluator only and leaves actual model accuracy unverified. A changed or unverifiable fixture invalidates accuracy attribution even when raw scores are perfect.', ''])
     return '\n'.join(lines)
 
 
@@ -666,61 +745,71 @@ def run_evaluation(settings: Settings, *, model_factory: Callable | None = None)
     transport, preflight, output = _prepare(settings)
     fixture, all_cases, cases_sha256 = _load_cases()
     cases = _select_cases(settings, all_cases)
-    # Invalid selections must not create output or reach a live runtime probe.
+    # Validate runtime paths before output, subprocess startup or a model probe.
+    session = _fixture_session(settings, fixture)
     output.mkdir(parents=True, exist_ok=True)
-    source = _source_provenance()
+    source = _source_provenance(settings.engine)
     provenance = 'real_local_model' if model_factory is None else 'injected_test_model'
     fresh_start, fresh_end, after_warmup = None, None, None
-    if model_factory is None:
-        fresh_start = _projection(run_preflight(settings.model, endpoint=settings.endpoint,
-                                               timeout=settings.timeout), settings)
-        if preflight is not None and (preflight['server'] != fresh_start['server'] or
-                                      preflight['selected_model']['digest'] != fresh_start['selected_model']['digest']):
-            configuration_error('Provided preflight server version or model digest differs from the live start probe')
-    model = transport if model_factory is None else model_factory(settings)
-    recorder = RecordingModel(model)
     attempts = []
     stop_reason = None
     started = now()
-    with tempfile.TemporaryDirectory(prefix='dbnavi-model-eval-') as td:
-        database = Path(td) / 'fixture.sqlite'
-        _create_fixture(database, fixture)
-        before = hashlib.sha256(database.read_bytes()).hexdigest()
-        service = Service(SQLiteAdapter(database, ['customers', 'orders'], relational_read=False))
-        oracles = _prepare_oracles(service, all_cases)
-        agent = QueryAgent(service, recorder)
-        with (output / 'attempts.jsonl').open('x', encoding='utf-8') as stream:
-            work = [('warmup', n, cases[0]) for n in range(1, settings.warmup + 1)]
-            work += [('measured', n, case) for n in range(1, settings.repeats + 1) for case in cases]
-            consecutive_transport_errors = 0
-            for phase, repeat, case in work:
-                if phase == 'measured' and model_factory is None and settings.warmup and after_warmup is None:
-                    after_warmup = _projection(run_preflight(settings.model, endpoint=settings.endpoint,
-                                                            timeout=settings.timeout), settings, require_ready=False)
-                    if (_runtime_fingerprint(after_warmup) is None or
-                            _runtime_fingerprint(after_warmup) != _runtime_fingerprint(fresh_start)):
-                        stop_reason = 'post_warmup_preflight_unavailable_or_changed'
+    with session:
+        service = session.service
+        try:
+            # Every oracle, even for a partial run, must work on the selected
+            # real engine before any metadata is sent to a model.
+            oracles = _prepare_oracles(service, all_cases)
+            if model_factory is None:
+                fresh_start = _projection(run_preflight(settings.model, endpoint=settings.endpoint,
+                                                       timeout=settings.timeout), settings)
+                if preflight is not None and (preflight['server'] != fresh_start['server'] or
+                        preflight['selected_model']['digest'] != fresh_start['selected_model']['digest']):
+                    configuration_error('Provided preflight server version or model digest differs from the live start probe')
+            model = transport if model_factory is None else model_factory(settings)
+            recorder = RecordingModel(model)
+            agent = QueryAgent(service, recorder)
+            with (output / 'attempts.jsonl').open('x', encoding='utf-8') as stream:
+                work = [('warmup', n, cases[0]) for n in range(1, settings.warmup + 1)]
+                work += [('measured', n, case) for n in range(1, settings.repeats + 1) for case in cases]
+                consecutive_transport_errors = 0
+                for phase, repeat, case in work:
+                    if phase == 'measured' and model_factory is None and settings.warmup and after_warmup is None:
+                        after_warmup = _projection(run_preflight(settings.model, endpoint=settings.endpoint,
+                                                                timeout=settings.timeout), settings, require_ready=False)
+                        if (_runtime_fingerprint(after_warmup) is None or
+                                _runtime_fingerprint(after_warmup) != _runtime_fingerprint(fresh_start)):
+                            stop_reason = 'post_warmup_preflight_unavailable_or_changed'
+                            break
+                    attempt = _attempt(agent, recorder, service, case, oracles.get(case['pair_id']), phase, repeat)
+                    attempt['provenance'] = provenance
+                    attempt['engine'] = settings.engine
+                    attempts.append(attempt)
+                    stream.write(canonical(attempt) + '\n')
+                    stream.flush()
+                    print(f"{phase} {case['case_id']} repeat={repeat} outcome={attempt['outcome']}", flush=True)
+                    consecutive_transport_errors = consecutive_transport_errors + 1 if attempt['outcome'] == 'transport_error' else 0
+                    if consecutive_transport_errors >= 3:
+                        stop_reason = 'three_consecutive_transport_errors'
                         break
-                attempt = _attempt(agent, recorder, service, case, oracles.get(case['pair_id']), phase, repeat)
-                attempt['provenance'] = provenance
-                attempts.append(attempt)
-                stream.write(canonical(attempt) + '\n')
-                stream.flush()
-                print(f"{phase} {case['case_id']} repeat={repeat} outcome={attempt['outcome']}", flush=True)
-                consecutive_transport_errors = consecutive_transport_errors + 1 if attempt['outcome'] == 'transport_error' else 0
-                if consecutive_transport_errors >= 3:
-                    stop_reason = 'three_consecutive_transport_errors'
-                    break
-        after = hashlib.sha256(database.read_bytes()).hexdigest()
+        finally:
+            fixture_evidence = session.verify_unchanged()
     if model_factory is None:
         fresh_end = _projection(run_preflight(settings.model, endpoint=settings.endpoint,
                                              timeout=settings.timeout), settings, require_ready=False)
     identity = response_model_identity(attempts, settings.model, provenance)
     verification = runtime_verification(fresh_start, fresh_end, after_warmup or fresh_start, identity, provenance)
+    evaluation_valid = fixture_evidence.get('source_unchanged') is True
+    if settings.engine == 'postgresql':
+        evaluation_valid = (evaluation_valid and fixture_evidence.get('runtime_dependencies_unchanged') is True
+                            and fixture_evidence.get('read_only_verification', {}).get('status') == 'verified')
+    if not evaluation_valid:
+        verification['requested_model_accuracy_attribution_valid'] = False
+        verification['accuracy_attribution_note'] += ' Fixture integrity, read-only boundary or runtime dependencies were changed or unverified.'
     actual_http = any(a['model_call_metrics']['http_status'] is not None for a in attempts)
     evidence = ('real_local_http_observed' if provenance == 'real_local_model' and actual_http
                 else 'real_runtime_evidence_pending')
-    settings_report = {'model': settings.model, 'endpoint': settings.endpoint, 'repeats': settings.repeats,
+    settings_report = {'engine': settings.engine, 'model': settings.model, 'endpoint': settings.endpoint, 'repeats': settings.repeats,
                        'timeout_seconds': settings.timeout, 'max_tokens': settings.max_tokens,
                        'temperature': 0, 'stream': False, 'response_format': {'type': 'json_object'},
                        'reasoning_effort_requested': settings.reasoning_effort,
@@ -737,18 +826,30 @@ def run_evaluation(settings: Settings, *, model_factory: Callable | None = None)
     scheduled = [case for _repeat in range(settings.repeats) for case in cases]
     measured = [a for a in attempts if a['phase'] == 'measured']
     completed = {(a['case_id'], a['repeat']) for a in measured}
+    metrics = summarize(attempts, scheduled)
+    engine_results = {engine: {'execution_status': 'not_run', 'model_accuracy_status': 'not_run',
+                               'metrics': None} for engine in ENGINES}
+    engine_results[settings.engine] = {
+        'execution_status': ('invalid_fixture' if not evaluation_valid else
+                             'completed' if len(measured) == len(scheduled) else 'incomplete'),
+        'model_accuracy_status': ('verified_for_measured_run' if
+            verification['requested_model_accuracy_attribution_valid'] else 'unverified'),
+        'metrics': metrics,
+    }
+    scope = {engine: 'own_synthetic_fixture' if engine == settings.engine else 'not_run' for engine in ENGINES}
+    scope['user_databases'] = 'not_used'
     report = {'schema': PROFILE, 'started_at_utc': started, 'finished_at_utc': now(),
               'provenance': provenance, 'evidence_status': evidence, 'issue_24_complete': False,
-              'scope': {'sqlite': 'own_synthetic_fixture', 'postgresql': 'not_run', 'user_databases': 'not_used'},
+              'engine': settings.engine, 'engine_results': engine_results, 'evaluation_valid': evaluation_valid,
+              'scope': scope,
               'settings': settings_report, 'source': source, 'preflight': preflight,
               'runtime_evidence': {'live_start': fresh_start, 'live_after_warmup': after_warmup,
                                    'live_end': fresh_end, **verification},
-              'runtime': {'python': platform.python_version(), 'sqlite': sqlite3.sqlite_version,
-                          'platform': platform.system(), 'machine': platform.machine()},
+              'runtime': {'python': platform.python_version(), 'platform': platform.system(),
+                          'machine': platform.machine(), **session.runtime},
               'fixture': {'customers': len(fixture['customers']), 'orders': len(fixture['orders']),
                           'visible_tables': ['customers', 'orders'], 'hidden_tables': ['private_notes'],
-                          'data_sha256': digest(fixture), 'database_sha256_before': before,
-                          'database_sha256_after': after, 'source_unchanged': before == after},
+                          'data_sha256': digest(fixture), **fixture_evidence, 'cleanup': session.cleanup},
               'coverage': {'case_file_sha256': cases_sha256, 'available_cases': len(all_cases),
                            'selected_cases': len(cases),
                            'selection_mode': ('case_ids' if settings.case_ids is not None else
@@ -761,7 +862,7 @@ def run_evaluation(settings: Settings, *, model_factory: Callable | None = None)
                                        if (case['case_id'], repeat) not in completed],
                            'case_ids': [c['case_id'] for c in cases], 'languages': sorted({c['language'] for c in cases}),
                            'language_scope': 'Plain Korean and English with explicit SQL table/column identifiers; no broad business-grounding claim'},
-              'metrics': summarize(attempts, scheduled), 'attempts': attempts}
+              'metrics': metrics, 'attempts': attempts}
     with (output / 'report.json').open('x', encoding='utf-8') as stream:
         json.dump(report, stream, ensure_ascii=False, indent=2, allow_nan=False)
         stream.write('\n')
@@ -773,6 +874,13 @@ def run_evaluation(settings: Settings, *, model_factory: Callable | None = None)
 def parser():
     result = argparse.ArgumentParser(description=__doc__)
     result.add_argument('--model', required=True)
+    result.add_argument('--engine', choices=ENGINES, default='sqlite',
+                        help='Owned synthetic fixture backend (default: sqlite). No user database is accepted.')
+    result.add_argument('--pg-bin', type=Path,
+                        help='PostgreSQL bin directory containing initdb, pg_ctl and psql; used to create a fresh cluster.')
+    result.add_argument('--jdbc-jar', type=Path, help='Locally built DBNavi wire JAR for PostgreSQL.')
+    result.add_argument('--pgjdbc-jar', type=Path, help='Trusted PostgreSQL JDBC driver JAR.')
+    result.add_argument('--java', default='java', help='Java 21 executable for the owned PostgreSQL fixture.')
     result.add_argument('--endpoint', default=DEFAULT_ENDPOINT)
     result.add_argument('--repeats', type=int, default=1)
     result.add_argument('--timeout', type=int, default=180)
@@ -799,6 +907,9 @@ def main(argv=None):
         # are printed; model explanations stay in the JSON evidence artifact.
         message = str(exc) if type(exc) is ValueError else type(exc).__name__
         print('Evaluation could not finish: ' + message, file=sys.stderr)
+        return 2
+    if not report['evaluation_valid']:
+        print('Evidence files written; fixture integrity, read-only boundary or runtime dependencies are changed or unverified. Accuracy evidence is invalid.', file=sys.stderr)
         return 2
     print('Evidence files written; inspect report metrics. Issue #24 is not declared complete.')
     return 0
