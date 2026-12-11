@@ -1,0 +1,55 @@
+name: Synthetic evaluator (injected models only)
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  owned-postgresql:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Linux PostgreSQL utilities and JDBC driver
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-16 libpostgresql-jdbc-java
+          echo 'PGBIN=/usr/lib/postgresql/16/bin' >> "$GITHUB_ENV"
+          echo 'PGJDBC_JAR=/usr/share/java/postgresql.jar' >> "$GITHUB_ENV"
+          bash java-core/build-wire.sh
+      - name: Windows PostgreSQL utilities and pinned JDBC driver
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not $env:PGBIN -or -not (Test-Path -LiteralPath (Join-Path $env:PGBIN 'initdb.exe'))) {
+            throw 'The runner must provide external PostgreSQL utilities.'
+          }
+          $taskDriver = Join-Path $env:RUNNER_TEMP 'postgresql-42.7.15.jar'
+          Invoke-WebRequest -Uri 'https://github.com/pgjdbc/pgjdbc/releases/download/REL42.7.15/postgresql-42.7.15.jar' -OutFile $taskDriver -TimeoutSec 60
+          if ((Get-Item -LiteralPath $taskDriver).Length -ne 1223422 -or
+              (Get-FileHash -LiteralPath $taskDriver -Algorithm SHA256).Hash.ToLowerInvariant() -ne
+              '9776fca62dfc84f312d5c1aff9791f6f3cf56d518a8eca4a3a8dca7a95ef8881') {
+            throw 'The JDBC driver does not match the pinned release.'
+          }
+          ('PGJDBC_JAR=' + $taskDriver) | Add-Content -LiteralPath $env:GITHUB_ENV -Encoding utf8
+          & .\java-core\build-wire.ps1
+          if ($LASTEXITCODE -ne 0) { throw 'Wire JAR build failed.' }
+      - name: SQLite compatibility and owned PostgreSQL JDBC regression
+        env:
+          DBNAVI_TEST_POSTGRES_EVAL: '1'
+        run: python -m unittest discover -s tests -p 'test_*model*.py' -v
+      # These tests inject deterministic plans. They do not call Ollama, claim
+      # PostgreSQL model accuracy, or use the unrelated product demo database.
