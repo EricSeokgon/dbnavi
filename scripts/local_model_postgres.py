@@ -251,11 +251,15 @@ class PostgresFixture:
             'read_only_verification': {'status': 'unverified', 'before': None, 'after': None},
         }
 
-    def _run(self, command, *, input=None, environment=None, timeout=30, check=True):
+    def _run(self, command, *, input=None, environment=None, timeout=30, check=True,
+             capture_output=True):
+        streams = ({'capture_output': True} if capture_output else
+                   {'stdin': subprocess.DEVNULL, 'stdout': subprocess.DEVNULL, 'stderr': subprocess.DEVNULL})
         try:
             process = subprocess.run([str(part) for part in command], input=input,
-                                     capture_output=True, timeout=timeout, check=False,
-                                     env=environment if environment is not None else _isolated_environment())
+                                     timeout=timeout, check=False,
+                                     env=environment if environment is not None else _isolated_environment(),
+                                     **streams)
         except (OSError, subprocess.TimeoutExpired):
             raise ValueError('Owned PostgreSQL fixture command failed or timed out') from None
         if check and process.returncode != 0:
@@ -408,8 +412,12 @@ class PostgresFixture:
             # cmd.exe. Single quotes would become a literal directory on Windows.
             options = (f'-h 127.0.0.1 -p {self._port} -c unix_socket_directories= '
                        '-c logging_collector=off -c log_statement=none -c log_min_error_statement=panic')
+            # Windows pg_ctl leaves a persistent CMD wrapper holding inherited
+            # pipe handles. Capturing them can block communicate even after its
+            # timeout. Detach all standard streams; -l owns the server log.
             self._run([self._commands['pg_ctl'], 'start', '-D', self._data,
-                       '-l', self._directory / 'postgres.log', '-w', '-t', '30', '-o', options], timeout=40)
+                       '-l', self._directory / 'postgres.log', '-w', '-t', '30', '-o', options],
+                      timeout=40, capture_output=False)
             # Confirm the server is this new data directory before issuing any
             # creation statement. A busy port never selects an existing server.
             identity = self._json_query("SELECT json_build_object('data_directory',current_setting('data_directory'),"

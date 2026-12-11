@@ -60,9 +60,9 @@ class OwnedPostgresFixtureSafetyTests(unittest.TestCase):
                   subprocess.CompletedProcess([], 0, b'', b'')]) as run):
             postgres_fixture.PostgresFixture._grant_windows_directory_access(self.session)
         commands = [list(map(str, call.args[0])) for call in run.call_args_list]
-        self.assertEqual(commands[0], [str(system_root / 'System32' / 'whoami.exe'),
+        self.assertEqual(commands[0], [str((system_root / 'System32' / 'whoami.exe').resolve()),
                                       '/user', '/fo', 'csv', '/nh'])
-        self.assertEqual(commands[1], [str(system_root / 'System32' / 'icacls.exe'),
+        self.assertEqual(commands[1], [str((system_root / 'System32' / 'icacls.exe').resolve()),
             str(self.session._directory), '/grant', f'*{sid}:(OI)(CI)F', '/Q'])
         self.assertNotIn('Everyone', repr(commands))
 
@@ -148,6 +148,16 @@ class OwnedPostgresFixtureSafetyTests(unittest.TestCase):
                     self.session._run(['owned-tool', secret])
                 self.assertNotIn(secret, str(caught.exception))
 
+    def test_server_launcher_detaches_all_standard_streams(self):
+        # A persistent Windows descendant must not retain output pipes (or CI
+        # console handles) that would keep subprocess.communicate waiting.
+        with patch.object(postgres_fixture.subprocess, 'run', return_value=
+                          subprocess.CompletedProcess([], 0, None, None)) as run:
+            self.session._run(['owned-pg-ctl', 'start'], capture_output=False)
+        self.assertNotIn('capture_output', run.call_args.kwargs)
+        for stream in ('stdin', 'stdout', 'stderr'):
+            self.assertEqual(run.call_args.kwargs[stream], subprocess.DEVNULL)
+
     def test_permission_probe_cannot_treat_authentication_or_connection_errors_as_containment(self):
         for sqlstate in ('42501', '28P01', '08006', '42601', '25006'):
             result = subprocess.CompletedProcess([], 1, stdout=b'', stderr=('ERROR: ' + sqlstate).encode())
@@ -174,6 +184,7 @@ class OwnedPostgresFixtureSafetyTests(unittest.TestCase):
                 self.assertNotIn(self.session._admin_password, repr(parts))
                 return subprocess.CompletedProcess(parts, 0, stdout=b'', stderr=b'')
             if 'start' in parts:
+                self.assertIs(kwargs.get('capture_output'), False)
                 self.assertFalse((self.session._directory / 'bootstrap-password.txt').exists())
                 options = parts[parts.index('-o') + 1]
                 self.assertIn('unix_socket_directories= ', options)
