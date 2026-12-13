@@ -103,7 +103,7 @@ jobs:
           if ($actual -ne $env:VERIFIED_SHA256) { throw 'Artifact changed after validation.' }
           $shaFile = Join-Path $env:RUNNER_TEMP 'SHA256SUMS.txt'
           "$actual  DBNaviStudio-windows-x64.zip" | Set-Content -LiteralPath $shaFile -Encoding ascii
-          gh release create $tag "$env:VERIFIED_ZIP#DBNaviStudio-windows-x64.zip" "$shaFile#SHA256SUMS.txt" --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "DBNavi $tag" --prerelease --latest=false --notes-file (Join-Path $env:RUNNER_TEMP 'dbnavi-release-notes.md') --verify-tag=false
+          gh release create $tag "$env:VERIFIED_ZIP#DBNaviStudio-windows-x64.zip" "$shaFile#SHA256SUMS.txt" --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "DBNavi $tag" --prerelease --latest=false --notes-file (Join-Path $env:RUNNER_TEMP 'dbnavi-release-notes.md')
           if ($LASTEXITCODE -ne 0) { throw 'GitHub prerelease publication failed; inspect the release/tag before retry.' }
           @(
             ('Published ' + $tag + ' at ' + $env:GITHUB_SHA)
