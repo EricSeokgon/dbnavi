@@ -4,6 +4,29 @@ Source snapshots are recorded here; published releases are listed separately on 
 
 ## Unreleased
 
+## [0.5.0-alpha.9] - 2026-12-15
+
+### Windows SQLite/JDBC portable prerelease candidate
+
+- Prepare the synchronized `0.5.0-alpha.9` product source version for the
+  separately gated **manual** GitHub prerelease; Core Read protocol remains
+  `0.1.0-draft`. This changelog entry is not evidence of a published release.
+- Include the existing, merged Studio connection readiness and saved-profile
+  dispatch guards (RFC-0037), external Java/JDBC PostgreSQL portable checks
+  (RFC-0036), Windows keyboard and scaled layout, explicit SQL file open/save,
+  and bounded displayed-result CSV export.
+- The manual Windows release workflow requires successful exact-main SHA CI,
+  a fresh frozen SQLite/JDBC ZIP verified against disposable PostgreSQL,
+  source revision and SHA-256 checks, and attaches the verified ZIP plus
+  `SHA256SUMS.txt`. The prerelease is unsigned and experimental.
+- Java 21, both JDBC JARs, databases, model weights and passwords are **not**
+  included in the Windows ZIP. This release candidate is not a signed
+  installer, automatic updater, or production-certified database client.
+- Deployment to user PCs, native physical display DPI/multi-monitor testing,
+  screen-reader accessibility and real-model PostgreSQL accuracy are not
+  established by source or CI checks.
+
+
 ### Studio connection readiness and guidance (RFC-0037)
 
 - Share pure profile syntax validation with authoritative canonical validation.
