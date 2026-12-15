@@ -4,9 +4,11 @@
 
 **하나의 인터페이스로 모든 데이터베이스와 AI를 연결합니다.**
 
-[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.8-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.9-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.5.0-alpha.8`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.5.0-alpha.9`** · **Specification: `0.1.0-draft`**
+
+**릴리스 후보 안내:** `v0.5.0-alpha.9`는 기존 Windows SQLite/외부 JDBC 포터블과 Studio 연결 안내 개선을 포함하는 소스 버전입니다. [검증 후 수동 릴리스 워크플로](https://github.com/EricSeokgon/dbnavi/actions/workflows/release.yml)가 동일한 `main` 커밋에서 성공하기 전에는 **GitHub Release가 게시된 것이 아닙니다.** 아래 과거 CI ZIP은 해당 커밋의 검증 산출물이며 `alpha.9` 릴리스 파일과 구분합니다.
 
 현재 체크아웃의 소스 버전 (GitHub 정식 릴리스와 별도)
 

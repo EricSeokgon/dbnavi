@@ -4,9 +4,11 @@
 
 [English](README.md) · [한국어](README.ko.md) · [Studio guide](docs/STUDIO.ko.md) · [Development status](docs/STUDIO_STATUS.ko.md) · [Roadmap](docs/ROADMAP.ko.md)
 
-[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.8-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.9-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.5.0-alpha.8`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.5.0-alpha.9`** · **Specification: `0.1.0-draft`**
+
+**Release candidate:** `v0.5.0-alpha.9` is a source prerelease candidate incorporating the already-merged Windows SQLite/external-JDBC portable and Studio connection guidance. It is **not a published GitHub Release** until the [manual verified prerelease workflow](https://github.com/EricSeokgon/dbnavi/actions/workflows/release.yml) completes on the exact CI-verified main commit. Earlier CI ZIP links below are historical, not the `alpha.9` release artifact.
 
 [Main version](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [Development version](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [Version policy](docs/VERSIONING.md)
 
