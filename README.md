@@ -8,7 +8,7 @@
 
 **Source version: `v0.5.0-alpha.9`** · **Specification: `0.1.0-draft`**
 
-**Release candidate:** `v0.5.0-alpha.9` is a source prerelease candidate incorporating the already-merged Windows SQLite/external-JDBC portable and Studio connection guidance. It is **not a published GitHub Release** until the [manual verified prerelease workflow](https://github.com/EricSeokgon/dbnavi/actions/workflows/release.yml) completes on the exact CI-verified main commit. Earlier CI ZIP links below are historical, not the `alpha.9` release artifact.
+**Source prerelease candidate:** `v0.5.0-alpha.9` includes the integrated Windows SQLite/external-JDBC portable and Studio connection guidance. Source preparation and CI success do not publish a GitHub Release. The [manual verified prerelease workflow](https://github.com/EricSeokgon/dbnavi/actions/workflows/release.yml) promotes the unchanged ZIP tested by exact-main CI, with its checksum and provenance. Published versions and assets are listed separately on [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases). Earlier CI ZIP links below are historical, not the `alpha.9` release artifact.
 
 [Main version](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [Development version](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [Version policy](docs/VERSIONING.md)
 
@@ -21,9 +21,22 @@ Studio and Core Read/MCP remain read-only; synthetic changes use a separate,
 policy-bound operator workflow. This project is an interface proposal rather than
 an approved industry standard. The source version above is independent of published releases.
 
-## Current development baseline — 2026-12-11
+## Source candidate and recorded validation
 
-The integrated implementation baseline used for this increment is main
+[PR #93](https://github.com/EricSeokgon/dbnavi/pull/93) synchronized the product
+source version to `0.5.0-alpha.9` (Python package `0.5.0a9`), with Core Read still
+at `0.1.0-draft`. Its preparation commit
+[`c01aeea849f7`](https://github.com/EricSeokgon/dbnavi/commit/c01aeea849f759dc32224a912538ce1a119e3a87)
+passed both required main-push workflows:
+[Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/runs/49475214540)
+and [Java/PostgreSQL](https://github.com/EricSeokgon/dbnavi/actions/runs/49475214522).
+This is source-preparation evidence. It predates the release-asset promotion
+workflow; any later main commit needs its own complete CI and sealed release
+assets before publication. See [version and release policy](docs/VERSIONING.md).
+
+### Included feature history
+
+The earlier integrated implementation baseline before connection guidance was main
 [`86ed45c43219ed54ee81abaebbd582d6ab6a4013`](https://github.com/EricSeokgon/dbnavi/commit/86ed45c43219ed54ee81abaebbd582d6ab6a4013).
 It includes model/input/profile-audit integration in [PR #81](https://github.com/EricSeokgon/dbnavi/pull/81),
 SQL files in [PR #82](https://github.com/EricSeokgon/dbnavi/pull/82), displayed CSV in
@@ -35,11 +48,12 @@ and keyboard navigation/help with guarded profile file selection in
 [PR #88](https://github.com/EricSeokgon/dbnavi/pull/88). Historical validation below
 retains the exact source revisions to which each result belongs.
 
-The latest work keeps the product and Core Read versions unchanged. SQL files,
-CSV, portable distribution and keyboard navigation are integrated under
-[Unreleased](CHANGELOG.md); this work did not create a release tag or signed installer.
+SQL files, CSV, portable distribution, keyboard navigation, scaled layout and
+connection guidance are included in the `0.5.0-alpha.9` source candidate. Their
+individual implementation and validation records are preserved in the
+[changelog](CHANGELOG.md); a source version is separate from release publication.
 
-The current source increment, [RFC-0037](docs/rfcs/0037-studio-connection-guidance.md),
+The included connection-guidance increment, [RFC-0037](docs/rfcs/0037-studio-connection-guidance.md),
 adds connection-field readiness, fixed setup guidance and guarded password/delete
 dialogs. Save requires valid input syntax; Test/Open require unchanged saved
 settings. Readiness updates do not resolve paths, inspect files, access a profile
@@ -112,7 +126,12 @@ and the [changelog](CHANGELOG.md). Discover source capabilities before enabling 
 
 ## Windows portable quick start
 
-[Download the verified RFC-0037 feature ZIP](https://github.com/EricSeokgon/dbnavi/actions/runs/48772281803/artifacts/16517338935)
+The following download is an **earlier RFC-0037 feature build**, retained with
+its original evidence. For a published version, use the assets on
+[GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases). This historical
+Actions artifact is not promoted as the `0.5.0-alpha.9` release ZIP.
+
+[Download the historical verified RFC-0037 feature ZIP](https://github.com/EricSeokgon/dbnavi/actions/runs/48772281803/artifacts/16517338935)
 — **14,336,712 bytes**, built from feature commit `f1ee4f8183b9349328fd9a7f853ecd0a64455a2a`
 in [PR #91](https://github.com/EricSeokgon/dbnavi/pull/91), including connection
 readiness/dialog guards, external JDBC, scaled layout, keyboard navigation and
@@ -243,7 +262,7 @@ can create one explicitly. See the [Studio guide](docs/STUDIO.ko.md),
 
 ## Validation and evidence scope
 
-### Current connection-guidance increment
+### Earlier feature validation: connection guidance (RFC-0037)
 
 [RFC-0037](docs/rfcs/0037-studio-connection-guidance.md) adds pure input/size
 validation, readiness-based Save/Test/Open controls, separate operation status,
@@ -405,7 +424,7 @@ license and the license text is included.
 
 1. Validate native Windows 125%/150% DPI, mixed-monitor movement, file dialogs, physical keyboard focus and accessibility beyond the passed synthetic Tk scaling checks.
 2. Exercise the new connection guidance and repeated open/disconnect/switch behavior with external Java installations on user machines; syntax readiness does not check runtime availability or credentials.
-3. Define versioned distribution, signing, installer/uninstaller and update procedures.
+3. Validate the versioned prerelease flow, then develop signing, installer/uninstaller and update procedures.
 4. Expand real-model evaluation to broader questions, repeats and PostgreSQL scenarios.
 
 These remain planned work. Current scope and acceptance criteria are tracked in
@@ -560,7 +579,7 @@ they are not filtered by profile or source. An omitted field preserves existing
 profiles. A configured unavailable store blocks connection instead of falling
 back to an unaudited session. Connection checks do not create audit events.
 
-#### Unreleased: desktop start window and Windows portable preview
+#### Included in v0.5.0-alpha.9: desktop start window and Windows portable preview
 
 [RFC-0033](docs/rfcs/0033-studio-windows-portable.md) adds an explicit start window:
 `python -m dbnavi.studio_launcher` or the installed `dbnavi-studio` GUI entry.
@@ -585,7 +604,7 @@ for startup, diagnostics and artifact scope. Native file-dialog/DPI manual check
 installer/signing remain separate work. The current source's external-JDBC
 increment is specified below and has its own verification gate.
 
-#### Unreleased: external Java/JDBC in the Windows portable app
+#### Included in v0.5.0-alpha.9: external Java/JDBC in the Windows portable app
 
 [RFC-0036](docs/rfcs/0036-studio-portable-jdbc.md) adds the optional
 `java_executable` profile field and a guarded file picker, preserves legacy
@@ -604,7 +623,7 @@ remain outside the deliverable. Feature commit `42ba4b021be3d2bcdd12b23d912d8097
 passed the exact-head source and frozen workflows linked above; no new release
 tag or real-model quality result is claimed.
 
-#### Unreleased: connection readiness and guarded dialogs
+#### Included in v0.5.0-alpha.9: connection readiness and guarded dialogs
 
 [RFC-0037](docs/rfcs/0037-studio-connection-guidance.md) adds fixed guidance for
 profile names, allowed tables, local JDBC URLs, reader/schema identifiers and
@@ -618,8 +637,9 @@ and scope, and reject stale dialog results before dispatch or deletion. Existing
 saved-revision checks remain authoritative. Error messages use fixed allowlisted
 codes without raw exceptions or an inferred authentication/Java diagnosis.
 Typing does not inspect files or run a connection check; existing explicit
-Save/Test/Open validation still applies. This source change keeps the profile
-format and product/specification versions unchanged. The Reference and
+Save/Test/Open validation still applies. The feature preserved the profile format
+and did not change the source/specification versions when first implemented.
+The later `0.5.0-alpha.9` source preparation is recorded above. The Reference and
 Java/PostgreSQL push/PR gates and the RFC-0037 ZIP linked above passed at the
 exact feature revision. Later documentation/main commits require their own gates.
 
@@ -629,7 +649,7 @@ Search visible tables by name/schema and build a metadata-only ERD for 1–12 fi
 ### v0.5.0-alpha.4: Studio SQL editor and result navigation
 Open up to five query tabs with independent editor settings and last results. Highlight common lexical tokens, normalize keyword capitalization, choose explicit visible metadata completion, validate input bounds and sort/filter returned display rows. SQL policy remains with the read engine. Tab/session state stays in memory; explicit SQL files and the separate displayed-CSV increment are described below. AI uses a separate tab, and synthetic changes use a separate window. See [RFC-0022](docs/rfcs/0022-studio-sql-editor.md) and [Korean guide](docs/STUDIO_SQL.ko.md).
 
-#### Unreleased: explicit SQL files
+#### Included in v0.5.0-alpha.9: explicit SQL files
 
 [RFC-0031](docs/rfcs/0031-studio-sql-files.md) adds **Open SQL**, **Save SQL** and
 **Save SQL as** for the current tab. Implementation, local regression and the
@@ -650,11 +670,11 @@ query limits and prior results; it grants no execution permission. Save As requi
 confirmation before replacing an existing file, while external changes block an
 overwrite. Linked/nonregular files and configured source/audit/profile/glossary/JAR files
 are rejected. See the [SQL guide](docs/STUDIO_SQL.ko.md) for the format, atomic-save
-and trusted-local filesystem limits. This increment keeps the source and protocol
-versions unchanged and adds no automatic session restore. Displayed-result CSV is
+and trusted-local filesystem limits. This feature preserved the source/protocol
+versions when first implemented and adds no automatic session restore. Displayed-result CSV is
 the separate RFC-0032 increment below.
 
-#### Unreleased: export displayed CSV (implemented and feature-commit CI verified)
+#### Included in v0.5.0-alpha.9: export displayed CSV (implemented and feature-commit CI verified)
 
 [RFC-0032](docs/rfcs/0032-studio-csv-export.md) adds **Export displayed CSV** to
 SQL workspace. It saves the current tab's already returned display cells in the
@@ -689,8 +709,8 @@ selection. [PR #83](https://github.com/EricSeokgon/dbnavi/pull/83) feature commi
 CI: Windows Studio 200/200; Java job 435/438 with 3 Windows PowerShell skips; actual
 Tk CSV and SQL-file paths on both SQLite and PostgreSQL plus existing regression.
 These links identify the tested feature commit. Native Windows file-dialog and
-display-scale usability remains a separate check. The source and Core Read
-versions remain unchanged.
+display-scale usability remains a separate check. This feature preceded the
+`0.5.0-alpha.9` source bump; Core Read remains `0.1.0-draft`.
 
 ### v0.5.0-alpha.5: Studio local AI query assistant
 Open the AI query tab on a configured read-only source, choose 1–4 visible tables and a local model, consent to each question/metadata transfer, then separately review and confirm the exact compiled read request. Single-table select/count, bounded results and one explicit QUERY_FAILED correction. No automatic execution, saved AI settings or result/model feedback. See [RFC-0023](docs/rfcs/0023-studio-ai-query.md) and [Korean guide](docs/STUDIO_AI.ko.md). Broader real-model validation remains tracked in #24; reviewed local evidence is scoped in the [Studio status](docs/STUDIO_STATUS.ko.md).

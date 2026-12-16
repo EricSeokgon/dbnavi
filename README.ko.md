@@ -8,7 +8,7 @@
 
 **Source version: `v0.5.0-alpha.9`** · **Specification: `0.1.0-draft`**
 
-**릴리스 후보 안내:** `v0.5.0-alpha.9`는 기존 Windows SQLite/외부 JDBC 포터블과 Studio 연결 안내 개선을 포함하는 소스 버전입니다. [검증 후 수동 릴리스 워크플로](https://github.com/EricSeokgon/dbnavi/actions/workflows/release.yml)가 동일한 `main` 커밋에서 성공하기 전에는 **GitHub Release가 게시된 것이 아닙니다.** 아래 과거 CI ZIP은 해당 커밋의 검증 산출물이며 `alpha.9` 릴리스 파일과 구분합니다.
+**소스 릴리스 후보:** `v0.5.0-alpha.9`는 통합된 Windows SQLite/외부 JDBC 포터블과 Studio 연결 안내 개선을 포함합니다. 소스 버전 준비와 CI 성공만으로 GitHub Release가 게시되지는 않습니다. [검증 후 수동 릴리스 워크플로](https://github.com/EricSeokgon/dbnavi/actions/workflows/release.yml)는 정확한 `main` 커밋의 CI가 검사한 ZIP을 재빌드 없이 체크섬·검증 출처와 함께 게시합니다. 게시된 버전과 파일은 [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases)에서 별도로 확인합니다. 아래 과거 CI ZIP은 `alpha.9` 릴리스 파일이 아닙니다.
 
 현재 체크아웃의 소스 버전 (GitHub 정식 릴리스와 별도)
 
@@ -16,9 +16,21 @@
 
 AI 시대의 범용 데이터베이스 인터페이스를 지향하는 오픈소스 프로젝트 초기 버전입니다. 공식 표준은 아니며, 제한된 SQLite·Java 21/JDBC PostgreSQL 조회, Python/Tk Studio와 Windows 포터블, 선택형 로컬 모델 계획 생성과 별도의 고정 합성 변경 절차를 제공합니다.
 
-## 현재 개발 상태
+## 소스 후보와 검증 기록
 
-**2026-12-11 이번 증분의 기반:** [main `86ed45c43219`](https://github.com/EricSeokgon/dbnavi/commit/86ed45c43219ed54ee81abaebbd582d6ab6a4013).
+[PR #93](https://github.com/EricSeokgon/dbnavi/pull/93)에서 제품 소스 버전을
+`0.5.0-alpha.9`, Python 패키지 버전을 `0.5.0a9`로 맞췄습니다. Core Read는
+`0.1.0-draft`를 유지합니다. 준비 커밋
+[main `c01aeea849f7`](https://github.com/EricSeokgon/dbnavi/commit/c01aeea849f759dc32224a912538ce1a119e3a87)의
+[Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/runs/49475214540)와
+[Java/PostgreSQL](https://github.com/EricSeokgon/dbnavi/actions/runs/49475214522)
+main push 검사가 모두 성공했습니다. 이는 소스 준비 단계의 근거이며, 릴리스 산출물
+승격 절차를 추가하기 전의 결과입니다. 이후 `main` 커밋은 자체 전체 CI와 출처를
+기록한 산출물이 필요합니다. [버전·릴리스 정책](docs/VERSIONING.md)을 참고하십시오.
+
+### 포함된 기능의 도입 기록
+
+**연결 안내 개선 이전의 통합 기준:** [main `86ed45c43219`](https://github.com/EricSeokgon/dbnavi/commit/86ed45c43219ed54ee81abaebbd582d6ab6a4013).
 연결·AI 입력·감사 보완([#81](https://github.com/EricSeokgon/dbnavi/pull/81)),
 SQL 파일([#82](https://github.com/EricSeokgon/dbnavi/pull/82)),
 표시 CSV([#83](https://github.com/EricSeokgon/dbnavi/pull/83)),
@@ -26,7 +38,9 @@ SQL 파일([#82](https://github.com/EricSeokgon/dbnavi/pull/82)),
 키보드 탐색·프로필 파일 선택([#86](https://github.com/EricSeokgon/dbnavi/pull/86)),
 배율 대응([#87](https://github.com/EricSeokgon/dbnavi/pull/87)),
 포터블 외부 JDBC([#88](https://github.com/EricSeokgon/dbnavi/pull/88))를 main에 통합했습니다.
-제품 표시 버전은 `0.5.0-alpha.8`로 유지하며, 이 개발 내용은 [Unreleased](CHANGELOG.md)에 기록합니다.
+이후 연결 안내 개선([#91](https://github.com/EricSeokgon/dbnavi/pull/91))을 통합했고,
+위 기능들은 현재 `0.5.0-alpha.9` 소스 후보에 포함됩니다. 기능별 검증 이력은
+[변경 기록](CHANGELOG.md)에 보존하며 소스 버전과 릴리스 게시를 구분합니다.
 
 이전 증분 [RFC-0036](docs/rfcs/0036-studio-portable-jdbc.md)과
 [PR #88](https://github.com/EricSeokgon/dbnavi/pull/88)은 포터블의 외부 Java 실행
@@ -36,7 +50,7 @@ SQL 파일([#82](https://github.com/EricSeokgon/dbnavi/pull/82)),
 이전 검증 근거는 이 정확한 기능 커밋에 귀속됩니다. 자세한 범위는
 [개발 현황 12절](docs/STUDIO_STATUS.ko.md)에 기록하며, 아래 다운로드는 새 RFC-0037 빌드입니다.
 
-이번 [RFC-0037](docs/rfcs/0037-studio-connection-guidance.md)은 연결 폼의 입력 준비 안내와
+포함된 연결 안내 증분 [RFC-0037](docs/rfcs/0037-studio-connection-guidance.md)은 연결 폼의 입력 준비 안내와
 저장 상태별 버튼 제어, 연결 작업에 맞는 고정 오류 안내, 비밀번호·삭제 확인창 이후의
 설정 재확인을 추가합니다. 입력 중에는 파일·Java·DB를 확인하지 않으며, **Save profile**과
 **Test connection / Open workspace**에서 기존 실제 검사를 수행합니다. 로컬 전체 검사는
@@ -76,7 +90,11 @@ SQL 파일([#82](https://github.com/EricSeokgon/dbnavi/pull/82)),
 
 ### Windows 포터블 빠른 실행
 
-[검증된 RFC-0037 기능 빌드 ZIP 다운로드](https://github.com/EricSeokgon/dbnavi/actions/runs/48772281803/artifacts/16517338935)
+아래 다운로드는 원래 검증 근거와 함께 보존한 **이전 RFC-0037 기능 빌드**입니다.
+게시된 버전의 파일은 [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases)에서
+확인합니다. 이 과거 Actions 산출물은 `0.5.0-alpha.9` 릴리스 ZIP으로 승격하지 않습니다.
+
+[이전 RFC-0037 검증 ZIP 다운로드](https://github.com/EricSeokgon/dbnavi/actions/runs/48772281803/artifacts/16517338935)
 — `DBNaviStudio-windows-x64.zip`, **14,336,712바이트·1,008개 파일**.
 [PR #91](https://github.com/EricSeokgon/dbnavi/pull/91)의 기능 커밋
 `f1ee4f8183b9349328fd9a7f853ecd0a64455a2a`로 빌드했으며 연결 입력 안내·확인창 보호와
@@ -156,24 +174,27 @@ SQLite 데이터에 한국어·영어 질문을 실행합니다. 모델 다운�
 
 ## 검증 현황
 
-아래는 로컬 개발 회귀와 **기능 커밋 `42ba4b021be3`**의 CI를 구분한 결과입니다.
-다른 커밋의 CI·산출물과도 구분하며 이전 증분의 근거는 [개발 현황](docs/STUDIO_STATUS.ko.md)에 보존합니다.
+소스 버전 준비 커밋 `c01aeea849f759dc32224a912538ce1a119e3a87`의 다음 두
+main push workflow가 성공했습니다. 이 표는 해당 커밋의 근거이며, 이후 문서·릴리스
+절차 변경에는 새 커밋의 CI가 필요합니다.
 
 | 검사 | 확인 결과 | 근거 |
 |---|---|---|
-| 개발 환경 전체 회귀 | **599개 중 584개 통과·15개 환경 건너뜀·실패 0개**, 22.236초 | [개발 현황](docs/STUDIO_STATUS.ko.md) |
-| Windows Studio | **361개 중 359개 통과·2개 건너뜀**, 33.953초. POSIX 실행 권한·대소문자 충돌 디렉터리 검사는 Linux에서 실행 | [Reference CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48535833121) |
-| Java 환경 전체 회귀 | **599개 중 594개 통과·Windows 전용 5개 건너뜀**, 23.333초. 기존 SQLite/PostgreSQL 실제 Tk·감사·성능·이력·합성 변경도 통과 | [Java/PostgreSQL CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48535833126) |
-| 실제 Tk·Windows EXE·최종 ZIP | 기존 SQLite 13개와 JDBC 11개 필수 진단 통과. 실제 프로필 저장·검사·열기·바인딩 조회·범위 거부·감사/이력·종료 및 최종 ZIP 재추출·실행 | [포터블 빌드·검증](https://github.com/EricSeokgon/dbnavi/actions/runs/48535833121) |
-| 배포 ZIP 출처 | 빌드 로그·산출물 API의 소스 커밋·크기·SHA-256 일치. 위 다운로드는 해당 기능 커밋의 산출물 | [산출물](https://github.com/EricSeokgon/dbnavi/actions/runs/48535833121/artifacts/16401445326) |
+| Reference conformance | 정확한 준비 커밋의 main push 실행 성공 | [실행 49475214540](https://github.com/EricSeokgon/dbnavi/actions/runs/49475214540) |
+| Java/PostgreSQL | 같은 준비 커밋의 main push 실행 성공 | [실행 49475214522](https://github.com/EricSeokgon/dbnavi/actions/runs/49475214522) |
 
-검사 집합은 서로 겹치므로 합산하지 않으며, 건너뛴 검사를 통과 수에 넣지 않았습니다.
-EXE는 checkout 밖의 공백·한글 경로와 다른 작업 디렉터리에서, Python 명령 경로와
-Python/Tcl 환경 재정의를 제거하고 실행했습니다. CI 호스트에는 빌드용 Python이 있습니다.
-배율 진단은 **새 Tk 창마다** 위젯 생성 전에 96/120/144 DPI에 해당하는 배율을
-설정하고, 창 관리자의 최대 크기 안에서 주요 컨트롤의 가려짐·표 행·상태 보존을
-확인합니다. 실제 Windows 표시 설정 변경이나 혼합 DPI 모니터 이동을 검사한
-결과는 아니며, 실제 모델 품질과 사용자 장비의 접근성 확인도 별도입니다.
+이전 RFC-0037 기능 커밋 `f1ee4f8183b9349328fd9a7f853ecd0a64455a2a`의
+[Reference](https://github.com/EricSeokgon/dbnavi/actions/runs/48772281803)·
+[Java/PostgreSQL](https://github.com/EricSeokgon/dbnavi/actions/runs/48772281570)
+검증과 위 과거 ZIP은 그 기능 커밋에 귀속됩니다. 이전 RFC-0036의 검사 수치와
+산출물을 새 커밋의 결과로 사용하지 않습니다. 기능별 세부 결과는
+[개발 현황](docs/STUDIO_STATUS.ko.md)과 [변경 기록](CHANGELOG.md)에 보존합니다.
+
+검사 집합은 서로 겹치므로 합산하지 않으며, 건너뛴 검사를 통과 수에 넣지 않습니다.
+포터블 CI는 checkout 밖의 공백·한글 경로와 다른 작업 디렉터리에서 EXE와 최종 ZIP을
+검사합니다. 배율 진단은 새 Tk 창마다 위젯 생성 전에 합성 배율을 설정하여 주요
+컨트롤의 가려짐·표 행·상태 보존을 확인합니다. 실제 Windows 표시 설정 변경이나
+혼합 DPI 모니터 이동, 실제 모델 품질과 사용자 장비의 접근성은 별도 검증 범위입니다.
 
 직접 전체 회귀를 실행하려면 저장소 루트에서 다음을 사용합니다.
 
@@ -189,7 +210,7 @@ python -m unittest discover -s tests -v
 
 - Windows 사용자 장비의 실제 파일 선택창, 화면 배율/DPI, 키보드 이동과 접근성 확인·개선.
 - 외부 Java/PostgreSQL 포터블의 사용자 장비 검증과 연결 오류 안내 개선.
-- 서명·설치/제거·업데이트·배포 버전 정책 정리.
+- 버전별 프리릴리스 절차 확인 후 서명·설치/제거·업데이트 개발.
 - 실제 모델 평가를 더 넓은 업무 질문·반복 실행·PostgreSQL 사례로 확장.
 
 세부 우선순위와 남은 범위는 [로드맵](docs/ROADMAP.ko.md), 실제 모델 평가는
@@ -214,7 +235,7 @@ AI 기능에는 별도로 실행 중인 loopback 모델이 필요하며, 질문�
 사용자 인증, 독립 승인자 인증, 컬럼 마스킹, 중앙 위변조 방지 감사,
 일반·운영 DB 쓰기와 운영 부하 보장은 구현하지 않았습니다. 탭·세션 자동 복원과
 DB 전체·원본 값 내보내기는 제공하지 않습니다. 명시적인 SQL 본문 파일은
-Unreleased로 구현했으며 바인딩·제한값·결과·연결 비밀번호를 별도로 직렬화하지 않습니다.
+`0.5.0-alpha.9` 소스 후보에 포함되며 바인딩·제한값·결과·연결 비밀번호를 별도로 직렬화하지 않습니다.
 표시 결과 CSV와 Windows 포터블을 포함한 통합 기준의 CI 검증을 완료했습니다. 소스 Studio에는
 Tk와 화면 환경이 필요하며 Windows 포터블은 런타임을 동봉합니다. 독립 설치 프로그램은 포함하지 않습니다. OS 격리와
 최소 권한이 필요합니다. 검증 범위는 [현재 현황](docs/STUDIO_STATUS.ko.md),
@@ -367,7 +388,7 @@ SQLite/PostgreSQL 로컬 연결 등록·수정·삭제·접속 테스트와 작�
 프로필은 그대로 동작합니다. 지정한 파일을 사용할 수 없으면 연결을 중단하고,
 연결 검사 자체는 감사 이벤트를 생성하지 않습니다.
 
-#### Unreleased: 시작 화면과 Windows 포터블 미리보기
+#### v0.5.0-alpha.9에 포함: 시작 화면과 Windows 포터블 미리보기
 
 [RFC-0033](docs/rfcs/0033-studio-windows-portable.md)은 명시적 시작 화면을 추가합니다.
 `python -m dbnavi.studio_launcher` 또는 설치된 `dbnavi-studio` GUI 진입점에서
@@ -385,8 +406,9 @@ Windows x64 폴더형 미리보기는 Python/Tk/SQLite를 포함합니다. RFC-0
 [Java/PostgreSQL](https://github.com/EricSeokgon/dbnavi/actions/runs/48477312909) CI가 성공했고,
 실제 EXE·최종 ZIP 재실행을 확인했습니다. 앞선 기능 커밋의 검증과 통합 기준은 [개발 현황](docs/STUDIO_STATUS.ko.md)에
 분리해 기록합니다. 실행·진단·다운로드 범위는 [Windows 가이드](docs/STUDIO_WINDOWS.ko.md)를
-참고하십시오. 네이티브 파일 선택창·DPI 수동 확인, 설치 프로그램·서명, frozen
-PostgreSQL은 후속 범위입니다.
+참고하십시오. 이 초기 증분의 frozen 범위는 SQLite였으며 외부 Java/PostgreSQL은
+이후 RFC-0036에서 추가했습니다. 네이티브 파일 선택창·DPI 수동 확인과 설치 프로그램·
+서명은 별도 범위입니다.
 
 ### v0.5.0-alpha.3: Database Explorer 및 ERD
 테이블/스키마 검색 후 1~12개 보이는 테이블의 선언 FK 관계도를 구성합니다. PK 순서, 복합 FK, 자기 참조 및 암시적 참조 컬럼을 표시하고 관계 선택 및 테이블 상세 탐색을 지원합니다. 실제 행 조회나 관계 추론, 쓰기는 하지 않습니다. [실행 가이드](docs/STUDIO_ERD.ko.md) · [RFC-0021](docs/rfcs/0021-studio-erd.md).
@@ -394,7 +416,7 @@ PostgreSQL은 후속 범위입니다.
 ### v0.5.0-alpha.4: SQL Editor 및 결과 Grid
 최대 5개 편집 탭, 키워드 강조/대문자화, 보이는 메타데이터의 명시적 자동완성, 입력 제한 검사 및 반환 결과 정렬/검색을 제공합니다. 기존 읽기 전용 정책을 유지합니다. 탭·세션 상태는 메모리에서 관리하며 명시적인 SQL 본문 파일과 별도 표시 CSV 증분은 아래에서 설명합니다. SQL 완전 구문 분석은 제공하지 않습니다. History는 SQL 원문을 저장하지 않으며, AI 조회는 별도 탭, 합성 변경은 별도 창을 사용합니다. [실행 가이드](docs/STUDIO_SQL.ko.md) · [RFC-0022](docs/rfcs/0022-studio-sql-editor.md).
 
-#### Unreleased: 명시적인 SQL 파일
+#### v0.5.0-alpha.9에 포함: 명시적인 SQL 파일
 
 [RFC-0031](docs/rfcs/0031-studio-sql-files.md)은 현재 탭의 **Open SQL**, **Save SQL**,
 **Save SQL as**를 추가합니다. [PR #82](https://github.com/EricSeokgon/dbnavi/pull/82)의
@@ -414,10 +436,10 @@ CI 검증을 완료했습니다. 근거와 별도 Windows 수동 확인 범위�
 기존 파일에 Save SQL as를 수행하면 덮어쓰기 확인이 필요하고, 외부 변경은
 덮어쓰기를 차단합니다. 링크·일반 파일이 아닌 대상과 설정된 원천·감사·프로필·
 용어 사전·JAR 파일은 거부합니다. 파일 형식과 안전한 저장 절차·로컬 파일 전제는
-[SQL 가이드](docs/STUDIO_SQL.ko.md)를 참고하십시오. 버전은 유지하며 탭 자동 복원은
-추가하지 않습니다. 표시 결과 CSV는 아래 RFC-0032의 별도 증분입니다.
+[SQL 가이드](docs/STUDIO_SQL.ko.md)를 참고하십시오. 이 기능은 `0.5.0-alpha.9` 버전
+준비 전에 구현했으며 탭 자동 복원은 추가하지 않습니다. 표시 결과 CSV는 아래 RFC-0032의 별도 증분입니다.
 
-#### Unreleased: 표시 결과 CSV 내보내기 (구현·기능 커밋 CI 검증 완료)
+#### v0.5.0-alpha.9에 포함: 표시 결과 CSV 내보내기 (구현·기능 커밋 CI 검증 완료)
 
 [RFC-0032](docs/rfcs/0032-studio-csv-export.md)는 SQL workspace의
 **Export displayed CSV**를 추가합니다. 현재 탭에 이미 반환된 표시 셀을 현재
@@ -449,7 +471,8 @@ Studio 선택 검사에 포함된 새 CSV 37개도 모두 통과했습니다.
 CI에도 성공했습니다. Windows Studio 200/200, Java job 전체 438개 중 435개 통과·
 Windows PowerShell 3개 건너뜀이며, 실제 Tk SQLite/PostgreSQL의 CSV·SQL 파일 및
 기존 경로 회귀를 확인했습니다. 이 링크는 명시한 기능 커밋의 근거입니다. 사용자
-Windows의 실제 파일 선택창·화면 배율 확인은 별도이며 소스와 Core Read 버전은 유지합니다.
+Windows의 실제 파일 선택창·화면 배율 확인은 별도입니다. 이 기능은 `0.5.0-alpha.9`
+소스 버전 준비 전에 구현했으며 Core Read는 `0.1.0-draft`를 유지합니다.
 
 ### v0.5.0-alpha.5: Studio AI Query Assistant
 읽기 전용 연결의 AI query 탭에서 로컬 모델 및 1~4개 테이블을 선택하고 질문/메타데이터 전송에 동의한 후 제안을 검토합니다. 별도 실행 확인을 받은 단일 테이블 SELECT/COUNT만 수행하며 QUERY_FAILED의 명시적 1회 수정 제안을 지원합니다. 자동 실행, 결과 재전송, AI 설정 영구 저장은 하지 않습니다. [실행 가이드](docs/STUDIO_AI.ko.md) · [RFC-0023](docs/rfcs/0023-studio-ai-query.md). 확인한 실제 모델 읽기 근거는 [Studio 개발 현황](docs/STUDIO_STATUS.ko.md)에 정리하며, 더 넓은 평가는 #24에서 관리합니다.

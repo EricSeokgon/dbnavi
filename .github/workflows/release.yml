@@ -1,6 +1,12 @@
 name: Publish DBNavi verified Windows prerelease
 on:
   workflow_dispatch:
+    inputs:
+      resume_draft_id:
+        description: 'Optional exact draft release ID to resume; any existing tag still blocks publication'
+        type: string
+        required: false
+        default: ''
 permissions:
   contents: write
   actions: read
@@ -10,104 +16,23 @@ concurrency:
 jobs:
   release:
     if: github.ref == 'refs/heads/main'
-    runs-on: windows-2025
-    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-          architecture: x64
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-      - name: Verify source version, main and successful exact-commit CI
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Verify version and release regression gates
         run: |
-          $ErrorActionPreference = 'Stop'
+          set -euo pipefail
           python -m unittest discover -s tests -p test_version.py -v
-          if ($LASTEXITCODE -ne 0) { throw 'Source version consistency test failed.' }
-          $version = (Get-Content -LiteralPath VERSION -Raw -Encoding UTF8).Trim()
-          if ($version -notmatch '\A[0-9]+\.[0-9]+\.[0-9]+-(alpha|beta|rc)\.[0-9]+\z') { throw 'Invalid prerelease version.' }
-          $main = (gh api "repos/$env:GITHUB_REPOSITORY/branches/main" --jq '.commit.sha').Trim()
-          if ($LASTEXITCODE -ne 0 -or $main -ne $env:GITHUB_SHA) { throw 'main has changed.' }
-          $runsJson = gh api --method GET "repos/$env:GITHUB_REPOSITORY/actions/runs" -f head_sha="$env:GITHUB_SHA" -f branch=main -f event=push -f per_page=100
-          if ($LASTEXITCODE -ne 0) { throw 'Unable to read CI evidence.' }
-          $runs = ($runsJson | ConvertFrom-Json).workflow_runs
-          foreach ($name in @('Reference conformance', 'Java Core and PostgreSQL integration')) {
-            $matches = @($runs | Where-Object { $_.name -eq $name -and $_.head_sha -eq $env:GITHUB_SHA -and $_.event -eq 'push' -and $_.head_branch -eq 'main' } | Sort-Object created_at,id -Descending)
-            if ($matches.Count -eq 0 -or $matches[0].status -ne 'completed' -or $matches[0].conclusion -ne 'success') {
-              throw "Required exact-main CI did not pass: $name"
-            }
-          }
-          $tag = "v$version"
-          gh api "repos/$env:GITHUB_REPOSITORY/git/ref/tags/$tag" --silent 2>$null
-          if ($LASTEXITCODE -eq 0) { throw 'Version tag already exists; never replace it.' }
-          gh release view $tag --repo $env:GITHUB_REPOSITORY --json tagName *> $null
-          if ($LASTEXITCODE -eq 0) { throw 'Release already exists; never overwrite it.' }
-          $env:DBNAVI_RELEASE_VERSION = $version
-          $env:DBNAVI_RELEASE_NOTES = Join-Path $env:RUNNER_TEMP 'dbnavi-release-notes.md'
-          @'
-          import os
-          from pathlib import Path
-          version = os.environ["DBNAVI_RELEASE_VERSION"]
-          lines = Path("CHANGELOG.md").read_text(encoding="utf-8").splitlines()
-          marker = f"## [{version}]"
-          start = next((i for i, line in enumerate(lines) if line.startswith(marker)), None)
-          if start is None:
-              raise SystemExit("Missing versioned changelog section")
-          end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## [")), len(lines))
-          notes = "\n".join(lines[start + 1:end]).strip()
-          if not notes:
-              raise SystemExit("Empty versioned changelog section")
-          Path(os.environ["DBNAVI_RELEASE_NOTES"]).write_text(notes + "\n", encoding="utf-8")
-          '@ | python -
-          if ($LASTEXITCODE -ne 0) { throw 'Release notes validation failed.' }
-      - name: Install pinned portable builder
-        run: python -m pip install --disable-pip-version-check pyinstaller==6.22.3
-      - name: Build and recheck portable ZIP with isolated PostgreSQL
-        id: portable
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $output = Join-Path $env:RUNNER_TEMP ('dbnavi-release-' + [guid]::NewGuid().ToString('N'))
-          & '.\scripts\verify_studio_windows_postgres.ps1' -OutputDirectory $output
-          if ($LASTEXITCODE -ne 0) { throw 'Windows portable integration verification failed.' }
-          $result = Get-Content -LiteralPath (Join-Path $output 'build-result.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-          if ($result.status -ne 'passed' -or $result.source_revision -ne $env:GITHUB_SHA -or
-              $result.scope -ne 'sqlite_jdbc_external_portable') { throw 'Portable source or required scope mismatch.' }
-          $zip = [string]$result.archive.path
-          if (-not [System.IO.Path]::IsPathFullyQualified($zip) -or -not (Test-Path -LiteralPath $zip -PathType Leaf)) { throw 'Verified ZIP is missing.' }
-          $actual = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($result.archive.sha256 -notmatch '\A[0-9a-f]{64}\z' -or $actual -ne $result.archive.sha256) { throw 'ZIP digest mismatch.' }
-          ('zip_path=' + $zip) | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding UTF8
-          ('zip_sha256=' + $actual) | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding UTF8
-      - name: Publish new immutable prerelease and attach the verified ZIP
-        shell: pwsh
+          python -m unittest discover -s tests -p 'test_*release*.py' -v
+      - name: Verify exact main CI artifacts, stage draft, and publish unsigned prerelease
         env:
           GH_TOKEN: ${{ github.token }}
-          VERIFIED_ZIP: ${{ steps.portable.outputs.zip_path }}
-          VERIFIED_SHA256: ${{ steps.portable.outputs.zip_sha256 }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $version = (Get-Content -LiteralPath VERSION -Raw -Encoding UTF8).Trim()
-          $tag = "v$version"
-          $main = (gh api "repos/$env:GITHUB_REPOSITORY/branches/main" --jq '.commit.sha').Trim()
-          if ($LASTEXITCODE -ne 0 -or $main -ne $env:GITHUB_SHA) { throw 'main moved during verification; refuse publication.' }
-          $actual = (Get-FileHash -LiteralPath $env:VERIFIED_ZIP -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($actual -ne $env:VERIFIED_SHA256) { throw 'Artifact changed after validation.' }
-          $shaFile = Join-Path $env:RUNNER_TEMP 'SHA256SUMS.txt'
-          "$actual  DBNaviStudio-windows-x64.zip" | Set-Content -LiteralPath $shaFile -Encoding ascii
-          gh release create $tag "$env:VERIFIED_ZIP#DBNaviStudio-windows-x64.zip" "$shaFile#SHA256SUMS.txt" --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "DBNavi $tag" --prerelease --latest=false --notes-file (Join-Path $env:RUNNER_TEMP 'dbnavi-release-notes.md')
-          if ($LASTEXITCODE -ne 0) { throw 'GitHub prerelease publication failed; inspect the release/tag before retry.' }
-          @(
-            ('Published ' + $tag + ' at ' + $env:GITHUB_SHA)
-            ('Verified portable ZIP SHA-256: ' + $actual)
-            'The release includes the ZIP and SHA256SUMS.txt.'
-            'External Java 21, JDBC JARs, databases, Ollama and models are not included.'
-          ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding UTF8
+          DBNAVI_RESUME_DRAFT_ID: ${{ inputs.resume_draft_id }}
+        run: python -m scripts.release_portable publish
