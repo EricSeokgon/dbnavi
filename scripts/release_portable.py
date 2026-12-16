@@ -56,7 +56,24 @@ class GitHub:
     def __init__(self, repository):
         self.base = "repos/" + repository + "/"
 
-    def _run(self, args, *, payload=None, output=None):
+    @staticmethod
+    def _failure(method, path, *, returncode=None, stderr=None, reason="failed"):
+        # Only our relative API route and numeric status are diagnostic output.
+        # Never echo a query string, command arguments, response, token or local path.
+        route = path.split("?", 1)[0].split("#", 1)[0]
+        if (method in ("GET", "POST", "PATCH", "PUT", "DELETE", "HEAD", "OPTIONS")
+                and len(route) <= 160
+                and re.fullmatch(r"(?:actions|git|releases)(?:/[A-Za-z0-9_.-]+)*", route)):
+            operation = "GitHub " + method + " " + route
+        else:
+            operation = "GitHub request"
+        statuses = re.findall(rb"\bHTTP(?:/[0-9.]+)?[ \t]+([1-5][0-9]{2})\b", stderr or b"")
+        http_status = statuses[-1].decode("ascii") if statuses else "unknown"
+        exit_status = str(returncode) if type(returncode) is int else "unavailable"
+        return (operation + " " + reason + " (exit " + exit_status + "; HTTP " + http_status
+                + "); inspect remote state before retrying")
+
+    def _run(self, args, *, method, path, payload=None, output=None):
         try:
             result = subprocess.run(
                 ["gh", "api", "--hostname", "github.com", *args],
@@ -64,21 +81,24 @@ class GitHub:
                 stdout=output if output is not None else subprocess.PIPE,
                 stderr=subprocess.PIPE, timeout=180, check=False,
             )
-        except (OSError, subprocess.TimeoutExpired) as error:
-            raise ReleaseError("GitHub request failed or timed out; inspect remote state before retrying") from error
-        require(result.returncode == 0, "GitHub request failed; inspect remote state before retrying")
+        except subprocess.TimeoutExpired as error:
+            raise ReleaseError(self._failure(method, path, stderr=error.stderr, reason="timed out")) from None
+        except OSError:
+            raise ReleaseError(self._failure(method, path, reason="could not start")) from None
+        require(result.returncode == 0, self._failure(
+            method, path, returncode=result.returncode, stderr=result.stderr))
         return None if output is not None else decode_json(result.stdout)
 
     def request(self, method, path, payload=None):
         args = ["--method", method, self.base + path]
         if payload is not None:
             args += ["--input", "-"]
-        return self._run(args, payload=payload)
+        return self._run(args, method=method, path=path, payload=payload)
 
     def list(self, path, key=None):
         separator = "&" if "?" in path else "?"
         pages = self._run(["--method", "GET", "--paginate", "--slurp",
-                           self.base + path + separator + "per_page=100"])
+                           self.base + path + separator + "per_page=100"], method="GET", path=path)
         require(isinstance(pages, list), "Invalid paginated GitHub response")
         rows = []
         for page in pages:
@@ -92,16 +112,25 @@ class GitHub:
 
     def download(self, path, destination):
         # Raw REST bytes: archive:false artifacts must never be decompressed here.
+        # Actions uses the JSON media type to negotiate its download redirect;
+        # Release assets use octet-stream to select bytes instead of metadata.
+        if re.fullmatch(r"actions/artifacts/[1-9][0-9]*/zip", path):
+            accept = "application/vnd.github+json"
+        elif re.fullmatch(r"releases/assets/[1-9][0-9]*", path):
+            accept = "application/octet-stream"
+        else:
+            raise ReleaseError("Unsupported GitHub binary download endpoint")
         with Path(destination).open("xb") as stream:
-            self._run(["--method", "GET", "-H", "Accept: application/octet-stream",
-                       self.base + path], output=stream)
+            self._run(["--method", "GET", "-H", "Accept: " + accept,
+                       self.base + path], method="GET", path=path, output=stream)
 
     def upload(self, release_id, path):
         path = Path(path)
-        endpoint = ("https://uploads.github.com/" + self.base + "releases/"
-                    + str(release_id) + "/assets?name=" + quote(path.name, safe=""))
+        route = "releases/" + str(release_id) + "/assets"
+        endpoint = ("https://uploads.github.com/" + self.base + route
+                    + "?name=" + quote(path.name, safe=""))
         return self._run(["--method", "POST", "-H", "Content-Type: application/octet-stream",
-                          endpoint, "--input", str(path)])
+                          endpoint, "--input", str(path)], method="POST", path=route)
 
 
 def timestamp(value):
