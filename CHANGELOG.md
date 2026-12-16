@@ -4,28 +4,46 @@ Source snapshots are recorded here; published releases are listed separately on 
 
 ## Unreleased
 
-## [0.5.0-alpha.9] - 2026-12-15
+## [0.5.0-alpha.9] - 2026-12-16
 
-### Windows SQLite/JDBC portable prerelease candidate
+### Studio and Windows portable
 
-- Prepare the synchronized `0.5.0-alpha.9` product source version for the
-  separately gated **manual** GitHub prerelease; Core Read protocol remains
-  `0.1.0-draft`. This changelog entry is not evidence of a published release.
-- Include the existing, merged Studio connection readiness and saved-profile
-  dispatch guards (RFC-0037), external Java/JDBC PostgreSQL portable checks
-  (RFC-0036), Windows keyboard and scaled layout, explicit SQL file open/save,
-  and bounded displayed-result CSV export.
-- The manual Windows release workflow requires successful exact-main SHA CI,
-  a fresh frozen SQLite/JDBC ZIP verified against disposable PostgreSQL,
-  source revision and SHA-256 checks, and attaches the verified ZIP plus
-  `SHA256SUMS.txt`. The prerelease is unsigned and experimental.
-- Java 21, both JDBC JARs, databases, model weights and passwords are **not**
-  included in the Windows ZIP. This release candidate is not a signed
-  installer, automatic updater, or production-certified database client.
-- Deployment to user PCs, native physical display DPI/multi-monitor testing,
-  screen-reader accessibility and real-model PostgreSQL accuracy are not
-  established by source or CI checks.
+- Synchronize the product source version to `0.5.0-alpha.9` and Python package
+  version to `0.5.0a9`. Core Read remains `0.1.0-draft`; this source entry does not
+  establish that a GitHub Release has been published.
+- Include explicit SQL file open/save, bounded displayed-result CSV, keyboard
+  navigation, scaled layout and connection-field guidance with saved-profile
+  and post-dialog checks. Existing read policy and exact AI review remain in place.
+- Support SQLite and loopback PostgreSQL in the Windows x64 portable app through
+  external Java/JDBC, with separate SQLite and JDBC runtime diagnostics.
 
+### Verified prerelease assets
+
+- Promote the unchanged ZIP tested by successful exact-main CI, with its original
+  `.zip.sha256` checksum and `.provenance.json` evidence. Release publication does
+  not rebuild or repackage it.
+- Validate source/version, latest required CI runs and attempts, artifact identity,
+  digests, ZIP inventory and final SQLite/JDBC reports before staging a draft.
+  Verify uploaded assets, recheck main/CI, create an absent tag, then publish an
+  experimental prerelease. Existing tags and conflicting assets are never replaced.
+- Preserve an explicit draft-resume path before tag creation. A partial or
+  uncertain outcome after tag creation requires inspection rather than an
+  automatic retry. See [version and release policy](https://github.com/EricSeokgon/dbnavi/blob/v0.5.0-alpha.9/docs/VERSIONING.md).
+
+### Scope
+
+- The portable ZIP is unsigned. Java 21, JDBC JARs, databases, credentials, Ollama
+  and model weights are separate prerequisites. An installer and automatic update
+  are not included.
+- Native Windows DPI/multi-monitor behavior, screen-reader accessibility and
+  broader real-model/PostgreSQL accuracy remain separate validation work.
+
+## Development history included in 0.5.0-alpha.9
+
+The records below preserve individual implementation stages before the alpha.9
+source-version preparation. Test counts, artifact links and original scope or
+version statements belong to the exact revisions named in each record. They are
+historical evidence, not results for a later commit or the published release ZIP.
 
 ### Studio connection readiness and guidance (RFC-0037)
 
@@ -198,7 +216,7 @@ Source snapshots are recorded here; published releases are listed separately on 
 - Merge P0 integration in [PR #81](https://github.com/EricSeokgon/dbnavi/pull/81). Exact main commit `b11d82ba94105f40c466d790228fb5b6f8803912` passed [Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/runs/48426799703) and [Java/PostgreSQL CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48426799025), including actual SQLite/PostgreSQL Tk and managed PostgreSQL audit. The Java job passed 363 of 366 tests with 3 Windows-only skips; the Windows Studio selection passed 128 tests. This evidence predates RFC-0031 and is not a release or installer.
 - Operator Windows evidence separately covers 26 profile tests and the expanded actual Tk SQLite audit/History/statistics lifecycle. Earlier five Tk scripts emitted ten PASS lines; these overlapping scenarios are not added together as independent test counts.
 - Operator-provided real Qwen evidence covers the fixed 30-case synthetic SQLite evaluation and a separate Studio read. CLI proposal evidence is not CLI execution evidence. Scope and reviewed results are recorded in [Studio status](docs/STUDIO_STATUS.ko.md); raw operator artifacts are not included here.
-- Keep source `0.5.0-alpha.8` and Core Read `0.1.0-draft`. No release or version increase is made by these changes; publication requires the exact-commit checks in [the version policy](docs/VERSIONING.md).
+- These original increments kept source `0.5.0-alpha.8` and Core Read `0.1.0-draft` at the time. The later alpha.9 source preparation is recorded above; publication requires the exact-commit checks in [the version policy](docs/VERSIONING.md).
 
 ## [0.5.0-alpha.8] — 2026-12-09 (development snapshot)
 
