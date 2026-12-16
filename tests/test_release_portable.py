@@ -617,18 +617,90 @@ class PortablePromotionTests(unittest.TestCase):
     def test_transport_streams_binary_without_json_decode_or_shell_interpolation(self):
         api = release.GitHub(REPOSITORY)
         raw = b'PK\x03\x04\x00\xff\x80raw ZIP bytes'
-        destination = self.root / 'raw.zip'
-        def successful_download(argv, **kwargs):
-            self.assertIsInstance(argv, list)
-            self.assertNotIn('shell', kwargs)
-            kwargs['stdout'].write(raw)
-            return subprocess.CompletedProcess(argv, 0, None, b'')
-        with patch.object(release.subprocess, 'run', side_effect=successful_download):
-            api.download('actions/artifacts/901/zip', destination)
-        self.assertEqual(destination.read_bytes(), raw)
+        cases = (
+            ('actions/artifacts/901/zip', 'application/vnd.github+json'),
+            ('releases/assets/3001', 'application/octet-stream'),
+        )
+        for index, (route, accept) in enumerate(cases):
+            destination = self.root / ('raw-' + str(index) + '.zip')
+            def successful_download(argv, **kwargs):
+                self.assertIsInstance(argv, list)
+                self.assertNotIn('shell', kwargs)
+                self.assertEqual(argv[argv.index('-H') + 1], 'Accept: ' + accept)
+                self.assertEqual(argv[-1], 'repos/' + REPOSITORY + '/' + route)
+                kwargs['stdout'].write(raw)
+                return subprocess.CompletedProcess(argv, 0, None, b'')
+            with self.subTest(route=route), patch.object(release.subprocess, 'run', side_effect=successful_download):
+                api.download(route, destination)
+            self.assertEqual(destination.read_bytes(), raw)
         with patch.object(release.subprocess, 'run', return_value=subprocess.CompletedProcess([], 1, b'', b'no access')):
             with self.assertRaises(release.ReleaseError):
                 api.request('GET', 'git/ref/heads/main')
+
+    def test_unsupported_binary_download_routes_are_rejected_before_io(self):
+        api = release.GitHub(REPOSITORY)
+        destination = self.root / 'must-not-create.zip'
+        for route in ('actions/artifacts/0/zip', 'actions/artifacts/901/tar',
+                      'releases/assets/3001?token=private', 'contents/private',
+                      'https://untrusted.example/release.zip'):
+            with self.subTest(route=route), patch.object(release.subprocess, 'run') as call, \
+                    self.assertRaisesRegex(release.ReleaseError, 'Unsupported GitHub binary download endpoint'):
+                api.download(route, destination)
+            call.assert_not_called()
+            self.assertFalse(destination.exists())
+
+    def test_transport_failures_identify_request_and_status_without_secrets(self):
+        api = release.GitHub(REPOSITORY)
+        secret = 'ghp_private_transport_test_token'
+        private_file = self.root / ('private-' + secret + '.zip')
+        private_file.write_bytes(b'private upload bytes')
+        stderr = ('gh: private body ' + secret + ' ' + str(private_file)
+                  + '\nhttps://api.github.com/private?token=' + secret
+                  + '\nHTTP/2 403\ngh: Unsupported Media Type (HTTP 415)\n').encode('utf-8')
+        cases = (
+            ('GET git/ref/heads/main', lambda: api.request('GET', 'git/ref/heads/main')),
+            ('GET actions/workflows/11/runs', lambda: api.list(
+                'actions/workflows/11/runs?token=' + secret, 'workflow_runs')),
+            ('GET actions/artifacts/901/zip', lambda: api.download(
+                'actions/artifacts/901/zip', self.root / 'failed-download.zip')),
+            ('POST releases/2001/assets', lambda: api.upload(2001, private_file)),
+            ('POST releases', lambda: api.request('POST', 'releases', {'body': secret})),
+        )
+        for operation, action in cases:
+            with self.subTest(operation=operation), patch.object(release.subprocess, 'run',
+                    return_value=subprocess.CompletedProcess([], 7, b'{"secret":"' + secret.encode() + b'"}', stderr)) as call:
+                with self.assertRaises(release.ReleaseError) as caught:
+                    action()
+            self.assertEqual(str(caught.exception),
+                             'GitHub ' + operation + ' failed (exit 7; HTTP 415); inspect remote state before retrying')
+            self.assertNotIn(secret, str(caught.exception))
+            self.assertNotIn(str(self.root), str(caught.exception))
+            self.assertNotIn('https://', str(caught.exception))
+            self.assertEqual(call.call_count, 1)
+        with patch.object(release.subprocess, 'run',
+                          return_value=subprocess.CompletedProcess([], 2, b'', b'private auth details')):
+            with self.assertRaisesRegex(release.ReleaseError, r'GET git/ref/heads/main failed \(exit 2; HTTP unknown\)'):
+                api.request('GET', 'git/ref/heads/main')
+
+    def test_transport_start_and_timeout_failures_suppress_exception_details(self):
+        api = release.GitHub(REPOSITORY)
+        private = str(self.root / 'private-ghp-token')
+        cases = (
+            (OSError(private), 'could not start', 'unknown'),
+            (subprocess.TimeoutExpired(['gh', private], 180, output=private.encode(),
+                                       stderr=('private ' + private + ' (HTTP 502)').encode()), 'timed out', '502'),
+        )
+        for error, reason, status in cases:
+            with self.subTest(reason=reason), patch.object(release.subprocess, 'run', side_effect=error) as call:
+                with self.assertRaises(release.ReleaseError) as caught:
+                    api.request('GET', 'git/ref/heads/main')
+            self.assertEqual(str(caught.exception),
+                             'GitHub GET git/ref/heads/main ' + reason
+                             + ' (exit unavailable; HTTP ' + status + '); inspect remote state before retrying')
+            self.assertNotIn(private, str(caught.exception))
+            self.assertIsNone(caught.exception.__cause__)
+            self.assertTrue(caught.exception.__suppress_context__)
+            self.assertEqual(call.call_count, 1)
 
     def test_publish_entrypoint_requires_explicit_main_dispatch_before_transport(self):
         allowed = {'GITHUB_EVENT_NAME': 'workflow_dispatch', 'GITHUB_REF': 'refs/heads/main',
