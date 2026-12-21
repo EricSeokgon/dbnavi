@@ -1,5 +1,7 @@
 # Studio Windows 포터블 실행 가이드
 
+Windows에서 소스 개발본을 체험하려면 [판매·재고 샘플 가이드](STUDIO_DEMO.ko.md)를 참고하세요. **Create demo profiles**는 [배포된 alpha.9 포터블](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.9) 이후에 추가한 기능입니다.
+
 상태: RFC-0037 연결 입력 안내는 기능 커밋 `f1ee4f81`의 실제 Windows 포터블 EXE와
 최종 ZIP에서 SQLite·PostgreSQL 진단을 모두 통과했습니다. RFC-0036 외부 JDBC 및
 RFC-0035 배율 대응을 포함합니다. 아래 최신 기능 ZIP과 이전 산출물을 구분합니다.

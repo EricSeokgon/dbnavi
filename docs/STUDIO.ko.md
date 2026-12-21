@@ -1,5 +1,7 @@
 # DBNavi Studio 실행 가이드
 
+개발본을 처음 사용한다면 [판매·재고 샘플 가이드](STUDIO_DEMO.ko.md)를 참고하세요. **Create demo profiles**는 [배포된 alpha.9 포터블](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.9) 이후에 추가한 기능입니다.
+
 실행 가능한 Python/Tkinter 데스크톱 GUI입니다. 기본 작업공간은
 v0.5.0-alpha.1에서 도입했으며, 아래에는 alpha.2~8과 이후 Unreleased에서 추가한
 기능을 함께 안내합니다. 일반 Studio는 기존 읽기 전용 엔진을 재사용합니다.

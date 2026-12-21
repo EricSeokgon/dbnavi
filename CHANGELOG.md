@@ -4,6 +4,12 @@ Source snapshots are recorded here; published releases are listed separately on 
 
 ## Unreleased
 
+- Add [explicit demo profiles](docs/rfcs/0038-studio-demo-profiles.md) to Studio
+  startup. Create synthetic sales and inventory databases, two example SQL files
+  and a new profile store in a fresh folder. Test and Open remain explicit.
+- Add a Windows source launcher and a disposable Tk test that switches from
+  Sales to Inventory and back. Keep the existing read protocol and profile format.
+
 ## [0.5.0-alpha.9] - 2026-12-16
 
 ### Studio and Windows portable

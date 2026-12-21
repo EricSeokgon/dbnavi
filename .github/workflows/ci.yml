@@ -31,6 +31,8 @@ jobs:
         run: xvfb-run -a /usr/bin/python3 -m scripts.verify_studio_history
       - name: Actual Tk Studio launcher and isolated runtime diagnostics
         run: xvfb-run -a /usr/bin/python3 -m scripts.verify_studio_launcher
+      - name: Actual Tk demo startup and SQLite workspace switching
+        run: xvfb-run -a /usr/bin/python3 -m scripts.verify_studio_demo
   studio-windows:
     runs-on: windows-latest
     steps:
@@ -42,8 +44,9 @@ jobs:
         run: |
           python -c "import tkinter; print(tkinter.TkVersion)"
           python -m unittest discover -s tests -p 'test_studio*.py' -v
-      - name: Actual Windows Tk keyboard and isolated launcher diagnostics
-        run: python -m scripts.verify_studio_launcher
+      - name: Windows demo switching, keyboard and isolated launcher diagnostics
+        shell: cmd
+        run: call Start_Studio.cmd --check
       - name: Windows local model tooling conformance (fake HTTP only)
         run: |
           python -m unittest discover -s tests -p 'test_llm.py' -v

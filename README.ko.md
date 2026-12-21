@@ -8,9 +8,14 @@
 
 **Source version: `v0.5.0-alpha.9`** · **Specification: `0.1.0-draft`**
 
-**소스 릴리스 후보:** `v0.5.0-alpha.9`는 통합된 Windows SQLite/외부 JDBC 포터블과 Studio 연결 안내 개선을 포함합니다. 소스 버전 준비와 CI 성공만으로 GitHub Release가 게시되지는 않습니다. [검증 후 수동 릴리스 워크플로](https://github.com/EricSeokgon/dbnavi/actions/workflows/release.yml)는 정확한 `main` 커밋의 CI가 검사한 ZIP을 재빌드 없이 체크섬·검증 출처와 함께 게시합니다. 게시된 버전과 파일은 [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases)에서 별도로 확인합니다. 아래 과거 CI ZIP은 `alpha.9` 릴리스 파일이 아닙니다.
+**Windows 포터블** · [v0.5.0-alpha.9](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.9)는
+2026년 12월 18일 [배포되었습니다](https://github.com/EricSeokgon/dbnavi/actions/runs/50284406717). 릴리스 페이지에서 서명되지 않은
+실험 버전의 ZIP, 체크섬, 빌드 검증 기록을 받을 수 있습니다.
 
-현재 체크아웃의 소스 버전 (GitHub 정식 릴리스와 별도)
+**개발본에서 샘플 시작하기** · Python 3.11 이상과 Tk가 설치된 Windows에서
+`Start_Studio.cmd`를 실행하고 **Create demo profiles**를 선택합니다.
+[판매·재고 샘플 가이드](docs/STUDIO_DEMO.ko.md)에 프로필 전환과 예상 결과를
+정리했습니다. 이 기능은 기존 alpha.9 포터블 배포 이후에 추가했습니다.
 
 [기본 브랜치 버전](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [개발 브랜치 버전](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [변경 이력](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [버전 정책](docs/VERSIONING.md)
 
