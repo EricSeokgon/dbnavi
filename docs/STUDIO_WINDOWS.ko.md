@@ -1,11 +1,9 @@
 # Studio Windows 포터블 실행 가이드
 
-Windows에서 소스 개발본을 체험하려면 [판매·재고 샘플 가이드](STUDIO_DEMO.ko.md)를 참고하세요. **Create demo profiles**는 [배포된 alpha.9 포터블](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.9) 이후에 추가한 기능입니다.
-
-상태: RFC-0037 연결 입력 안내는 기능 커밋 `f1ee4f81`의 실제 Windows 포터블 EXE와
-최종 ZIP에서 SQLite·PostgreSQL 진단을 모두 통과했습니다. RFC-0036 외부 JDBC 및
-RFC-0035 배율 대응을 포함합니다. 아래 최신 기능 ZIP과 이전 산출물을 구분합니다.
-정확한 커밋·CI·산출물 근거는 [Studio 개발 현황](STUDIO_STATUS.ko.md)에 기록합니다.
+**v0.5.0-alpha.10**의 시작 화면에서 **Create demo profiles**를 선택하면
+판매·재고 샘플 두 개와 예제 SQL을 한 폴더에 만들 수 있습니다.
+[샘플 실행 가이드](STUDIO_DEMO.ko.md)에서 연결 전환 순서와 예상 결과를 확인하세요.
+기존 [alpha.9 포터블](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.9)에는 이 버튼이 없습니다.
 
 ## 실행 범위
 
@@ -25,15 +23,16 @@ RFC-0036을 포함하는 포터블은 **SQLite와 외부 Java를 사용하는 �
 설치가 필요하고 ZIP에 포함하지 않습니다. 앱이 이를 다운로드하거나 서버를 자동
 시작하지 않습니다. 이전 RFC-0033~0035 포터블은 계속 SQLite 범위입니다.
 
-제품 표시 버전과 Core Read 계약은 유지합니다. 포터블 ZIP은 설치/제거 프로그램이나
-코드 서명된 공개 릴리스가 아닙니다. 자동 업데이트·레지스트리 등록·파일 연결·자동
-프로필 탐색은 추가하지 않습니다.
+Core Read 계약은 `0.1.0-draft`를 유지합니다. 포터블 ZIP은 코드 서명 전 단계의
+테스트용 빌드입니다. 설치·제거 프로그램, 자동 업데이트, 레지스트리 등록,
+파일 연결과 자동 프로필 탐색은 제공하지 않습니다.
 
 ## 처음 실행하기
 
 1. ZIP을 쓰기 가능한 새 폴더에 풉니다. ZIP 안에서 EXE만 꺼내 실행하지 말고
    `DBNaviStudio.exe`와 `_internal`이 들어 있는 폴더 전체를 보관합니다.
-2. `DBNaviStudio.exe`를 실행하면 시작 화면이 열립니다.
+2. `DBNaviStudio.exe`를 실행합니다. 샘플을 사용하려면 **Create demo profiles**에서
+   로컬 폴더를 선택하고 5단계로 이동합니다.
 3. 연결 프로필 저장소가 있다면 **Open profile store**로 그 파일을 고릅니다.
    이 파일은 연결 설정용 저장소이며 조회할 SQLite 원천 DB와 구분합니다.
 4. 처음이라면 **Create profile store**로 새 저장소 파일 이름을 정합니다.
@@ -49,8 +48,7 @@ RFC-0036을 포함하는 포터블은 **SQLite와 외부 Java를 사용하는 �
 잘못된 기존 파일을 새 저장소로 자동 초기화하지 않습니다. 마지막 선택 경로나
 비밀번호를 시작 화면에서 별도로 저장하지 않습니다.
 
-프로필 저장소는 연결 설정용 파일입니다. 새 프로필 저장소를 만들어도 원천 DB나
-테이블·데이터는 만들어지지 않습니다. **SQLite file**에는 이미 있는 조회 대상 DB를
+**Create profile store**는 연결 설정용 파일만 만듭니다. **SQLite file**에는 이미 있는 조회 대상 DB를
 지정합니다. **Audit DB (optional)**은 이미 초기화한 별도 감사 파일이 있을 때만
 선택하고, 없으면 비워 둡니다. 원천 DB·프로필·감사 파일을 같은 파일로 지정하지
 않습니다. 감사 파일을 지정하지 않은 연결에서는 감사 기반 History·통계가 제공되지 않습니다.

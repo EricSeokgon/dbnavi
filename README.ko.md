@@ -4,24 +4,25 @@
 
 **하나의 인터페이스로 모든 데이터베이스와 AI를 연결합니다.**
 
-[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.9-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.10-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.5.0-alpha.9`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.5.0-alpha.10`** · **Specification: `0.1.0-draft`**
 
-**Windows 포터블** · [v0.5.0-alpha.9](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.9)는
-2026년 12월 18일 [배포되었습니다](https://github.com/EricSeokgon/dbnavi/actions/runs/50284406717). 릴리스 페이지에서 서명되지 않은
-실험 버전의 ZIP, 체크섬, 빌드 검증 기록을 받을 수 있습니다.
+**alpha.10 소스에 추가된 기능** · **Create demo profiles**를 선택하면 새 폴더에
+판매·재고 샘플과 조회 예제가 생깁니다. Windows 포터블은 `DBNaviStudio.exe`로,
+소스는 Python 3.11 이상과 Tk가 설치된 환경에서 `Start_Studio.cmd`로 시작합니다.
+[샘플 실행 가이드](docs/STUDIO_DEMO.ko.md) · [구현 및 검사 기록](https://github.com/EricSeokgon/dbnavi/pull/96)
 
-**개발본에서 샘플 시작하기** · Python 3.11 이상과 Tk가 설치된 Windows에서
-`Start_Studio.cmd`를 실행하고 **Create demo profiles**를 선택합니다.
-[판매·재고 샘플 가이드](docs/STUDIO_DEMO.ko.md)에 프로필 전환과 예상 결과를
-정리했습니다. 이 기능은 기존 alpha.9 포터블 배포 이후에 추가했습니다.
+**Windows 다운로드** · [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases)에서
+게시된 버전별 ZIP과 체크섬, 빌드 기록을 확인할 수 있습니다. 이전
+[alpha.9 포터블](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.9)에는
+샘플 생성 버튼이 없습니다. 포터블의 버전과 소스 커밋은 `manifest.json`에 기록됩니다.
 
 [기본 브랜치 버전](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [개발 브랜치 버전](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [변경 이력](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [버전 정책](docs/VERSIONING.md)
 
 AI 시대의 범용 데이터베이스 인터페이스를 지향하는 오픈소스 프로젝트 초기 버전입니다. 공식 표준은 아니며, 제한된 SQLite·Java 21/JDBC PostgreSQL 조회, Python/Tk Studio와 Windows 포터블, 선택형 로컬 모델 계획 생성과 별도의 고정 합성 변경 절차를 제공합니다.
 
-## 소스 후보와 검증 기록
+## 이전 버전의 개발 및 검증 기록
 
 [PR #93](https://github.com/EricSeokgon/dbnavi/pull/93)에서 제품 소스 버전을
 `0.5.0-alpha.9`, Python 패키지 버전을 `0.5.0a9`로 맞췄습니다. Core Read는
@@ -44,7 +45,7 @@ SQL 파일([#82](https://github.com/EricSeokgon/dbnavi/pull/82)),
 배율 대응([#87](https://github.com/EricSeokgon/dbnavi/pull/87)),
 포터블 외부 JDBC([#88](https://github.com/EricSeokgon/dbnavi/pull/88))를 main에 통합했습니다.
 이후 연결 안내 개선([#91](https://github.com/EricSeokgon/dbnavi/pull/91))을 통합했고,
-위 기능들은 현재 `0.5.0-alpha.9` 소스 후보에 포함됩니다. 기능별 검증 이력은
+위 기능들은 `0.5.0-alpha.9`에 포함되었습니다. 기능별 검증 이력은
 [변경 기록](CHANGELOG.md)에 보존하며 소스 버전과 릴리스 게시를 구분합니다.
 
 이전 증분 [RFC-0036](docs/rfcs/0036-studio-portable-jdbc.md)과
@@ -53,7 +54,7 @@ SQL 파일([#82](https://github.com/EricSeokgon/dbnavi/pull/82)),
 기능 커밋 [`42ba4b021be3`](https://github.com/EricSeokgon/dbnavi/commit/42ba4b021be3d2bcdd12b23d912d809733e81338)의
 실제 Windows EXE와 최종 ZIP에서 SQLite·PostgreSQL 검증을 완료했습니다.
 이전 검증 근거는 이 정확한 기능 커밋에 귀속됩니다. 자세한 범위는
-[개발 현황 12절](docs/STUDIO_STATUS.ko.md)에 기록하며, 아래 다운로드는 새 RFC-0037 빌드입니다.
+[개발 현황 12절](docs/STUDIO_STATUS.ko.md)에 기록했습니다.
 
 포함된 연결 안내 증분 [RFC-0037](docs/rfcs/0037-studio-connection-guidance.md)은 연결 폼의 입력 준비 안내와
 저장 상태별 버튼 제어, 연결 작업에 맞는 고정 오류 안내, 비밀번호·삭제 확인창 이후의
@@ -89,30 +90,24 @@ SQL 파일([#82](https://github.com/EricSeokgon/dbnavi/pull/82)),
 
 | 사용 방법 | 지원 범위·준비물 |
 |---|---|
-| **Windows 포터블 Studio** | Windows x64, Python/Tk 런타임 동봉. SQLite와 외부 Java/JAR 기반 로컬 PostgreSQL 지원. 아래 검증 ZIP 안내 참고 |
+| **Windows 포터블 Studio** | Windows x64, Python/Tk 런타임 동봉. SQLite와 외부 Java/JAR 기반 로컬 PostgreSQL 지원. 아래 빠른 실행 안내 참고 |
 | **Python 소스 Studio** | Python 3.11 이상, Tk와 화면 환경. 기존 SQLite/JDBC 지원. JDBC는 Java 21과 PostgreSQL 드라이버·wire JAR 등 별도 설정 필요 |
 | **CLI·선택형 MCP** | Python 소스의 기존 읽기 계약 사용. SQLite CLI는 별도 런타임 라이브러리 없이 시작하고 MCP는 선택 의존성 설치 |
 
 ### Windows 포터블 빠른 실행
 
-아래 다운로드는 원래 검증 근거와 함께 보존한 **이전 RFC-0037 기능 빌드**입니다.
-게시된 버전의 파일은 [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases)에서
-확인합니다. 이 과거 Actions 산출물은 `0.5.0-alpha.9` 릴리스 ZIP으로 승격하지 않습니다.
-
-[이전 RFC-0037 검증 ZIP 다운로드](https://github.com/EricSeokgon/dbnavi/actions/runs/48772281803/artifacts/16517338935)
-— `DBNaviStudio-windows-x64.zip`, **14,336,712바이트·1,008개 파일**.
-[PR #91](https://github.com/EricSeokgon/dbnavi/pull/91)의 기능 커밋
-`f1ee4f8183b9349328fd9a7f853ecd0a64455a2a`로 빌드했으며 연결 입력 안내·확인창 보호와
-기존 외부 JDBC·키보드·배율 대응을 포함합니다.
+[GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases)에 게시된 버전 또는
+검증된 CI 빌드에서 해당 ZIP과 같은 빌드의 체크섬을 받습니다.
+이전 기능별 빌드와 검증 이력은 [Studio 개발 현황](docs/STUDIO_STATUS.ko.md)에 있습니다.
 
 1. ZIP **전체**를 새 폴더에 풉니다. `DBNaviStudio.exe`와 `_internal` 폴더를 함께 유지합니다.
 2. `DBNaviStudio/DBNaviStudio.exe`를 실행합니다.
-3. 기존 설정이 있으면 **Open profile store**, 처음이면 **Create profile store**로 새 프로필 저장소를 선택합니다.
+3. alpha.10의 샘플은 **Create demo profiles**에서 만듭니다. 직접 설정하려면 **Open profile store**로 기존 파일을 열거나 **Create profile store**로 빈 저장소를 만듭니다.
 4. 연결 관리자에서 SQLite 또는 JDBC 프로필을 선택합니다. 새 연결은 **New**에서 실제 원천 DB와 허용 테이블을 설정합니다.
 5. **Save profile → Test connection → Open workspace** 순서로 진행합니다. 이미 저장한 프로필은 검사·열기부터 진행합니다.
 
 **프로필 저장소는 연결 설정용 파일이고, SQLite 원천 DB는 조회할 데이터 파일입니다.**
-새 프로필 저장소를 만들어도 원천 DB나 테이블은 생성되지 않습니다. 선택형 Audit DB는
+**Create profile store**는 연결 설정용 파일만 만듭니다. 선택형 Audit DB는
 이미 초기화한 별도 감사 파일이 있을 때만 지정합니다.
 
 이 ZIP은 **SQLite와 외부 Java 기반 로컬 PostgreSQL**을 지원합니다. JDBC는
@@ -122,15 +117,10 @@ Windows Java의 문자 집합 제한을 피하려면 외부 Java와 JAR는 영�
 비밀번호는 검사·열기마다 요청하며 저장하지 않습니다. Ollama 서버·모델·Java/JAR는 ZIP에 포함하지 않습니다.
 서명 없는 포터블 미리보기이며 설치 프로그램이나 자동 업데이트는 제공하지 않습니다.
 
-다운로드에는 GitHub 로그인과 저장소 읽기 권한이 필요합니다. 이 CI 산출물은 **14일 보관**하며,
-위 파일의 만료 시각은 **2026-12-25 20:23:08 KST**입니다. 만료된 경우
-[Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/workflows/ci.yml)의 성공한 **main** 실행에서
-산출물과 해당 소스 SHA를 확인하거나 [Windows 빌드 가이드](docs/STUDIO_WINDOWS.ko.md)를 따릅니다.
-고정된 위 ZIP의 SHA-256은 다음과 같으며 다른 커밋의 빌드에 재사용하지 않습니다.
-
-```text
-7576ae6f78799dd144cf33c0836722d55a9f68178cb68d4e85b17cbe6f65373c
-```
+샘플은 **Demo A - Sales**에서 **SQL workspace → Open SQL**로 `sales.sql`을 열고
+**Run read query**를 누릅니다. **Disconnect / Profiles**로 돌아가
+**Demo B - Inventory**에서 `inventory.sql`을 실행합니다. 다음에는 생성된 폴더의
+`profiles.sqlite`를 열어 같은 샘플을 사용할 수 있습니다.
 
 `--check-runtime REPORT.json`을 사용하는 내장 진단, GUI EXE의 종료 코드 확인,
 업데이트·오류 확인 방법은 [Windows 가이드](docs/STUDIO_WINDOWS.ko.md)에 있습니다.
@@ -191,7 +181,7 @@ main push workflow가 성공했습니다. 이 표는 해당 커밋의 근거이�
 이전 RFC-0037 기능 커밋 `f1ee4f8183b9349328fd9a7f853ecd0a64455a2a`의
 [Reference](https://github.com/EricSeokgon/dbnavi/actions/runs/48772281803)·
 [Java/PostgreSQL](https://github.com/EricSeokgon/dbnavi/actions/runs/48772281570)
-검증과 위 과거 ZIP은 그 기능 커밋에 귀속됩니다. 이전 RFC-0036의 검사 수치와
+검증과 해당 시점의 ZIP은 그 기능 커밋에 귀속됩니다. 이전 RFC-0036의 검사 수치와
 산출물을 새 커밋의 결과로 사용하지 않습니다. 기능별 세부 결과는
 [개발 현황](docs/STUDIO_STATUS.ko.md)과 [변경 기록](CHANGELOG.md)에 보존합니다.
 
@@ -240,7 +230,7 @@ AI 기능에는 별도로 실행 중인 loopback 모델이 필요하며, 질문�
 사용자 인증, 독립 승인자 인증, 컬럼 마스킹, 중앙 위변조 방지 감사,
 일반·운영 DB 쓰기와 운영 부하 보장은 구현하지 않았습니다. 탭·세션 자동 복원과
 DB 전체·원본 값 내보내기는 제공하지 않습니다. 명시적인 SQL 본문 파일은
-`0.5.0-alpha.9` 소스 후보에 포함되며 바인딩·제한값·결과·연결 비밀번호를 별도로 직렬화하지 않습니다.
+`0.5.0-alpha.9`부터 지원하며 바인딩·제한값·결과·연결 비밀번호를 저장하지 않습니다.
 표시 결과 CSV와 Windows 포터블을 포함한 통합 기준의 CI 검증을 완료했습니다. 소스 Studio에는
 Tk와 화면 환경이 필요하며 Windows 포터블은 런타임을 동봉합니다. 독립 설치 프로그램은 포함하지 않습니다. OS 격리와
 최소 권한이 필요합니다. 검증 범위는 [현재 현황](docs/STUDIO_STATUS.ko.md),

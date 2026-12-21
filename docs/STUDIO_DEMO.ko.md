@@ -1,12 +1,17 @@
 # DBNavi Studio에서 판매·재고 데이터 조회하기
 
-2026년 12월 21일 개발본 · [설계와 검증 범위](rfcs/0038-studio-demo-profiles.md)
+v0.5.0-alpha.10 · 2026년 12월 21일 · [설계와 검증 범위](rfcs/0038-studio-demo-profiles.md)
 
-이 예제는 처음 연결하는 사용자가 실제 업무 데이터 없이 조회와 연결 전환을 연습할 수 있도록 구성했습니다. 기존 [Windows 포터블 v0.5.0-alpha.9](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.9)에는 새 버튼이 없습니다. 아래 절차는 이 개발본의 소스 폴더에서 진행합니다.
+이 예제는 처음 연결하는 사용자가 실제 업무 데이터 없이 조회와 연결 전환을 연습할 수 있도록 구성했습니다. 기존 [Windows 포터블 v0.5.0-alpha.9](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.9)에는 새 버튼이 없습니다.
 
 ## 1. 시작 화면에서 샘플 만들기
 
-1. ZIP 전체를 풀고 **Start_Studio.cmd**를 실행합니다. Windows에서 Tk와 SQLite 3.37 이상이 포함된 Python 3.11 이상이 필요합니다. 샘플 조회에는 별도 패키지나 Java, Ollama가 필요하지 않습니다.
+| 실행 방법 | 시작 파일 | 준비물 |
+|---|---|---|
+| Windows x64 포터블 | `DBNaviStudio/DBNaviStudio.exe` | ZIP 전체를 새 폴더에 풀고 `_internal` 폴더와 실행 파일을 함께 둡니다. Python과 Tk가 포함되어 있습니다. |
+| Windows 소스 | `Start_Studio.cmd` | Tk와 SQLite 3.37 이상이 포함된 Python 3.11 이상이 필요합니다. |
+
+1. 내려받은 형식에 맞는 시작 파일을 실행합니다. 이 샘플에는 Java와 Ollama가 필요하지 않습니다.
 2. **Create demo profiles**를 누르고 본인만 관리하는 로컬 폴더를 선택합니다. 한글과 공백을 포함해도 됩니다. 선택한 폴더 안에 `DBNavi-Demo-`로 시작하는 새 하위 폴더가 생깁니다.
 3. 연결 관리자에서 **Demo A - Sales**를 선택합니다. **Test connection**으로 연결을 확인한 뒤 **Open workspace**를 누릅니다.
 4. **SQL workspace → Open SQL**에서 새 하위 폴더의 `sales.sql`을 엽니다. SQL을 확인하고 **Run read query** 또는 **Ctrl+Enter**로 실행합니다. 바인딩은 기본값 `[]`로 둡니다.
@@ -31,7 +36,9 @@
 
 ## 4. Windows에서 점검하기
 
-압축을 푼 폴더에서 PowerShell을 열어 다음 명령을 실행합니다.
+**포터블**은 [Windows 실행 가이드](STUDIO_WINDOWS.ko.md)의 `--check-runtime` 진단을 사용합니다. 이 진단은 임시 폴더에 샘플을 만들고 허용 테이블 목록을 확인합니다.
+
+**소스**에서 판매·재고 간 전환까지 자동으로 점검하려면 프로젝트 루트에서 PowerShell을 열어 다음 명령을 실행합니다.
 
 ```powershell
 .\Start_Studio.cmd --check
@@ -46,4 +53,4 @@
 - 연결 관리자와 SQL 작업공간에서 입력란과 실행 버튼에 스크롤로 접근할 수 있는지 확인합니다.
 - 실제 보조 기술로 버튼 이름과 현재 선택된 프로필을 구분할 수 있는지 확인합니다.
 
-실행 창이 바로 닫히면 PowerShell에서 `python -m dbnavi.studio_launcher` 또는 `py -3 -m dbnavi.studio_launcher`로 실행합니다. 새 폴더 생성에 실패하면 쓰기 가능한 짧은 로컬 경로를 선택합니다. 잠긴 파일이 있다면 미완성 폴더가 남을 수 있습니다.
+소스 실행 창이 바로 닫히면 PowerShell에서 `python -m dbnavi.studio_launcher` 또는 `py -3 -m dbnavi.studio_launcher`로 실행합니다. 새 폴더 생성에 실패하면 쓰기 가능한 짧은 로컬 경로를 선택합니다. 잠긴 파일이 있다면 미완성 폴더가 남을 수 있습니다.

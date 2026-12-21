@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 from dbnavi import __version__, display_version
 from dbnavi.core import VERSION as SPEC_VERSION
+from scripts.release_portable import changelog_notes
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -21,7 +22,23 @@ class VersionTests(unittest.TestCase):
             doc = (ROOT / filename).read_text(encoding='utf-8')
             self.assertIn('Source version: `v' + label + '`', doc)
             self.assertIn('Specification: `' + SPEC_VERSION + '`', doc)
-        self.assertIn('## [' + label + ']', (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8'))
+            badge = 'source-v' + label.replace('-', '--') + '-blue'
+            self.assertIn(badge, doc)
+        history = (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8')
+        self.assertTrue(changelog_notes(history, label))
+
+    def test_double_digit_prerelease_notes_are_isolated(self):
+        history = ('## [0.5.0-alpha.100]\nFuture\n'
+                   '## [0.5.0-alpha.10] - 2026-12-21\n### Studio\nCurrent\n'
+                   '## [0.5.0-alpha.1]\nEarlier\n')
+        self.assertEqual(changelog_notes(history, '0.5.0-alpha.10'), '### Studio\nCurrent')
+        self.assertEqual(changelog_notes(history, '0.5.0-alpha.1'), 'Earlier')
+
+    def test_studio_version_without_display(self):
+        p = subprocess.run([sys.executable, '-m', 'dbnavi.studio_launcher', '--version'],
+                           cwd=ROOT, capture_output=True, text=True, timeout=10)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(p.stdout.strip(), f'DBNavi Studio v{display_version()} (spec {SPEC_VERSION})')
 
     def test_cli_version_without_database(self):
         p = subprocess.run([sys.executable, '-m', 'dbnavi', '--version'], cwd=ROOT,
