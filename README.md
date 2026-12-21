@@ -4,20 +4,19 @@
 
 [English](README.md) · [한국어](README.ko.md) · [Studio guide](docs/STUDIO.ko.md) · [Development status](docs/STUDIO_STATUS.ko.md) · [Roadmap](docs/ROADMAP.ko.md)
 
-[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.9-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.10-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.5.0-alpha.9`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.5.0-alpha.10`** · **Specification: `0.1.0-draft`**
 
-**Windows download** · [v0.5.0-alpha.9](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.9) was
-[published](https://github.com/EricSeokgon/dbnavi/actions/runs/50284406717) on 2026-12-18. The unsigned prerelease provides the
-portable ZIP, checksum and provenance. Earlier CI artifacts below are historical.
+**New in the alpha.10 source** · Select **Create demo profiles** to try
+Sales and Inventory in a new local folder. Start the portable build with
+`DBNaviStudio.exe` or run `Start_Studio.cmd` from source with Python 3.11+
+and Tk. See the [demo guide](docs/STUDIO_DEMO.ko.md) and [PR #96](https://github.com/EricSeokgon/dbnavi/pull/96).
 
-**Unreleased Studio demo** · On Windows, extract this source tree and run
-`Start_Studio.cmd` with Python 3.11+ and Tk. Choose **Create demo profiles**,
-then select a parent folder. Test and open **Demo A - Sales** and run
-`sales.sql`. Disconnect and try **Demo B - Inventory** with `inventory.sql`.
-The [demo](docs/STUDIO_DEMO.ko.md) is available in this development tree.
-The published alpha.9 executable predates it.
+**Windows downloads** · [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases)
+lists published ZIPs, checksums and build evidence. The earlier
+[alpha.9 portable](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.9)
+predates demo creation. Check `manifest.json` for the build's version and source commit.
 
 [Main version](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [Development version](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [Version policy](docs/VERSIONING.md)
 
@@ -30,7 +29,7 @@ Studio and Core Read/MCP remain read-only; synthetic changes use a separate,
 policy-bound operator workflow. This project is an interface proposal rather than
 an approved industry standard. The source version above is independent of published releases.
 
-## Source candidate and recorded validation
+## Earlier source milestones and validation
 
 [PR #93](https://github.com/EricSeokgon/dbnavi/pull/93) synchronized the product
 source version to `0.5.0-alpha.9` (Python package `0.5.0a9`), with Core Read still
@@ -58,7 +57,7 @@ and keyboard navigation/help with guarded profile file selection in
 retains the exact source revisions to which each result belongs.
 
 SQL files, CSV, portable distribution, keyboard navigation, scaled layout and
-connection guidance are included in the `0.5.0-alpha.9` source candidate. Their
+connection guidance shipped in `0.5.0-alpha.9`. Their
 individual implementation and validation records are preserved in the
 [changelog](CHANGELOG.md); a source version is separate from release publication.
 
@@ -98,9 +97,8 @@ The SQLite runtime check stays independent and does not launch Java or contact
 a model. Existing source profiles without an explicit Java path retain their
 Java-on-PATH behavior.
 
-The download below now identifies the RFC-0037 feature build with connection
-guidance. Earlier RFC-0036 artifacts retain their own source revision and checksum;
-later documentation/main revisions require their own CI and artifact evidence.
+The RFC-0036 and RFC-0037 feature builds each have their own source revision,
+checksum and validation record. Each later main commit requires its own CI evidence.
 [Detailed scope and earlier results](docs/STUDIO_STATUS.ko.md)
 
 ## What is in this source snapshot?
@@ -135,44 +133,24 @@ and the [changelog](CHANGELOG.md). Discover source capabilities before enabling 
 
 ## Windows portable quick start
 
-The following download is an **earlier RFC-0037 feature build**, retained with
-its original evidence. For a published version, use the assets on
-[GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases). This historical
-Actions artifact is not promoted as the `0.5.0-alpha.9` release ZIP.
-
-[Download the historical verified RFC-0037 feature ZIP](https://github.com/EricSeokgon/dbnavi/actions/runs/48772281803/artifacts/16517338935)
-— **14,336,712 bytes**, built from feature commit `f1ee4f8183b9349328fd9a7f853ecd0a64455a2a`
-in [PR #91](https://github.com/EricSeokgon/dbnavi/pull/91), including connection
-readiness/dialog guards, external JDBC, scaled layout, keyboard navigation and
-guarded profile file selection.
-It contains **1,008 files**, including `DBNaviStudio.exe`, `_internal`, runtime
-licenses, `manifest.json` and `verification.json`.
-
-Both Reference and Java/PostgreSQL workflows passed for this feature revision,
-including its same-head push and pull-request gates.
-
-The CI build verified the actual frozen EXE and the final extracted ZIP against
-SQLite and a disposable PostgreSQL 17 fixture. Its independent SQLite report
-includes `tk_layout_100`, `tk_layout_125`, `tk_layout_150` and
-`tk_keyboard_navigation`; its separate JDBC report contains all 11 required
-connection/read/audit/history/lifecycle checks. All 12 final archive checks passed,
-and the owned PostgreSQL fixture was stopped. Build scope is
-`sqlite_jdbc_external_portable`. This is the exact PR feature build; later
-documentation and main commits have separate artifacts. Earlier portable builds retain their own
-provenance in [Studio status](docs/STUDIO_STATUS.ko.md).
+Use the ZIP and checksum from the same [published version](https://github.com/EricSeokgon/dbnavi/releases)
+or verified CI build. The [Studio status](docs/STUDIO_STATUS.ko.md) records
+older feature builds and their original verification results.
 
 1. Extract the entire ZIP into a new folder and keep `_internal` alongside the EXE.
 2. Run `DBNaviStudio/DBNaviStudio.exe`.
-3. Choose **Open profile store** for an existing Studio connection-settings file,
-   or **Create profile store** to create a new file in an existing writable folder.
+3. For samples in alpha.10, choose **Create demo profiles** and select a local
+   parent folder. For your own connections, use **Open profile store** or
+   **Create profile store**.
 4. Select a saved profile, or choose **New**. For SQLite, enter its name, existing
    **SQLite file** and **Allowed tables**. For JDBC, configure the external
    prerequisites described below.
-5. Use **Save profile → Test connection → Open workspace**. JDBC asks for the
-   reader password separately at each Test/Open action.
+5. Save new or edited settings with **Save profile**. For saved profiles,
+   select **Test connection → Open workspace**. JDBC asks for the reader
+   password separately at each Test/Open action.
 
 A profile store holds connection settings; the SQLite source file holds the data.
-Creating a profile store does not create a source database. **Audit DB (optional)**
+**Create profile store** creates only the settings file. **Audit DB (optional)**
 is a third, separately initialized file; leave it empty when unused. The manager
 supports both SQLite and JDBC profiles. The ZIP does not include Java, a DBNavi
 wire JAR, a PostgreSQL driver or a PostgreSQL server.
@@ -182,18 +160,10 @@ Java/JARs, Ollama and models are separate prerequisites where applicable.
 See the [Windows guide](docs/STUDIO_WINDOWS.ko.md) for startup options,
 `--check-runtime REPORT.json`, troubleshooting and building from source.
 
-ZIP SHA-256:
-
-```text
-7576ae6f78799dd144cf33c0836722d55a9f68178cb68d4e85b17cbe6f65373c
-```
-
-GitHub requires sign-in and repository read access for the artifact. This build
-has a **14-day retention period**, expiring **2026-12-25 20:23:08 KST (11:23:08 UTC)**.
-After expiry, select the artifact from a successful **main** run of
-[Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/workflows/ci.yml)
-or follow the build guide. Check that build's manifest/source SHA and checksum;
-a later build will have its own digest.
+For the demo, test and open **Demo A - Sales**, use **SQL workspace → Open SQL**
+to load `sales.sql`, and select **Run read query**. Choose **Disconnect / Profiles**
+to switch to **Demo B - Inventory** and run `inventory.sql`. To return later,
+open `profiles.sqlite` from the generated folder.
 
 ### External PostgreSQL connections
 
@@ -606,8 +576,7 @@ hashes and provenance. Model servers stay separately configured.
 [Reference conformance](https://github.com/EricSeokgon/dbnavi/actions/runs/48477312864)
 and [Java/PostgreSQL CI](https://github.com/EricSeokgon/dbnavi/actions/runs/48477312909),
 including the actual EXE and final extracted ZIP. Historical main/feature evidence
-remains in [Studio status](docs/STUDIO_STATUS.ko.md); the download above is the
-separate RFC-0037 feature artifact with its own revision and checksum.
+remains in [Studio status](docs/STUDIO_STATUS.ko.md).
 See the [Windows guide](docs/STUDIO_WINDOWS.ko.md)
 for startup, diagnostics and artifact scope. Native file-dialog/DPI manual checks,
 installer/signing remain separate work. The current source's external-JDBC
@@ -649,7 +618,7 @@ Typing does not inspect files or run a connection check; existing explicit
 Save/Test/Open validation still applies. The feature preserved the profile format
 and did not change the source/specification versions when first implemented.
 The later `0.5.0-alpha.9` source preparation is recorded above. The Reference and
-Java/PostgreSQL push/PR gates and the RFC-0037 ZIP linked above passed at the
+Java/PostgreSQL push/PR gates and the RFC-0037 ZIP passed at the
 exact feature revision. Later documentation/main commits require their own gates.
 
 ### v0.5.0-alpha.3: filtered explorer and declared FK diagram

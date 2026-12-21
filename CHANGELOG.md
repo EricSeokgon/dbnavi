@@ -4,11 +4,27 @@ Source snapshots are recorded here; published releases are listed separately on 
 
 ## Unreleased
 
-- Add [explicit demo profiles](docs/rfcs/0038-studio-demo-profiles.md) to Studio
-  startup. Create synthetic sales and inventory databases, two example SQL files
-  and a new profile store in a fresh folder. Test and Open remain explicit.
-- Add a Windows source launcher and a disposable Tk test that switches from
-  Sales to Inventory and back. Keep the existing read protocol and profile format.
+## [0.5.0-alpha.10] - 2026-12-21
+
+### Try Studio with two SQLite profiles
+
+Choose **Create demo profiles** on the start screen and select a local parent
+folder. Studio creates a new subfolder containing two synthetic databases, a
+profile store and two example queries. Existing stores stay unchanged.
+Open **Demo A - Sales**, run `sales.sql`, then use **Disconnect / Profiles**
+to try **Demo B - Inventory** with `inventory.sql`. Queries run only when
+you request them. Reopen `profiles.sqlite` to use the same samples later.
+
+### Windows and compatibility
+
+- For the x64 portable build, extract the entire ZIP and run
+  `DBNaviStudio/DBNaviStudio.exe`. The SQLite demo uses the bundled runtime.
+- From a source checkout, use `Start_Studio.cmd` with Python 3.11+ and Tk.
+  Add `--check` to exercise profile switching, SQL results and layout checks.
+- The existing profile format and Core Read `0.1.0-draft` remain unchanged.
+  The Python package version is `0.5.0a10`.
+
+[한국어 샘플 가이드](https://github.com/EricSeokgon/dbnavi/blob/v0.5.0-alpha.10/docs/STUDIO_DEMO.ko.md) · [Implementation and tests](https://github.com/EricSeokgon/dbnavi/pull/96)
 
 ## [0.5.0-alpha.9] - 2026-12-16
 

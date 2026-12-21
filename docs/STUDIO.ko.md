@@ -1,9 +1,9 @@
 # DBNavi Studio 실행 가이드
 
-개발본을 처음 사용한다면 [판매·재고 샘플 가이드](STUDIO_DEMO.ko.md)를 참고하세요. **Create demo profiles**는 [배포된 alpha.9 포터블](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.9) 이후에 추가한 기능입니다.
+Studio를 처음 사용한다면 [판매·재고 샘플 가이드](STUDIO_DEMO.ko.md)를 참고하세요. **Create demo profiles**는 [배포된 alpha.9 포터블](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.9) 이후에 추가한 기능입니다.
 
 실행 가능한 Python/Tkinter 데스크톱 GUI입니다. 기본 작업공간은
-v0.5.0-alpha.1에서 도입했으며, 아래에는 alpha.2~8과 이후 Unreleased에서 추가한
+v0.5.0-alpha.1에서 도입했으며, 아래에는 alpha.2부터 alpha.10까지 추가한
 기능을 함께 안내합니다. 일반 Studio는 기존 읽기 전용 엔진을 재사용합니다.
 별도 합성 변경 창의 범위와 검증 상태는 [개발 현황](STUDIO_STATUS.ko.md)을 참고하십시오.
 아래의 Windows 소스 실행에는 Python 3.11 이상과 Tkinter가 포함된 Python 설치가 필요합니다.
@@ -73,7 +73,7 @@ SQL 지원 범위는 PostgreSQL 제한 SELECT 어댑터를 따릅니다.
 
 연결 프로파일, 테이블 검색·선언 FK ERD, 메타데이터 자동완성, AI 조회,
 별도 합성 변경 창, 실행 계획 분석 및 이력 화면은 alpha.2~8에서 추가했습니다.
-명시적인 SQL 파일 열기·저장도 Unreleased로 통합했습니다. 현재 검색·정렬된
+alpha.9부터 SQL 파일을 열고 저장할 수 있습니다. 현재 검색·정렬된
 반환 표시 셀만 저장하는 **Export displayed CSV**도
 [PR #83](https://github.com/EricSeokgon/dbnavi/pull/83)의 기능 커밋에서 구현·로컬 및
 원격 CI 검증을 완료했습니다. 원본 DB 전체를 내보내거나 잘린 값을 복구하지
