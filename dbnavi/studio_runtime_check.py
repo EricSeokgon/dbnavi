@@ -271,7 +271,7 @@ def _exercise_runtime(report):
                 def unexpected(*_args, **_kwargs):
                     raise _CheckFailure(stage)
 
-                for name in ('askopenfilename', 'asksaveasfilename'):
+                for name in ('askopenfilename', 'asksaveasfilename', 'askdirectory'):
                     guards.enter_context(patch('tkinter.filedialog.' + name, side_effect=unexpected))
                 for name in ('askyesno', 'askyesnocancel', 'askokcancel',
                              'showinfo', 'showwarning', 'showerror'):
@@ -298,6 +298,22 @@ def _exercise_runtime(report):
                 _require(startup.selected_store is not None, stage)
                 _require(startup.selected_store.path == profile_path.resolve(), stage)
                 _require(startup.selected_store.list() == (), stage)
+
+                profile_before_demo = profile_path.read_bytes()
+                # Exercise the second explicit creation path in source, frozen
+                # and extracted builds without changing the public report schema.
+                root = tk.Tk()
+                roots.append(root)
+                guards.callback(_destroy_root, root)
+                startup = StartupWindow(root, tk, ttk, sqlite_only=True)
+                root.update()
+                with patch('tkinter.filedialog.askdirectory', return_value=str(directory.resolve())):
+                    startup.demo_button.invoke()
+                samples = startup.selected_store
+                _require(samples is not None and samples.path.parent.parent == directory.resolve(), stage)
+                _require([p.config['allow_tables'] for p in samples.list()]
+                         == [['customers', 'orders'], ['products']], stage)
+                _require(startup.closed and profile_path.read_bytes() == profile_before_demo, stage)
                 report['checks'].append(stage)
 
                 stage = 'tk_startup_open'

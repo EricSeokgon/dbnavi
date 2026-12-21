@@ -64,11 +64,11 @@ def _no_actions():
         'dbnavi.llm.LocalChatModel.complete',
         'dbnavi.studio_connections.probe_profile',
         'dbnavi.studio_profiles.probe_profile',
-        'dbnavi.studio_launcher.init_profile_store',
+        'dbnavi.studio_launcher.init_profile_store', 'dbnavi.studio_launcher.create_demo_store',
         'dbnavi.studio_launcher.ProfileStore',
         'dbnavi.studio.read_sql_file', 'dbnavi.studio.save_sql_file',
         'dbnavi.studio.inspect_csv_target', 'dbnavi.studio.write_csv_file',
-        'tkinter.filedialog.askopenfilename',
+        'tkinter.filedialog.askopenfilename', 'tkinter.filedialog.askdirectory',
         'tkinter.filedialog.asksaveasfilename',
         'tkinter.simpledialog.askstring',
         'tkinter.messagebox.askyesno', 'tkinter.messagebox.askyesnocancel',
@@ -240,8 +240,8 @@ def _startup(tk, ttk, dpi):
         window = StartupWindow(root, tk, ttk, sqlite_only=True)
         _initial_fit(root, 'startup')
         window.explain.set(True)
-        controls = (window.open_button, window.create_button, window.close_button,
-                    window.explain_button)
+        controls = (window.open_button, window.create_button, window.demo_button,
+                    window.close_button, window.explain_button)
         before = (window.selected_store, window.selected_explain, window.explain.get(),
                   window.closed, window.status.get(), _states(controls))
         for size in ((700, 400), (620, 360)):

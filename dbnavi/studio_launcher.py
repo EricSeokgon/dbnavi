@@ -12,6 +12,7 @@ import sys
 from . import display_version
 from .core import VERSION
 from .studio_connections import launch_manager
+from .studio_demo import create_demo_store
 from .studio_profiles import ProfileStore, init_profile_store
 from .studio_layout import FlowRow, fit_window, pixels, wrap_label
 from .studio_scroll import ScrollArea
@@ -23,6 +24,8 @@ STARTUP_ERROR = ('Studio could not start. Check that a desktop display and Tk ru
 ARGUMENT_ERROR = 'Check the Studio startup options. Use --help for supported options.'
 OPEN_ERROR = 'Choose an existing, valid Studio profile store that you can read.'
 CREATE_ERROR = 'The profile store could not be created. Choose a new file in an existing writable folder.'
+DEMO_ERROR = ('Could not create the demo. Choose a writable local folder. '
+              'An incomplete DBNavi-Demo folder may remain.')
 EXISTS_ERROR = 'That file already exists. Choose a new profile-store filename.'
 RUNTIME_ERROR = 'The runtime diagnostic could not complete.'
 
@@ -116,9 +119,11 @@ class StartupWindow:
         self.selected_explain = enable_explain
         self.closed = False
         self.explain = tk.BooleanVar(master=root, value=enable_explain)
-        self.status = tk.StringVar(master=root, value='Open a profile store, or create a new one.')
+        self.status = tk.StringVar(master=root, value=(
+            'Try Sales and Inventory with “Create demo profiles”. Studio saves the sample '
+            'databases and SQL files in a new DBNavi-Demo subfolder.'))
         root.title(TITLE)
-        fit_window(root, preferred=(640, 320), minimum=(540, 280))
+        fit_window(root, preferred=(680, 360), minimum=(540, 280))
         root.protocol('WM_DELETE_WINDOW', self.close)
         root.columnconfigure(0, weight=1)
         root.rowconfigure(0, weight=1)
@@ -144,9 +149,10 @@ class StartupWindow:
         buttons.grid(row=4, column=0, sticky='ew')
         self.open_button = ttk.Button(buttons, text='Open profile store', command=self.open_existing)
         self.create_button = ttk.Button(buttons, text='Create profile store', command=self.create_new)
+        self.demo_button = ttk.Button(buttons, text='Create demo profiles', command=self.create_demo)
         self.close_button = ttk.Button(buttons, text='Close', command=self.close)
-        self._button_flow = FlowRow(buttons, (self.open_button, self.create_button, self.close_button),
-                                    gap=8)
+        self._button_flow = FlowRow(buttons, (self.open_button, self.create_button,
+                                              self.demo_button, self.close_button), gap=8)
         status_label = ttk.Label(frame, textvariable=self.status,
                                  wraplength=pixels(root, 570), justify='left')
         status_label.grid(row=5, column=0, sticky='ew', pady=(16, 0))
@@ -180,6 +186,9 @@ class StartupWindow:
         except Exception:
             self.status.set(CREATE_ERROR if create else OPEN_ERROR)
             return False
+        return self._select(store)
+
+    def _select(self, store):
         self.selected_store = store
         self.selected_explain = self.explain.get()
         self.close()
@@ -221,6 +230,26 @@ class StartupWindow:
             self.status.set('Creation cancelled. No profile store was created.')
             return False
         return self._accept(path, create=True)
+
+    def create_demo(self):
+        if self.closed:
+            return False
+        from tkinter import filedialog
+        try:
+            parent = filedialog.askdirectory(
+                parent=self.root, mustexist=True,
+                title='Choose a folder for a new DBNavi-Demo subfolder')
+            if self.closed:
+                return False
+            if not parent:
+                self.status.set('Demo cancelled. No sample files were created.')
+                return False
+            store = create_demo_store(Path(parent))
+        except Exception:
+            if not self.closed:
+                self.status.set(DEMO_ERROR)
+            return False
+        return self._select(store)
 
     def close(self):
         if not self.closed:

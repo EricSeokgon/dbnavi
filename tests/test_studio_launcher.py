@@ -157,6 +157,50 @@ class LauncherTests(unittest.TestCase):
         create.assert_not_called()
         self.assertFalse(new.exists())
 
+    def test_demo_creation_takes_explain_and_leaves_existing_store_alone(self):
+        window = self.window()
+        before = self.path.read_bytes()
+        window.explain.set(True)
+        with patch('tkinter.filedialog.askdirectory', return_value=str(self.directory)) as picker:
+            self.assertTrue(window.create_demo())
+        self.assertTrue(picker.call_args.kwargs['mustexist'])
+        self.assertEqual(window.selected_store.path.parent.parent, self.directory.resolve())
+        self.assertEqual(len(window.selected_store.list()), 2)
+        self.assertTrue(window.closed and window.selected_explain)
+        window.root.destroy.assert_called_once()
+        self.assertEqual(before, self.path.read_bytes())
+
+    def test_demo_cancel_or_closed_window_does_nothing(self):
+        window = self.window()
+        def close_then_choose(**_options):
+            window.close()
+            return str(self.directory)
+        with patch.object(launcher, 'create_demo_store') as create, \
+                patch('tkinter.filedialog.askdirectory', side_effect=['', str(self.directory)]) as picker:
+            self.assertFalse(window.create_demo())
+            self.assertFalse(window.closed)
+            picker.side_effect = close_then_choose
+            self.assertFalse(window.create_demo())
+            self.assertFalse(window.create_demo())
+            self.assertEqual(picker.call_count, 2)
+        create.assert_not_called()
+        self.assertIsNone(window.selected_store)
+
+    def test_demo_failure_has_fixed_message_and_startup_recovers(self):
+        window = self.window()
+        with patch('tkinter.filedialog.askdirectory', side_effect=OSError('private')):
+            self.assertFalse(window.create_demo())
+        self.assertEqual(window.status.get(), launcher.DEMO_ERROR)
+        with patch('tkinter.filedialog.askdirectory', return_value=str(self.directory)), \
+                patch.object(launcher, 'create_demo_store', side_effect=OSError('private')):
+            self.assertFalse(window.create_demo())
+        self.assertEqual(window.status.get(), launcher.DEMO_ERROR)
+        self.assertFalse(window.closed)
+        self.assertIsNone(window.selected_store)
+        with patch('tkinter.filedialog.askopenfilename', return_value=str(self.path)):
+            self.assertTrue(window.open_existing())
+        self.assertEqual(window.selected_store.path, self.path.resolve())
+
     def test_main_uses_explicit_existing_store_and_supports_frozen_external_jdbc(self):
         before = self.path.read_bytes()
         previous = Path.cwd()

@@ -4,8 +4,8 @@ import json
 import os
 import sqlite3
 import sys
-from contextlib import closing
 from pathlib import Path
+from .demo import init_demo
 from .core import SQLiteAdapter, Service, NaviError, VERSION
 from . import display_version
 from .metadata import ContextService
@@ -21,25 +21,6 @@ from .sqlite_apply import SandboxPolicy, init_write_demo, apply_change, apply_st
 from . import postgres_apply
 from .diagnostics import classify_error, analyze_explain, history_stats, repair_once
 from .wire import JdbcService, decode, encode, error, MAX_INPUT
-
-
-def init_demo(path: Path):
-    # Exclusive creation: never overwrite an existing database.
-    with path.open('xb'):
-        pass
-    try:
-        with closing(sqlite3.connect(path)) as conn, conn:
-            conn.executescript('''
-            CREATE TABLE customers(id INTEGER PRIMARY KEY, name TEXT NOT NULL, status TEXT NOT NULL);
-            CREATE TABLE orders(id INTEGER PRIMARY KEY, customer_id INTEGER NOT NULL REFERENCES customers(id), amount INTEGER NOT NULL);
-            CREATE TABLE private_notes(id INTEGER PRIMARY KEY, note TEXT NOT NULL);
-            INSERT INTO customers VALUES (1,'Demo A','ACTIVE'),(2,'Demo B','ACTIVE'),(3,'Demo C','DORMANT');
-            INSERT INTO orders VALUES (1,1,12000),(2,1,8000),(3,2,15000);
-            INSERT INTO private_notes VALUES (1,'synthetic restricted value');
-            ''')
-    except BaseException:
-        path.unlink(missing_ok=True)
-        raise
 
 
 def main(argv=None):

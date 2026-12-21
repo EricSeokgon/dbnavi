@@ -8,7 +8,16 @@
 
 **Source version: `v0.5.0-alpha.9`** · **Specification: `0.1.0-draft`**
 
-**Source prerelease candidate:** `v0.5.0-alpha.9` includes the integrated Windows SQLite/external-JDBC portable and Studio connection guidance. Source preparation and CI success do not publish a GitHub Release. The [manual verified prerelease workflow](https://github.com/EricSeokgon/dbnavi/actions/workflows/release.yml) promotes the unchanged ZIP tested by exact-main CI, with its checksum and provenance. Published versions and assets are listed separately on [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases). Earlier CI ZIP links below are historical, not the `alpha.9` release artifact.
+**Windows download** · [v0.5.0-alpha.9](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.9) was
+[published](https://github.com/EricSeokgon/dbnavi/actions/runs/50284406717) on 2026-12-18. The unsigned prerelease provides the
+portable ZIP, checksum and provenance. Earlier CI artifacts below are historical.
+
+**Unreleased Studio demo** · On Windows, extract this source tree and run
+`Start_Studio.cmd` with Python 3.11+ and Tk. Choose **Create demo profiles**,
+then select a parent folder. Test and open **Demo A - Sales** and run
+`sales.sql`. Disconnect and try **Demo B - Inventory** with `inventory.sql`.
+The [demo](docs/STUDIO_DEMO.ko.md) is available in this development tree.
+The published alpha.9 executable predates it.
 
 [Main version](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [Development version](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [Version policy](docs/VERSIONING.md)
 

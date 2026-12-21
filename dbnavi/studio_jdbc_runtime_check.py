@@ -237,7 +237,7 @@ def _exercise_runtime(report, config, password):
                 def unexpected(*_args, **_kwargs):
                     raise _CheckFailure(stage)
 
-                for name in ('askopenfilename', 'asksaveasfilename'):
+                for name in ('askopenfilename', 'asksaveasfilename', 'askdirectory'):
                     guards.enter_context(patch('tkinter.filedialog.' + name, side_effect=unexpected))
                 for name in ('askyesno', 'askyesnocancel', 'askokcancel',
                              'showinfo', 'showwarning', 'showerror'):

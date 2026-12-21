@@ -497,6 +497,47 @@ class StudioConnectionReadinessTests(unittest.TestCase):
         self.assertEqual(manager.status.get(), 'Connection test passed: sqlite · 1 visible tables.')
         manager.root.after_cancel.assert_called_once_with('after-connection-test')
 
+    def test_demo_test_open_disconnect_cycles_use_fresh_sqlite_clients(self):
+        from dbnavi.studio_demo import create_demo_store
+
+        manager = self.manager
+        manager.store = create_demo_store(self.directory)
+        manager.reload()
+        sales, inventory = manager.store.list()
+        clients = []
+
+        def complete(open_workspace):
+            # Keep Tcl on this thread. The normal worker still probes the actual
+            # profile store and SQLite source, then delivers through the queue.
+            with patch('dbnavi.studio_connections.threading.Thread') as thread:
+                manager.start(open_workspace)
+                thread.return_value.start.assert_called_once()
+                thread.call_args.kwargs['target']()
+            manager._poll()
+            self.assertFalse(manager.busy)
+            self.assertTrue(manager.completions.empty())
+
+        with patch('tkinter.Toplevel'), patch('dbnavi.studio_connections.StudioApp') as app:
+            for profile in (sales, inventory, sales):
+                manager.listbox.selection.return_value = (profile.profile_id,)
+                manager._select()
+                self.assert_connect_enabled(True)
+                complete(False)
+                self.assertIn('Connection test passed', manager.status.get())
+                self.assertIsNone(manager.workspace)
+                complete(True)
+                self.assertIsNotNone(manager.workspace)
+                self.assertEqual(app.call_args.kwargs['profile_name'], profile.config['name'])
+                client = app.call_args.args[1]
+                self.assertNotIn(client, clients)
+                clients.append(client)
+                self.assertEqual([o.name for o in client.objects], profile.config['allow_tables'])
+                self.assert_connect_enabled(False)
+                app.call_args.kwargs['on_close']()
+                self.assertIsNone(manager.workspace)
+                self.assert_connect_enabled(True)
+        self.assertEqual(app.call_count, 3)
+
     def test_completion_poll_is_registered_before_worker_start(self):
         manager = self.manager
         manager._load(self.sqlite)
