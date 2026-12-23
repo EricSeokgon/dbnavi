@@ -16,6 +16,8 @@ KEYBOARD_HELP = (
     'F1: Show these keyboard shortcuts.\n\n'
     'SQL editor\n'
     'Tab: Insert a tab character. Existing Ctrl+Tab focus movement is unchanged.\n'
+    'Ctrl+F: Find literal text in the active SQL editor. Esc: Close find.\n'
+    'F3 / Shift+F3: Next / previous match. Enter / Shift+Enter also work in Find.\n'
     'Ctrl+O: Open SQL text.\n'
     'Ctrl+S / Ctrl+Shift+S: Save SQL text / save SQL text as.\n'
     'Ctrl+Space: Choose a visible metadata completion.\n'

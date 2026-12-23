@@ -415,7 +415,8 @@ def _workspace(tk, ttk, dpi):
             ('details', app.details, (app.template_button,), (), (app.columns, app.foreign)),
             ('sql', app.query_tab, (app.new_query_button, app.close_query_button,
              app.format_button, app.complete_button, app.validate_button, app.open_sql_button,
-             app.save_sql_button, app.save_sql_as_button, app.params_entry, app.rows_entry,
+             app.save_sql_button, app.save_sql_as_button, app.sql_find.button,
+             app.params_entry, app.rows_entry,
              app.timeout_entry, app.run_button, app.result_search_entry, app.export_csv_button),
              (app.sql,), (app.results,)),
             ('erd', app.erd_tab, (), (), (app.relations, app.relation_pairs)),
@@ -457,6 +458,19 @@ def _workspace(tk, ttk, dpi):
                                     ai.clear_button, ai.run_button), 'ai_actions')
                 else:
                     _controls(root, actions, section)
+                if section == 'sql':
+                    # Exercise wrapping and focus reveal with the normally
+                    # hidden search row expanded and its count populated.
+                    find = app.sql_find
+                    find.button.invoke()
+                    find.term.set('amount')
+                    _settle(root, section)
+                    _require(find.visible and find.status.get().startswith('1 / 2'), section)
+                    _controls(root, (find.entry, find.case_button, find.previous_button,
+                                     find.next_button, find.close_button), section)
+                    find.close_button.invoke()
+                    _settle(root, section)
+                    _require(not find.visible and not find.frame.winfo_ismapped(), section)
                 for widget in text_widgets:
                     _focus(root, widget, 'ai_text' if section == 'ai' else section,
                            complete=False)

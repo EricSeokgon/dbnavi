@@ -4,15 +4,14 @@
 
 **하나의 인터페이스로 모든 데이터베이스와 AI를 연결합니다.**
 
-[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.11-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.12-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.5.0-alpha.11`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.5.0-alpha.12`** · **Specification: `0.1.0-draft`**
 
-**alpha.11 소스의 새 기능** · 연결 설정을 저장하지 않고 다른 프로필로 이동하면
-Studio가 변경 내용을 버릴지 묻습니다. **No**를 누르면 편집을 계속합니다.
-저장해 둔 SQLite·JDBC 설정은 **Revert changes**로 복원할 수 있습니다.
-다른 창에서 저장본을 수정하거나 삭제했다면 현재 입력을 그대로 유지합니다.
-[연결 가이드](docs/STUDIO_CONNECTIONS.ko.md) · [구현 및 검사 기록](https://github.com/EricSeokgon/dbnavi/pull/98)
+**alpha.12 소스의 새 기능** · SQL 편집기에서 **Ctrl+F**로 현재 쿼리의 본문을 검색합니다.
+**F3**와 **Shift+F3**로 다음·이전 위치로 이동하고 **Esc**로 편집기에 돌아옵니다.
+찾기는 SQL, 바인딩 값, 조회 결과를 변경하지 않습니다.
+[SQL 편집기 가이드](docs/STUDIO_SQL.ko.md) · [검색 동작과 검증 범위](docs/rfcs/0040-studio-sql-find.md)
 
 **샘플 실행** · Windows 포터블은 압축을 풀고 `DBNaviStudio.exe`로,
 소스는 Python 3.11 이상과 Tk가 설치된 환경에서 `Start_Studio.cmd`로 시작합니다.
@@ -20,8 +19,8 @@ Studio가 변경 내용을 버릴지 묻습니다. **No**를 누르면 편집을
 
 **Windows 다운로드** · [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases)에서
 게시된 버전별 ZIP과 체크섬, 빌드 기록을 확인할 수 있습니다.
-[alpha.10 포터블](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.10)은
-샘플 생성을 지원하며 **Revert changes**는 포함하지 않습니다.
+[alpha.11 포터블](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.11)은
+[연결 설정 복원](docs/STUDIO_CONNECTIONS.ko.md)을 지원하며 **Find SQL**은 포함하지 않습니다.
 포터블의 버전과 소스 커밋은 `manifest.json`에 기록됩니다.
 
 [기본 브랜치 버전](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [개발 브랜치 버전](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [변경 이력](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [버전 정책](docs/VERSIONING.md)

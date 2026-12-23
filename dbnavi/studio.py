@@ -18,6 +18,7 @@ from .studio_editor import (EditorTabs, MAX_TABS, lex, normalize_keywords, compl
 from .studio_sql_files import SqlFileError, read_sql_file, save_sql_file
 from .studio_csv import CsvExportError, build_csv_export, inspect_csv_target, write_csv_file
 from .studio_keyboard import StudioKeyboard
+from .studio_find import SqlFindBar
 from .studio_layout import FlowRow, configure_tree_style, fit_window, pixels, wrap_label
 from .studio_scroll import ScrollArea
 
@@ -207,8 +208,6 @@ class StudioApp:
         self.open_sql_button=ttk.Button(files,text='Open SQL',command=self.open_sql_file)
         self.save_sql_button=ttk.Button(files,text='Save SQL',command=self.save_sql_file)
         self.save_sql_as_button=ttk.Button(files,text='Save SQL as',command=self.save_sql_file_as)
-        FlowRow(files, (self.open_sql_button,self.save_sql_button,self.save_sql_as_button),
-                gap=5)
         ttk.Label(tools,textvariable=self.sql_file_status,wraplength=700).grid(
             row=3,column=0,columnspan=3,sticky='w',pady=(3,0))
         editor = ttk.Frame(q)
@@ -230,6 +229,9 @@ class StudioApp:
         self.sql.bind('<Control-o>',self._open_sql_shortcut)
         self.sql.bind('<Control-s>',self._save_sql_shortcut)
         self.sql.bind('<Control-Shift-S>',self._save_sql_as_shortcut)
+        self.sql_find = SqlFindBar(self, tools, files)
+        FlowRow(files, (self.open_sql_button, self.save_sql_button, self.save_sql_as_button,
+                        self.sql_find.button), gap=5)
         bind = ttk.Frame(q)
         bind.grid(row=2, column=0, sticky='ew', pady=(8, 4))
         bind.columnconfigure(1, weight=1)
@@ -340,6 +342,7 @@ class StudioApp:
                 (self.timeout_entry, not self.busy)):
             widget.configure(state='normal' if active else 'disabled')
         self.sql.configure(state='disabled' if self.busy else 'normal')
+        self.sql_find.controls()
         for state,frame in self.editor_frames.items():
             self.query_tabs.tab(frame,state='disabled' if self.busy and state is not self.active_editor else 'normal')
         # Do not inspect or change controller state while its worker is running.
@@ -618,6 +621,7 @@ class StudioApp:
         self._refresh_file_labels()
 
     def _load_editor(self,state):
+        self.sql_find.reset()
         self.loading_editor=True
         try:
             self.active_editor=state
@@ -824,6 +828,7 @@ class StudioApp:
             self.active_editor.sql=self.sql.get('1.0','end-1c')
             self._refresh_file_labels()
             self._highlight()
+            self.sql_find.refresh(reveal=False)
 
     def format_query(self):
         if self.busy or self.closed:
@@ -1074,6 +1079,7 @@ class StudioApp:
         for state in self.editor_tabs.tabs:
             if not self._confirm_unsaved_sql(state,'closing or disconnecting this workspace'):
                 return
+        self.sql_find.reset()
         self.closed = True
         if self.poll_id is not None:
             self.root.after_cancel(self.poll_id)

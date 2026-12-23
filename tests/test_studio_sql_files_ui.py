@@ -48,6 +48,7 @@ class StudioSQLFileUITests(unittest.TestCase):
         directory=tempfile.TemporaryDirectory();self.addCleanup(directory.cleanup)
         self.directory=Path(directory.name)
         app=StudioApp.__new__(StudioApp)
+        app.sql_find = Mock()
         app.root=Mock()
         app.busy=False;app.closed=False;app.loading_editor=False
         app.on_close=Mock();app.poll_id=None
@@ -155,6 +156,7 @@ class StudioSQLFileUITests(unittest.TestCase):
         with patch('tkinter.messagebox.askyesnocancel',return_value=False) as unsaved:
             self.assertTrue(self.open_file(path))
         unsaved.assert_called_once()
+        app.sql_find.reset.assert_called_once_with()
         self.assertEqual(state.sql,expected_sql)
         self.assertEqual(state.saved_sql,state.sql)
         self.assertEqual(state.file_snapshot.path,path.resolve())
@@ -199,6 +201,7 @@ class StudioSQLFileUITests(unittest.TestCase):
                     patch('tkinter.filedialog.asksaveasfilename',return_value=''):
                 self.assertFalse(self.open_file(target))
                 self.assertEqual(self.contents(),before)
+        app.sql_find.reset.assert_not_called()
         self.assertEqual(target.read_text(encoding='utf-8'),'SELECT id FROM orders')
 
     def test_open_same_path_after_explicit_save_uses_saved_text(self):

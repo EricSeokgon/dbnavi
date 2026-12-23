@@ -4,15 +4,15 @@
 
 [English](README.md) · [한국어](README.ko.md) · [Studio guide](docs/STUDIO.ko.md) · [Development status](docs/STUDIO_STATUS.ko.md) · [Roadmap](docs/ROADMAP.ko.md)
 
-[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.11-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.12-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.5.0-alpha.11`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.5.0-alpha.12`** · **Specification: `0.1.0-draft`**
 
-**New in the alpha.11 source** · Studio asks before discarding unsaved
-connection settings. Choose **No** to keep editing or **Revert changes**
-to restore a saved SQLite or JDBC profile. If another window changed or
-deleted that profile, Studio keeps your edits.
-[Connection guide](docs/STUDIO_CONNECTIONS.ko.md) · [PR #98](https://github.com/EricSeokgon/dbnavi/pull/98)
+**New in the alpha.12 source** · Press **Ctrl+F** in the SQL editor to
+find text in the current query. **F3** and **Shift+F3** cycle through
+matches. **Esc** returns focus to the editor. Finding text leaves SQL,
+bindings and returned rows unchanged. [SQL guide](docs/STUDIO_SQL.ko.md)
+· [Search behavior](docs/rfcs/0040-studio-sql-find.md)
 
 **Try it** · Run `DBNaviStudio.exe` from the extracted portable ZIP or
 `Start_Studio.cmd` from source with Python 3.11+ and Tk. Choose **Create demo
@@ -20,9 +20,9 @@ profiles** to try [Sales and Inventory](docs/STUDIO_DEMO.ko.md) in a new folder.
 
 **Windows downloads** · [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases)
 lists published ZIPs, checksums and build evidence. The
-[alpha.10 portable](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.10)
-includes the demo and predates **Revert changes**. Check `manifest.json`
-for your build's version and source commit.
+[alpha.11 portable](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.11)
+includes [profile recovery](docs/STUDIO_CONNECTIONS.ko.md) and predates
+**Find SQL**. Check `manifest.json` for your build's version and source commit.
 
 [Main version](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [Development version](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [Version policy](docs/VERSIONING.md)
 
