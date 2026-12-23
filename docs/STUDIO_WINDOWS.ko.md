@@ -1,6 +1,10 @@
 # Studio Windows 포터블 실행 가이드
 
-**v0.5.0-alpha.10**의 시작 화면에서 **Create demo profiles**를 선택하면
+**v0.5.0-alpha.11**부터 연결 관리자에서 저장한 설정으로 돌아가려면
+**Revert changes → Yes**를 선택하세요. 저장하지 않은 설정을 유지하려면
+프로필 전환 확인창에서 **No**를 누르세요. [연결 가이드](STUDIO_CONNECTIONS.ko.md)
+
+**v0.5.0-alpha.10**부터 시작 화면에서 **Create demo profiles**를 선택하면
 판매·재고 샘플 두 개와 예제 SQL을 한 폴더에 만들 수 있습니다.
 [샘플 실행 가이드](STUDIO_DEMO.ko.md)에서 연결 전환 순서와 예상 결과를 확인하세요.
 기존 [alpha.9 포터블](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.9)에는 이 버튼이 없습니다.

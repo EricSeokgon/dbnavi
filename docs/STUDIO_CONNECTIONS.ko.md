@@ -50,7 +50,7 @@ Disconnect / Profiles를 누르면 기존 조회 창을 닫고 연결 관리자�
 
 ### 저장하지 않은 설정 보호와 복원
 
-이 기능은 [RFC-0039](rfcs/0039-studio-profile-edits.md)를 적용한 개발본부터 사용할 수 있습니다.
+이 기능은 **v0.5.0-alpha.11**부터 사용할 수 있습니다. [설계와 검증 범위](rfcs/0039-studio-profile-edits.md)
 [공개된 alpha.10](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.10)에는 포함되지 않았습니다.
 
 - 저장된 연결을 편집하다 처음 상태로 돌리려면 **Revert changes → Yes**를 선택합니다.
