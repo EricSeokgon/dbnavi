@@ -4,19 +4,25 @@
 
 **하나의 인터페이스로 모든 데이터베이스와 AI를 연결합니다.**
 
-[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.10-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.11-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.5.0-alpha.10`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.5.0-alpha.11`** · **Specification: `0.1.0-draft`**
 
-**alpha.10 소스에 추가된 기능** · **Create demo profiles**를 선택하면 새 폴더에
-판매·재고 샘플과 조회 예제가 생깁니다. Windows 포터블은 `DBNaviStudio.exe`로,
+**alpha.11 소스의 새 기능** · 연결 설정을 저장하지 않고 다른 프로필로 이동하면
+Studio가 변경 내용을 버릴지 묻습니다. **No**를 누르면 편집을 계속합니다.
+저장해 둔 SQLite·JDBC 설정은 **Revert changes**로 복원할 수 있습니다.
+다른 창에서 저장본을 수정하거나 삭제했다면 현재 입력을 그대로 유지합니다.
+[연결 가이드](docs/STUDIO_CONNECTIONS.ko.md) · [구현 및 검사 기록](https://github.com/EricSeokgon/dbnavi/pull/98)
+
+**샘플 실행** · Windows 포터블은 압축을 풀고 `DBNaviStudio.exe`로,
 소스는 Python 3.11 이상과 Tk가 설치된 환경에서 `Start_Studio.cmd`로 시작합니다.
-[샘플 실행 가이드](docs/STUDIO_DEMO.ko.md) · [구현 및 검사 기록](https://github.com/EricSeokgon/dbnavi/pull/96)
+**Create demo profiles**를 선택하면 새 폴더에 [판매·재고 샘플](docs/STUDIO_DEMO.ko.md)이 생깁니다.
 
 **Windows 다운로드** · [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases)에서
-게시된 버전별 ZIP과 체크섬, 빌드 기록을 확인할 수 있습니다. 이전
-[alpha.9 포터블](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.9)에는
-샘플 생성 버튼이 없습니다. 포터블의 버전과 소스 커밋은 `manifest.json`에 기록됩니다.
+게시된 버전별 ZIP과 체크섬, 빌드 기록을 확인할 수 있습니다.
+[alpha.10 포터블](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.10)은
+샘플 생성을 지원하며 **Revert changes**는 포함하지 않습니다.
+포터블의 버전과 소스 커밋은 `manifest.json`에 기록됩니다.
 
 [기본 브랜치 버전](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [개발 브랜치 버전](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [변경 이력](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [버전 정책](docs/VERSIONING.md)
 
@@ -102,7 +108,7 @@ SQL 파일([#82](https://github.com/EricSeokgon/dbnavi/pull/82)),
 
 1. ZIP **전체**를 새 폴더에 풉니다. `DBNaviStudio.exe`와 `_internal` 폴더를 함께 유지합니다.
 2. `DBNaviStudio/DBNaviStudio.exe`를 실행합니다.
-3. alpha.10의 샘플은 **Create demo profiles**에서 만듭니다. 직접 설정하려면 **Open profile store**로 기존 파일을 열거나 **Create profile store**로 빈 저장소를 만듭니다.
+3. alpha.10부터 샘플은 **Create demo profiles**에서 만듭니다. 직접 설정하려면 **Open profile store**로 기존 파일을 열거나 **Create profile store**로 빈 저장소를 만듭니다.
 4. 연결 관리자에서 SQLite 또는 JDBC 프로필을 선택합니다. 새 연결은 **New**에서 실제 원천 DB와 허용 테이블을 설정합니다.
 5. **Save profile → Test connection → Open workspace** 순서로 진행합니다. 이미 저장한 프로필은 검사·열기부터 진행합니다.
 

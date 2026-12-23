@@ -3,7 +3,7 @@
 Studio를 처음 사용한다면 [판매·재고 샘플 가이드](STUDIO_DEMO.ko.md)를 참고하세요. **Create demo profiles**는 [배포된 alpha.9 포터블](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.9) 이후에 추가한 기능입니다.
 
 실행 가능한 Python/Tkinter 데스크톱 GUI입니다. 기본 작업공간은
-v0.5.0-alpha.1에서 도입했으며, 아래에는 alpha.2부터 alpha.10까지 추가한
+v0.5.0-alpha.1에서 도입했으며, 아래에는 alpha.2부터 alpha.11까지 추가한
 기능을 함께 안내합니다. 일반 Studio는 기존 읽기 전용 엔진을 재사용합니다.
 별도 합성 변경 창의 범위와 검증 상태는 [개발 현황](STUDIO_STATUS.ko.md)을 참고하십시오.
 아래의 Windows 소스 실행에는 Python 3.11 이상과 Tkinter가 포함된 Python 설치가 필요합니다.
@@ -13,6 +13,9 @@ v0.5.0-alpha.1에서 도입했으며, 아래에는 alpha.2부터 alpha.10까지 
 별도 시작 화면은 `python -m dbnavi.studio_launcher`로 엽니다. Windows x64 SQLite
 포터블 미리보기와 기존 프로필 열기·생성, 동봉 런타임 진단은
 [Windows 실행 가이드](STUDIO_WINDOWS.ko.md)에 구분해 설명합니다.
+
+alpha.11부터 연결 관리자에서 저장하지 않은 설정을 버리기 전에 확인합니다.
+[연결 설정 복원 방법](STUDIO_CONNECTIONS.ko.md)에서 **Revert changes** 사용 예를 확인하세요.
 
 ## 1. Windows / SQLite 실행
 
@@ -99,7 +102,7 @@ AI 제안·검토·데모 결과 표시도 별도로 확인했으며, 전체 화
 
 ## SQL Editor 및 결과 탐색 (alpha.4)
 [SQL Editor 실행 가이드](STUDIO_SQL.ko.md)를 참고하십시오. 최대 5개 로컬 편집 탭, 키워드 강조/정리, 명시적 메타데이터 자동완성, 반환 결과 검색/정렬을 제공합니다.
-같은 가이드에서 Unreleased의 Open SQL / Save SQL / Save SQL as와
+같은 가이드에서 Open SQL / Save SQL / Save SQL as와
 Export displayed CSV의 파일 형식·확인 절차·검증 범위를 설명합니다.
 
 ## AI Query Assistant (alpha.5)

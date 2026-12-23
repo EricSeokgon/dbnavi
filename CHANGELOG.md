@@ -2,12 +2,29 @@
 
 Source snapshots are recorded here; published releases are listed separately on [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases).
 
-## Unreleased
+## [0.5.0-alpha.11] - 2026-12-23
 
-- Studio asks before discarding connection edits when switching profiles, starting
-  a new one, reloading or closing. **Revert changes** restores a saved SQLite or
-  JDBC profile after confirmation. If another process changed or removed it,
-  the draft stays available. [Connection guide](docs/STUDIO_CONNECTIONS.ko.md)
+### Keep or restore connection settings
+
+Studio asks before discarding edits when you switch profiles, choose **New**
+or **Reload**, or close the connection manager. **No** is the default.
+It keeps your input and restores the previous selection after a cancelled switch.
+
+Choose **Revert changes → Yes** to restore a saved SQLite or JDBC profile,
+even when an incomplete field prevents saving. If another window changed or
+deleted the saved profile, Studio keeps your edits. Restoring settings does
+not save the form or connect to a database.
+
+### Try it on Windows
+
+- Extract the entire unsigned x64 portable ZIP and run `DBNaviStudio/DBNaviStudio.exe`.
+- Choose **Create demo profiles** and select a local folder. Select **Demo A - Sales**,
+  clear **Allowed tables**, then select **Demo B - Inventory**. Choose **No**
+  to stay on Sales. Choose **Revert changes → Yes** to bring back the table list.
+- The existing profile format and Core Read `0.1.0-draft` are unchanged.
+  The Python package version is `0.5.0a11`.
+
+[한국어 연결 가이드](https://github.com/EricSeokgon/dbnavi/blob/v0.5.0-alpha.11/docs/STUDIO_CONNECTIONS.ko.md) · [Implementation and tests](https://github.com/EricSeokgon/dbnavi/pull/98)
 
 ## [0.5.0-alpha.10] - 2026-12-21
 

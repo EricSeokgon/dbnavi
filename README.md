@@ -4,19 +4,25 @@
 
 [English](README.md) · [한국어](README.ko.md) · [Studio guide](docs/STUDIO.ko.md) · [Development status](docs/STUDIO_STATUS.ko.md) · [Roadmap](docs/ROADMAP.ko.md)
 
-[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.10-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.11-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.5.0-alpha.10`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.5.0-alpha.11`** · **Specification: `0.1.0-draft`**
 
-**New in the alpha.10 source** · Select **Create demo profiles** to try
-Sales and Inventory in a new local folder. Start the portable build with
-`DBNaviStudio.exe` or run `Start_Studio.cmd` from source with Python 3.11+
-and Tk. See the [demo guide](docs/STUDIO_DEMO.ko.md) and [PR #96](https://github.com/EricSeokgon/dbnavi/pull/96).
+**New in the alpha.11 source** · Studio asks before discarding unsaved
+connection settings. Choose **No** to keep editing or **Revert changes**
+to restore a saved SQLite or JDBC profile. If another window changed or
+deleted that profile, Studio keeps your edits.
+[Connection guide](docs/STUDIO_CONNECTIONS.ko.md) · [PR #98](https://github.com/EricSeokgon/dbnavi/pull/98)
+
+**Try it** · Run `DBNaviStudio.exe` from the extracted portable ZIP or
+`Start_Studio.cmd` from source with Python 3.11+ and Tk. Choose **Create demo
+profiles** to try [Sales and Inventory](docs/STUDIO_DEMO.ko.md) in a new folder.
 
 **Windows downloads** · [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases)
-lists published ZIPs, checksums and build evidence. The earlier
-[alpha.9 portable](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.9)
-predates demo creation. Check `manifest.json` for the build's version and source commit.
+lists published ZIPs, checksums and build evidence. The
+[alpha.10 portable](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.10)
+includes the demo and predates **Revert changes**. Check `manifest.json`
+for your build's version and source commit.
 
 [Main version](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [Development version](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [Version policy](docs/VERSIONING.md)
 
@@ -139,7 +145,7 @@ older feature builds and their original verification results.
 
 1. Extract the entire ZIP into a new folder and keep `_internal` alongside the EXE.
 2. Run `DBNaviStudio/DBNaviStudio.exe`.
-3. For samples in alpha.10, choose **Create demo profiles** and select a local
+3. For samples in alpha.10 or later, choose **Create demo profiles** and select a local
    parent folder. For your own connections, use **Open profile store** or
    **Create profile store**.
 4. Select a saved profile, or choose **New**. For SQLite, enter its name, existing
