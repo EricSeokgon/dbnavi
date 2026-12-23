@@ -4,6 +4,11 @@ Source snapshots are recorded here; published releases are listed separately on 
 
 ## Unreleased
 
+- Studio asks before discarding connection edits when switching profiles, starting
+  a new one, reloading or closing. **Revert changes** restores a saved SQLite or
+  JDBC profile after confirmation. If another process changed or removed it,
+  the draft stays available. [Connection guide](docs/STUDIO_CONNECTIONS.ko.md)
+
 ## [0.5.0-alpha.10] - 2026-12-21
 
 ### Try Studio with two SQLite profiles

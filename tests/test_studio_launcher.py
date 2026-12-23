@@ -370,6 +370,7 @@ class ScopedManagerTests(unittest.TestCase):
         manager.workspace = None
         manager.busy = False
         manager.closed = False
+        manager.poll_id = None
         manager._form_revision = 0
         manager._updating_form = False
         manager._prompting = False
@@ -381,11 +382,11 @@ class ScopedManagerTests(unittest.TestCase):
         manager.listbox = Mock()
         manager.listbox.selection.return_value = ()
         manager.listbox.get_children.return_value = ()
-        for name in ('new_button', 'reload_button', 'save_button', 'delete_button', 'test_button', 'open_button'):
+        for name in ('new_button', 'reload_button', 'save_button', 'revert_button', 'delete_button', 'test_button', 'open_button'):
             setattr(manager, name, Mock())
         manager._form_traces = [(variable, variable.trace_add('write', manager._changed))
                                for variable in manager.variables.values()]
-        manager.new()
+        manager._reset_form()
         self.manager = manager
 
     def test_saved_jdbc_is_visible_unchanged_with_specific_disabled_scope(self):
@@ -401,6 +402,53 @@ class ScopedManagerTests(unittest.TestCase):
         manager.new_button.configure.assert_called_with(state='normal')
         manager.entries['engine'].configure.assert_called_with(state='disabled')
         self.assertEqual(self.path.read_bytes(), before)
+
+    def test_failed_reload_of_read_only_jdbc_row_leaves_a_clean_sqlite_form(self):
+        manager = self.manager
+        manager._load(self.saved_jdbc)
+        with patch.object(self.store, 'list', side_effect=OSError('private path')), \
+                patch('tkinter.messagebox.askyesno') as prompt:
+            manager.reload()
+            self.assertFalse(manager.records)
+            self.assertIsNone(manager.selected)
+            self.assertEqual(manager.variables['engine'].get(), 'sqlite')
+            self.assertEqual(manager.variables['name'].get(), '')
+            self.assertFalse(manager._has_edits())
+            self.assertIn('SOURCE_UNAVAILABLE', manager.status.get())
+            self.assertNotIn('private path', manager.status.get())
+            manager.close()
+            manager.root.destroy.assert_called_once()
+            prompt.assert_not_called()
+        self.assertEqual(self.store.current(self.saved_jdbc), self.saved_jdbc)
+
+    def test_failed_reload_keeps_edited_input_without_a_stale_selection(self):
+        manager = self.manager
+        manager._load(self.store.save(self.sqlite))
+        manager.variables['name'].set('Unfinished')
+        with patch.object(self.store, 'list', side_effect=OSError()), \
+                patch('tkinter.messagebox.askyesno', return_value=True):
+            manager.reload()
+        self.assertIsNone(manager.selected)
+        self.assertTrue(manager._has_edits())
+        self.assertEqual(manager.variables['name'].get(), 'Unfinished')
+        manager.test_button.configure.assert_called_with(state='disabled')
+        manager.open_button.configure.assert_called_with(state='disabled')
+
+    def test_unsupported_draft_can_be_discarded_but_never_saved_or_connected(self):
+        manager = self.manager
+        manager.variables['engine'].set('jdbc')
+        with patch('tkinter.messagebox.askyesno', side_effect=[False, True]) as prompt, \
+                patch.object(self.store, 'save') as save, \
+                patch('dbnavi.studio_connections.probe_profile') as probe:
+            manager.save()
+            manager.start(False)
+            manager.new()
+            self.assertEqual(manager.variables['engine'].get(), 'jdbc')
+            manager.new()
+            self.assertEqual(manager.variables['engine'].get(), 'sqlite')
+            self.assertEqual(prompt.call_count, 2)
+            save.assert_not_called()
+            probe.assert_not_called()
 
     def test_unsupported_callbacks_and_engine_conversion_fail_before_store_or_source(self):
         manager = self.manager

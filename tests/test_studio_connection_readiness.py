@@ -73,12 +73,12 @@ class StudioConnectionReadinessTests(unittest.TestCase):
         manager.listbox = Mock()
         manager.listbox.selection.return_value = ()
         manager.listbox.get_children.return_value = ()
-        for name in ('new_button', 'reload_button', 'save_button', 'delete_button',
+        for name in ('new_button', 'reload_button', 'save_button', 'revert_button', 'delete_button',
                      'test_button', 'open_button'):
             setattr(manager, name, Mock())
         manager._form_traces = [(variable, variable.trace_add('write', manager._changed))
                                for variable in manager.variables.values()]
-        manager.new()
+        manager._reset_form()
         return manager
 
     def assert_connect_enabled(self, enabled):
@@ -123,6 +123,250 @@ class StudioConnectionReadinessTests(unittest.TestCase):
                 manager.variables[field].set(before)
                 self.assert_connect_enabled(True)
         self.assertGreater(manager._form_revision, original_revision)
+
+    def test_new_reload_and_close_require_consent_for_new_or_saved_drafts(self):
+        for action in ('new', 'reload', 'close'):
+            for profile in (None, self.sqlite):
+                with self.subTest(action=action, selected=profile is not None):
+                    manager = self.make_manager()
+                    if profile:
+                        manager._load(profile)
+                    manager.variables['allow_tables'].set('private-value,')
+                    original = manager._values()
+                    status = manager.status.get()
+                    with patch('tkinter.messagebox.askyesno', side_effect=[False, True]) as prompt, \
+                            patch.object(self.store, 'list', wraps=self.store.list) as listing, \
+                            patch.object(self.store, 'save') as save:
+                        getattr(manager, action)()
+                        self.assertIs(manager.selected, profile)
+                        self.assertEqual(manager._values(), original)
+                        self.assertEqual(manager.status.get(), status)
+                        manager.root.destroy.assert_not_called()
+                        listing.assert_not_called()
+                        getattr(manager, action)()
+                        self.assertEqual(prompt.call_count, 2)
+                        self.assertNotIn('private-value', str(prompt.call_args_list))
+                        self.assertEqual(listing.call_count, int(action == 'reload'))
+                        save.assert_not_called()
+                    if action == 'close':
+                        manager.root.destroy.assert_called_once()
+                        self.assertFalse(manager._form_traces)
+                    else:
+                        self.assertFalse(manager.closed)
+                        self.assertIsNone(manager.selected)
+                        self.assertFalse(manager._has_edits())
+
+    def test_cancel_switch_keeps_draft_and_restores_selection_or_empty_list(self):
+        for profile in (None, self.sqlite):
+            with self.subTest(selected=profile is not None):
+                manager = self.make_manager()
+                manager.reload()
+                if profile:
+                    manager._load(profile)
+                manager.variables['db'].set('unfinished')
+                manager.listbox.selection.return_value = (self.jdbc.profile_id,)
+                with patch('tkinter.messagebox.askyesno', side_effect=[False, True]) as prompt:
+                    manager._select()
+                    self.assertIs(manager.selected, profile)
+                    self.assertEqual(manager.variables['db'].get(), 'unfinished')
+                    if profile:
+                        manager.listbox.selection_set.assert_called_with(profile.profile_id)
+                        manager.listbox.focus.assert_called_with(profile.profile_id)
+                    else:
+                        manager.listbox.selection_remove.assert_called_with(self.jdbc.profile_id)
+                    manager._select()
+                    self.assertEqual(manager.selected, self.jdbc)
+                    self.assertFalse(manager._has_edits())
+                    self.assertEqual(prompt.call_count, 2)
+
+    def test_dialog_failure_or_newer_selection_never_discards_a_draft(self):
+        manager = self.manager
+        manager.reload()
+        manager._load(self.sqlite)
+        manager.variables['db'].set('unfinished')
+        manager.listbox.selection.return_value = (self.jdbc.profile_id,)
+        def change_selection(*args, **kwargs):
+            manager.listbox.selection.return_value = ()
+            manager.new()
+            manager.reload()
+            manager.close()
+            manager.save()
+            return True
+        with patch('tkinter.messagebox.askyesno', side_effect=change_selection) as confirm:
+            manager._select()
+            confirm.assert_called_once()
+        with patch('tkinter.messagebox.askyesno', side_effect=RuntimeError('private-error')):
+            manager.close()
+        self.assertNotIn('private-error', manager.status.get())
+        self.assertFalse(manager._prompting)
+        self.assertFalse(manager.closed)
+        self.assertIs(manager.selected, self.sqlite)
+        self.assertEqual(manager.variables['db'].get(), 'unfinished')
+        manager.root.destroy.assert_not_called()
+
+    def test_untouched_restored_and_saved_forms_do_not_prompt(self):
+        manager = self.manager
+        with patch('tkinter.messagebox.askyesno') as prompt:
+            manager.new()
+            manager.reload()
+            manager._load(self.jdbc)
+            manager.variables['name'].set('Transient')
+            manager.variables['name'].set(self.jdbc.config['name'])
+            manager.new()
+            manager._load(self.sqlite)
+            manager.variables['name'].set('Renamed')
+            manager.save()
+            self.assertEqual(manager.selected.revision, 2)
+            self.assertFalse(manager._has_edits())
+            manager.close()
+            self.assertTrue(manager.closed)
+            prompt.assert_not_called()
+
+    def test_inactive_and_whitespace_edits_are_protected_without_changing_readiness(self):
+        manager = self.manager
+        manager._load(self.sqlite)
+        manager.variables['db'].set('  ' + str(self.source))
+        self.assertTrue(manager._has_edits())
+        manager.variables['db'].set(str(self.source))
+        self.assertFalse(manager._has_edits())
+        manager.variables['engine'].set('jdbc')
+        manager.variables['jdbc_url'].set('incomplete')
+        manager.variables['engine'].set('sqlite')
+        self.assertTrue(manager._has_edits())
+        self.assert_connect_enabled(True)
+        with patch('tkinter.messagebox.askyesno', return_value=False) as prompt:
+            manager.reload()
+            prompt.assert_called_once()
+        self.assertEqual(manager.variables['jdbc_url'].get(), 'incomplete')
+
+    def test_revert_restores_saved_fields_without_saving_or_connecting(self):
+        manager = self.manager
+        with patch.object(self.store, 'save') as save, patch.object(self.store, 'delete') as delete, \
+                patch('tkinter.simpledialog.askstring') as password, \
+                patch('dbnavi.studio_connections.threading.Thread') as thread, \
+                patch('dbnavi.studio_connections.probe_profile') as probe:
+            for profile in (self.sqlite, self.jdbc):
+                with self.subTest(engine=profile.config['engine']):
+                    manager._load(profile)
+                    original = manager._values()
+                    manager.revert_button.configure.assert_called_with(state='disabled')
+                    manager.variables['name'].set('Unsaved name')
+                    manager.revert_button.configure.assert_called_with(state='normal')
+                    self.assertIn('Unsaved edits', manager.readiness.get())
+                    self.assert_connect_enabled(False)
+                    manager.variables['allow_tables'].set('orders,orders')
+                    manager.variables['audit_db'].set('private-secret')
+                    manager.save_button.configure.assert_called_with(state='disabled')
+                    manager.revert_button.configure.assert_called_with(state='normal')
+                    self.assertTrue(manager._has_edits())
+                    with patch('tkinter.messagebox.askyesno', return_value=True) as confirm:
+                        manager.revert()
+                    confirm.assert_called_once()
+                    self.assertEqual(confirm.call_args.kwargs['default'], 'no')
+                    self.assertIs(confirm.call_args.kwargs['parent'], manager.root)
+                    self.assertNotIn('private-secret', str(confirm.call_args))
+                    self.assertNotIn('private-secret', manager.status.get())
+                    self.assertIn('restored', manager.status.get().lower())
+                    self.assertNotIn('Unsaved edits', manager.readiness.get())
+                    self.assertEqual(manager.selected, profile)
+                    self.assertEqual(manager._values(), original)
+                    self.assertFalse(manager._has_edits())
+                    manager.revert_button.configure.assert_called_with(state='disabled')
+                    self.assert_connect_enabled(True)
+        for operation in (save, delete, password, thread, probe, manager.root.after):
+            operation.assert_not_called()
+
+    def test_revert_requires_explicit_yes_and_blocks_reentry(self):
+        manager = self.manager
+        manager._load(self.sqlite)
+        manager.variables['name'].set('Local draft')
+        manager.status.set('Prior connection result')
+        draft = manager._values()
+        for answer in (False, None, 'yes', 1):
+            with self.subTest(answer=answer):
+                def decline(*_args, **_kwargs):
+                    self.assertTrue(manager._prompting)
+                    manager.revert_button.configure.assert_called_with(state='disabled')
+                    manager.revert()
+                    return answer
+                with patch('tkinter.messagebox.askyesno', side_effect=decline) as confirm:
+                    manager.revert()
+                confirm.assert_called_once()
+                self.assertFalse(manager._prompting)
+                self.assertIs(manager.selected, self.sqlite)
+                self.assertEqual(manager._values(), draft)
+                self.assertEqual(manager.status.get(), 'Prior connection result')
+                manager.revert_button.configure.assert_called_with(state='normal')
+                self.assert_connect_enabled(False)
+
+    def test_revert_preserves_draft_after_external_revision_or_deletion(self):
+        manager = self.manager
+        for profile in (self.sqlite, self.jdbc):
+            with self.subTest(engine=profile.config['engine']):
+                manager._load(profile)
+                manager.variables['name'].set('Local draft')
+                draft = manager._values()
+                def revise(*_args, **_kwargs):
+                    if profile is self.sqlite:
+                        self.store.save(profile.config, profile)  # Identical fields, newer revision.
+                    else:
+                        self.store.delete(profile)
+                    return True
+                with patch('tkinter.messagebox.askyesno', side_effect=revise) as confirm:
+                    manager.revert()
+                confirm.assert_called_once()
+                self.assertEqual(manager._values(), draft)
+                self.assertIs(manager.selected, profile)
+                self.assertIn('reload', manager.status.get().lower())
+                self.assert_connect_enabled(False)
+        self.assertEqual(self.store.list(), (replace(self.sqlite, revision=self.sqlite.revision + 1),))
+
+    def test_revert_discards_confirmation_after_modal_context_drift(self):
+        for change in ('edit_restore', 'selection', 'scope'):
+            with self.subTest(change=change):
+                manager = self.make_manager()
+                manager._load(self.jdbc)
+                manager.variables['name'].set('Local draft')
+                draft = manager._values()
+                other = replace(self.jdbc)
+                def mutate(*_args, **_kwargs):
+                    if change == 'edit_restore':
+                        manager.variables['name'].set('Temporary edit')
+                        manager.variables['name'].set(draft['name'])
+                    elif change == 'selection':
+                        manager.selected = other
+                    else:
+                        manager.supported_engines = ('sqlite',)
+                    manager.status.set('Newer lifecycle status')
+                    return True
+                with patch('tkinter.messagebox.askyesno', side_effect=mutate) as confirm:
+                    manager.revert()
+                confirm.assert_called_once()
+                self.assertFalse(manager._prompting)
+                self.assertIs(manager.selected, other if change == 'selection' else self.jdbc)
+                self.assertEqual(manager._values(), draft)
+                self.assertEqual(manager.status.get(), 'Newer lifecycle status')
+
+    def test_revert_ignores_unchanged_unsupported_and_blocked_forms(self):
+        with patch('tkinter.messagebox.askyesno') as confirm:
+            self.manager.variables['name'].set('New draft')
+            self.manager.revert_button.configure.assert_called_with(state='disabled')
+            self.manager.revert()
+            self.assertEqual(self.manager.variables['name'].get(), 'New draft')
+            self.manager._load(self.sqlite)
+            self.manager.revert()
+            for field, value in (('busy', True), ('closed', True), ('workspace', object()),
+                                 ('_prompting', True), ('supported_engines', ('sqlite',))):
+                with self.subTest(field=field):
+                    manager = self.make_manager()
+                    manager._load(self.jdbc)
+                    manager.variables['name'].set('Local draft')
+                    setattr(manager, field, value)
+                    manager._controls()
+                    manager.revert_button.configure.assert_called_with(state='disabled')
+                    manager.revert()
+                    self.assertEqual(manager.variables['name'].get(), 'Local draft')
+            confirm.assert_not_called()
 
     def test_field_guidance_prevents_save_password_and_worker_for_invalid_inputs(self):
         manager = self.manager
@@ -440,8 +684,11 @@ class StudioConnectionReadinessTests(unittest.TestCase):
         manager.delete_button.configure.assert_called_with(state='normal')
         manager.save_button.configure.assert_called_with(state='disabled')
         self.assert_connect_enabled(False)
-        with patch('tkinter.messagebox.askyesno', return_value=True):
+        with patch('tkinter.messagebox.askyesno', return_value=True) as confirm:
             manager.delete()
+        confirm.assert_called_once()
+        self.assertEqual(confirm.call_args.kwargs['default'], 'no')
+        self.assertIn('unsaved', confirm.call_args.args[1])
         self.assertEqual(self.store.list(), (self.jdbc,))
         self.assertEqual(self.source.read_bytes(), source_before)
         self.assertIsNone(manager.selected)

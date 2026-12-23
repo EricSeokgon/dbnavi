@@ -20,6 +20,17 @@ SQLITE_SCOPE_TEXT=('This portable preview supports SQLite only. Existing JDBC pr
 FILE_PICKER_ERROR='File selection failed. Choose an existing file that you can access.'
 
 
+def _form_values(profile):
+    # Compare the text the user can lose, including incomplete/inactive fields.
+    # Connection readiness separately validates only the active engine settings.
+    config=profile.config if profile is not None else {
+        'engine':'sqlite','jdbc_url':'jdbc:postgresql://127.0.0.1:5432/dbnavi_test',
+        'user':'dbnavi_reader','schema':'dbnavi_demo'}
+    values={name:config.get(name,'') for name in FIELDS}
+    values['allow_tables']=','.join(config.get('allow_tables',()))
+    return values
+
+
 def _supported_engines(value):
     if type(value) is not tuple or value not in (SUPPORTED_ENGINES,('sqlite',)):
         raise NaviError('INVALID_ARGUMENT','Invalid Studio engine scope')
@@ -70,8 +81,8 @@ class ProfileManager:
         self._build()
         self._form_traces=[(variable,variable.trace_add('write',self._changed))
                            for variable in self.variables.values()]
-        self.reload()
-        self.new()
+        self._set_form(None)
+        self._refresh_profiles()
         self.entries['name'].focus_set()
 
     def _build(self):
@@ -148,11 +159,12 @@ class ProfileManager:
         bar=ttk.Frame(form)
         bar.grid(row=len(FIELDS)+2,column=0,columnspan=3,sticky='ew')
         self.save_button=ttk.Button(bar,text='Save profile',command=self.save)
+        self.revert_button=ttk.Button(bar,text='Revert changes',command=self.revert)
         self.delete_button=ttk.Button(bar,text='Delete',command=self.delete)
         self.test_button=ttk.Button(bar,text='Test connection',command=lambda:self.start(False))
         self.open_button=ttk.Button(bar,text='Open workspace',command=lambda:self.start(True))
-        self._action_flow=FlowRow(bar,(self.save_button,self.delete_button,self.test_button,self.open_button),
-                                 gap=7)
+        self._action_flow=FlowRow(bar,(self.save_button,self.revert_button,self.delete_button,
+                                     self.test_button,self.open_button),gap=7)
         status_label=ttk.Label(self.root,textvariable=self.status,anchor='w',padding=(12,8),
                                wraplength=pixels(self.root,900))
         status_label.grid(row=2,column=0,sticky='ew')
@@ -161,6 +173,9 @@ class ProfileManager:
 
     def _values(self):
         return {name:variable.get() for name,variable in self.variables.items()}
+
+    def _has_edits(self):
+        return self._values()!=_form_values(self.selected)
 
     def _changed(self,*_):
         self._form_revision+=1
@@ -206,7 +221,9 @@ class ProfileManager:
         for button in (self.new_button,self.reload_button):
             button.configure(state='disabled' if blocked else 'normal')
         can_save,can_connect,hint=self._readiness()
-        self.readiness.set(hint)
+        edited=not blocked and supported and self._has_edits()
+        self.readiness.set('Unsaved edits. '+hint if edited and not can_connect else hint)
+        self.revert_button.configure(state='normal' if edited and self.selected is not None else 'disabled')
         self.save_button.configure(state='normal' if can_save else 'disabled')
         self.delete_button.configure(state='normal' if not blocked and supported and self.selected is not None else 'disabled')
         for button in (self.test_button,self.open_button):
@@ -259,9 +276,73 @@ class ProfileManager:
             return False
         return True
 
-    def reload(self):
-        if self.busy or self.workspace is not None or self.closed or self._prompting:
+    def _restore_selection(self):
+        # Treeview changes the highlighted row *before* sending <<TreeviewSelect>>.
+        # Restore both the row and keyboard anchor on a declined switch.
+        if self.closed:
             return
+        current=self.listbox.selection()
+        if self.selected is None:
+            if current:self.listbox.selection_remove(*current)
+            self.listbox.focus('')
+        else:
+            key=self.selected.profile_id
+            if current!=(key,):self.listbox.selection_set(key)
+            self.listbox.focus(key)
+            self.listbox.see(key)
+
+    def _can_discard(self,action):
+        if self.closed or self.busy or self.workspace is not None or self._prompting:
+            return False
+        if not self._has_edits():
+            return True
+        return self._confirm_action('Unsaved profile edits',
+            'Discard unsaved edits and '+action+'? Choose No to keep editing.')
+
+    def _confirm_action(self,title,question):
+        from tkinter import messagebox
+        context=self._context()
+        selection=self.listbox.selection()
+        try:
+            self._prompting=True
+            self._controls()
+            confirmed=messagebox.askyesno(title,question,parent=self.root,default='no')
+        except Exception:
+            confirmed=False
+            if not self.closed and self.status.get()==context[4]:
+                self.status.set('Could not confirm the change. Review the profile and try again.')
+        finally:
+            self._prompting=False
+            if not self.closed:self._controls()
+        moved=not self.closed and self.listbox.selection()!=selection
+        if moved or not self._same_context(context):
+            if moved:self._restore_selection()
+            self._context_changed(context)
+            return False
+        return confirmed is True
+
+    def revert(self):
+        if (self.closed or self.busy or self.workspace is not None or self._prompting
+                or self.selected is None or not self._scope_allowed() or not self._has_edits()):
+            return
+        if not self._can_discard('restore the saved profile'):
+            return
+        try:
+            # Do not discard the draft for a deleted or externally changed record.
+            saved=self.store.current(self.selected)
+        except Exception as exc:
+            self.status.set(profile_error(exc,action='load'))
+            return
+        self._load(saved)
+        self.entries['name'].focus_set()
+        self.status.set('Saved settings restored. No connection was started.')
+
+    def reload(self):
+        if self._can_discard('reload the profile list'):
+            self._refresh_profiles()
+
+    def _refresh_profiles(self):
+        # Startup and completed writes refresh without a second discard prompt.
         try:
             rows=self.store.list()
             self.records={p.profile_id:p for p in rows}
@@ -270,45 +351,43 @@ class ProfileManager:
             for p in rows:
                 self.listbox.insert('','end',iid=p.profile_id,
                                     values=(display_text(p.config['name'],80),p.config['engine']))
-            self.new()
+            self._reset_form()
             self.status.set(str(len(rows))+' saved profiles. Select one or create a new profile.')
         except Exception as exc:
             # A stale list must not remain usable when storage cannot be read.
             self.records={}
             children=self.listbox.get_children()
             if children:self.listbox.delete(*children)
-            self.selected=None
+            # Do not turn an unedited, possibly unsupported row into a new draft.
+            if self._has_edits():
+                self.selected=None
+            else:
+                self._set_form(None)
             self.status.set(profile_error(exc,action='load'))
             self._controls()
 
     def new(self):
-        if self.busy or self.workspace is not None or self.closed or self._prompting:
-            return
-        self.selected=None
+        if self._can_discard('start a new profile'):
+            self._reset_form()
+
+    def _set_form(self,profile):
+        self.selected=profile
         self._updating_form=True
         try:
-            for value in self.variables.values():
-                value.set('')
-            self.variables['engine'].set('sqlite')
-            self.variables['jdbc_url'].set('jdbc:postgresql://127.0.0.1:5432/dbnavi_test')
-            self.variables['user'].set('dbnavi_reader')
-            self.variables['schema'].set('dbnavi_demo')
+            for name,value in _form_values(profile).items():
+                self.variables[name].set(value)
         finally:
             self._updating_form=False
-        selection=self.listbox.selection()
-        if selection:self.listbox.selection_remove(*selection)
+
+    def _reset_form(self):
+        self._set_form(None)
+        self._restore_selection()
         self.status.set('Enter settings for a new SQLite read-only connection.' if self.supported_engines==('sqlite',)
                         else 'Enter settings for a new read-only connection.')
         self._controls()
 
     def _load(self,p):
-        self.selected=p
-        self._updating_form=True
-        try:
-            for name,var in self.variables.items():
-                var.set(p.config.get(name,'') if name!='allow_tables' else ','.join(p.config['allow_tables']))
-        finally:
-            self._updating_form=False
+        self._set_form(p)
         self.status.set('Saved profile selected. Save changes before opening.' if self._scope_allowed()
                         else SQLITE_SCOPE_TEXT)
         self._controls()
@@ -317,10 +396,13 @@ class ProfileManager:
         if self.busy or self.workspace is not None or self.closed or self._prompting:
             return
         sel=self.listbox.selection()
-        if sel:
-            profile=self.records.get(sel[0])
-            if profile is not None and profile!=self.selected:
-                self._load(profile)
+        profile=self.records.get(sel[0]) if sel else None
+        if profile is None or profile==self.selected:
+            return
+        if self._can_discard('switch profiles') and self.records.get(sel[0]) is profile:
+            self._load(profile)
+        else:
+            self._restore_selection()
 
     def _config(self):
         state=profile_input(self._values())
@@ -331,14 +413,16 @@ class ProfileManager:
 
     def _context(self):
         return (self.selected,self.supported_engines,tuple(self._values().items()),
-                self._form_revision,self.status.get())
+                self._form_revision,self.status.get(),self._scope_allowed())
 
     def _same_context(self,context):
-        selected,scope,values,revision,_status=context
+        # Scope must be unchanged. Leaving an unsupported draft is allowed,
+        # while Save, Revert, Delete and Connect require support on entry.
+        selected,scope,values,revision,_status,supported=context
         return (not self.closed and not self.busy and not self._prompting and self.workspace is None
                 and self.selected is selected and self.supported_engines==scope
                 and tuple(self._values().items())==values and self._form_revision==revision
-                and self._scope_allowed())
+                and self._scope_allowed()==supported)
 
     def _context_changed(self,context):
         # Preserve a newer selection/lifecycle result produced by a modal event loop.
@@ -363,10 +447,10 @@ class ProfileManager:
             return
         try:
             p=self.store.save(self._config(),self.selected)
-            self.reload()
+            self._refresh_profiles()
             if p.profile_id in self.records:
-                self.listbox.selection_set(p.profile_id)
                 self._load(self.records[p.profile_id])
+                self._restore_selection()
                 self.status.set('Profile saved. No password or source data was saved.')
         except Exception as exc:
             self.status.set(profile_error(exc,action='save'))
@@ -377,33 +461,19 @@ class ProfileManager:
             return
         if self._scope_rejected():
             return
-        from tkinter import messagebox
-        context=self._context()
         selected=self.selected
+        prompt=('Delete this saved profile and discard its unsaved edits?' if self._has_edits()
+                else 'Delete this saved profile?')
+        if not self._confirm_action('Delete profile?',prompt+' The source database is not changed.'):
+            return
         try:
-            self._prompting=True
-            self._controls()
-            try:
-                confirmed=messagebox.askyesno('Delete profile?','Delete the saved connection settings only? The source database is not changed.',parent=self.root)
-            finally:
-                self._prompting=False
-                if not self.closed:self._controls()
-            if not self._same_context(context):
-                self._context_changed(context)
-                return
-            if not confirmed:
-                return
             self.store.current(selected)
             self.store.delete(selected)
-            self.reload()
+            self._refresh_profiles()
             self.status.set('Profile deleted. Source database unchanged.')
         except Exception as exc:
-            if not self.closed:
-                if self._same_context(context):
-                    self.status.set(profile_error(exc,action='delete'))
-                else:
-                    self._context_changed(context)
-                self._controls()
+            self.status.set(profile_error(exc,action='delete'))
+            self._controls()
 
     def start(self,open_workspace):
         if self.busy or self.workspace is not None or self.closed or self._prompting:
@@ -528,10 +598,12 @@ class ProfileManager:
         self._controls()
 
     def close(self):
-        if self.closed:
+        if self.closed or self._prompting:
             return
-        if self.busy or self.workspace is not None or self._prompting:
+        if self.busy or self.workspace is not None:
             self.status.set('Disconnect or let the bounded connection check finish before closing.')
+            return
+        if not self._can_discard('close the connection manager'):
             return
         self.closed=True
         if self.poll_id is not None:

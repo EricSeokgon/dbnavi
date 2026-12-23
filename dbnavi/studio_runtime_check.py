@@ -364,6 +364,18 @@ def _exercise_runtime(report):
                     manager.variables['allow_tables'].set('orders')
                     _require(manager._readiness()[:2] == (True, True) and
                              manager.status.get() == saved_status, stage)
+                    saved_bytes = profile_path.read_bytes()
+                    manager.variables['allow_tables'].set('')
+                    _require(manager.revert_button.instate(('!disabled',)), stage)
+                    with patch('tkinter.messagebox.askyesno', side_effect=[False, True]) as confirm:
+                        manager.revert_button.invoke()
+                        _require(manager.variables['allow_tables'].get() == '', stage)
+                        manager.revert_button.invoke()
+                        _require(confirm.call_count == 2, stage)
+                    _require(manager.variables['allow_tables'].get() == 'orders' and
+                             manager.revert_button.instate(('disabled',)) and
+                             manager._readiness()[:2] == (True, True) and
+                             profile_path.read_bytes() == saved_bytes and blocked.call_count == 0, stage)
                 manager.open_button.invoke()
                 _pump(root, manager, stage)
                 app = manager.workspace

@@ -29,6 +29,40 @@ def _create(parent):
             pass  # The successful startup action closes its own root.
 
 
+def _profile_edits(manager, sales, inventory):
+    tree = manager.listbox
+
+    def select(profile):
+        tree.focus(profile.profile_id)
+        tree.selection_set(profile.profile_id)
+        manager.root.update()
+
+    with patch('tkinter.messagebox.askyesno', side_effect=[False, True, True]) as confirm:
+        select(sales)
+        assert manager.selected == sales
+        manager.variables['name'].set('Unsaved sales')
+        select(inventory)
+        confirm.assert_called_once()
+        assert confirm.call_args.kwargs['default'] == 'no'
+        assert manager.selected == sales and tree.selection() == (sales.profile_id,)
+        assert tree.focus() == sales.profile_id
+        assert manager.variables['name'].get() == 'Unsaved sales'
+
+        select(inventory)
+        assert confirm.call_count == 2 and manager.selected == inventory
+        assert manager.variables['name'].get() == inventory.config['name']
+        manager.variables['allow_tables'].set('')
+        assert manager.revert_button.instate(('!disabled',))
+        assert manager.test_button.instate(('disabled',)) and manager.open_button.instate(('disabled',))
+        manager.revert_button.invoke()
+        manager.root.update()
+        assert confirm.call_count == 3 and manager.selected == inventory
+        assert manager.variables['allow_tables'].get() == 'products'
+        assert manager.revert_button.instate(('disabled',))
+        assert manager.test_button.instate(('!disabled',)) and manager.open_button.instate(('!disabled',))
+        assert not manager.busy and manager.workspace is None
+
+
 def _round_trip(manager, profile, tables, sql_path, expected):
     root = manager.root
     manager.listbox.selection_set(profile.profile_id)
@@ -92,15 +126,19 @@ def main():
             manager = ProfileManager(root, store, tk, ttk)
             root.update()
             assert manager.workspace is None
+            _profile_edits(manager, sales, inventory)
             a = (sales, ['customers', 'orders'], folder / 'sales.sql',
                  [('1', '12000'), ('2', '8000'), ('3', '15000')])
             b = (inventory, ['products'], folder / 'inventory.sql',
                  [('1', '18'), ('2', '0'), ('3', '7')])
-            for case in (a, b, a):
-                _round_trip(manager, *case)
+            with patch('tkinter.messagebox.askyesno', return_value=False) as unexpected:
+                for case in (a, b, a):
+                    _round_trip(manager, *case)
+                unexpected.assert_not_called()
         finally:
             root.destroy()
         assert {file: file.read_bytes() for file in folder.iterdir()} == before
+        print('PASS Tk profile switch cancellation, confirmed switch and saved settings recovery')
         print('PASS Tk demo creation, Sales / Inventory / Sales switching, SQL examples and isolation')
 
 
