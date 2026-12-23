@@ -358,7 +358,11 @@ class ProfileManager:
             self.records={}
             children=self.listbox.get_children()
             if children:self.listbox.delete(*children)
-            self.selected=None
+            # Do not turn an unedited, possibly unsupported row into a new draft.
+            if self._has_edits():
+                self.selected=None
+            else:
+                self._set_form(None)
             self.status.set(profile_error(exc,action='load'))
             self._controls()
 
@@ -409,14 +413,16 @@ class ProfileManager:
 
     def _context(self):
         return (self.selected,self.supported_engines,tuple(self._values().items()),
-                self._form_revision,self.status.get())
+                self._form_revision,self.status.get(),self._scope_allowed())
 
     def _same_context(self,context):
-        selected,scope,values,revision,_status=context
+        # Scope must be unchanged. Leaving an unsupported draft is allowed,
+        # while Save, Revert, Delete and Connect require support on entry.
+        selected,scope,values,revision,_status,supported=context
         return (not self.closed and not self.busy and not self._prompting and self.workspace is None
                 and self.selected is selected and self.supported_engines==scope
                 and tuple(self._values().items())==values and self._form_revision==revision
-                and self._scope_allowed())
+                and self._scope_allowed()==supported)
 
     def _context_changed(self,context):
         # Preserve a newer selection/lifecycle result produced by a modal event loop.
