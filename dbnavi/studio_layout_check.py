@@ -273,7 +273,7 @@ def _manager(tk, ttk, dpi):
         _require(len(manager.records) == 2 and store.reads == 1, 'manager')
         controls = (*manager.entries.values(), *manager.pick_buttons.values(),
                     manager.new_button, manager.reload_button, manager.save_button,
-                    manager.delete_button, manager.test_button, manager.open_button)
+                    manager.revert_button, manager.delete_button, manager.test_button, manager.open_button)
         for profile, size in zip(profiles, ((1000, 660), (960, 620))):
             manager.listbox.selection_set(profile.profile_id)
             manager._load(profile)

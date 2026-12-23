@@ -381,11 +381,11 @@ class ScopedManagerTests(unittest.TestCase):
         manager.listbox = Mock()
         manager.listbox.selection.return_value = ()
         manager.listbox.get_children.return_value = ()
-        for name in ('new_button', 'reload_button', 'save_button', 'delete_button', 'test_button', 'open_button'):
+        for name in ('new_button', 'reload_button', 'save_button', 'revert_button', 'delete_button', 'test_button', 'open_button'):
             setattr(manager, name, Mock())
         manager._form_traces = [(variable, variable.trace_add('write', manager._changed))
                                for variable in manager.variables.values()]
-        manager.new()
+        manager._reset_form()
         self.manager = manager
 
     def test_saved_jdbc_is_visible_unchanged_with_specific_disabled_scope(self):

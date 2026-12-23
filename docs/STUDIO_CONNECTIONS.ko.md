@@ -1,4 +1,4 @@
-# DBNavi Studio 연결 관리 (v0.5.0-alpha.8)
+# DBNavi Studio 연결 관리
 
 아래 CLI 예시는 Windows PowerShell의 프로젝트 루트에서 실행합니다. 소스 실행에는
 Python 3.11 이상 및 Tkinter가 필요합니다. Windows 포터블은 Python·Tk를 동봉하며
@@ -47,6 +47,25 @@ Open workspace로 조회 창을 열고 SQL을 실행할 수 있습니다.
 Disconnect / Profiles를 누르면 기존 조회 창을 닫고 연결 관리자로 돌아갑니다.
 새 연결에는 이전 SQL, 바인딩 값, 결과 Grid, 로드한 이력이 남지 않습니다.
 수정은 저장 후 적용되며 Delete는 프로파일만 삭제합니다.
+
+### 저장하지 않은 설정 보호와 복원
+
+이 기능은 [RFC-0039](rfcs/0039-studio-profile-edits.md)를 적용한 개발본부터 사용할 수 있습니다.
+[공개된 alpha.10](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.10)에는 포함되지 않았습니다.
+
+- 저장된 연결을 편집하다 처음 상태로 돌리려면 **Revert changes → Yes**를 선택합니다.
+  허용 테이블을 지우거나 잘못된 경로를 입력해 **Save profile**을 누를 수 없을 때도 복원됩니다.
+  저장소를 다시 읽어 같은 버전인지 확인하며, 자동으로 저장하거나 연결하지 않습니다.
+- 새 프로필은 저장본이 없으므로 **New**로 입력을 초기화합니다.
+  프로필 전환, **New**, **Reload**, 창 닫기에서 입력이 사라질 때는 먼저 확인합니다.
+  **No**가 기본값이며 입력과 기존 선택을 유지합니다. 저장하려면 **No → Save profile**을 누릅니다.
+- 다른 창에서 프로필을 변경하거나 삭제했다면 복원을 중단하고 현재 입력을 남깁니다.
+  필요한 설정을 확인해 둔 뒤 **Reload → Yes**로 목록을 새로 읽습니다.
+- **Delete**는 저장된 프로필을 삭제합니다. 편집만 취소하려면 **Revert changes**를 사용하세요.
+
+[샘플 연결](STUDIO_DEMO.ko.md)에서 **Demo A - Sales**의 **Allowed tables**를 지우고
+**Demo B - Inventory**를 선택해 보세요. **No**를 누르면 판매 프로필에서 편집을 계속할 수 있습니다.
+**Revert changes → Yes**를 누르면 허용 테이블이 복원되고 **Test connection**을 다시 누를 수 있습니다.
 
 ### 입력 준비 안내와 버튼 상태
 
