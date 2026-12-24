@@ -17,6 +17,8 @@ KEYBOARD_HELP = (
     'SQL editor\n'
     'Tab: Insert a tab character. Existing Ctrl+Tab focus movement is unchanged.\n'
     'Ctrl+F: Find literal text in the active SQL editor. Esc: Close find.\n'
+    'Ctrl+H: Replace the highlighted match or all matches in the active query.\n'
+    'Ctrl+Z in SQL or Undo in Replace: Undo the last edit, including Replace all.\n'
     'F3 / Shift+F3: Next / previous match. Enter / Shift+Enter also work in Find.\n'
     'Ctrl+O: Open SQL text.\n'
     'Ctrl+S / Ctrl+Shift+S: Save SQL text / save SQL text as.\n'

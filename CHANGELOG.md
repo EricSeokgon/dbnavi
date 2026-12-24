@@ -2,6 +2,24 @@
 
 Source snapshots are recorded here; published releases are listed separately on [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases).
 
+## [0.5.0-alpha.13] - 2026-12-24
+
+### Replace text in the active SQL query
+
+Press **Ctrl+H** in the SQL editor. Use **F3** or **Shift+F3** to review
+matches, then choose **Replace** for the highlighted match or **Replace all**
+for the whole tab. **Undo** or **Ctrl+Z** in the editor reverses the last
+edit, including a full **Replace all**, in one step.
+
+- Matching includes comments and quoted strings. An empty replacement
+  deletes the matched text. If the result would exceed 16 KiB in UTF-8,
+  the entire edit is rejected.
+- Replacing text leaves files, bind values and returned rows unchanged.
+  Saving and running SQL remain separate actions. Core Read stays at
+  `0.1.0-draft`. The Python package version is `0.5.0a13`.
+
+[한국어 SQL 가이드](https://github.com/EricSeokgon/dbnavi/blob/v0.5.0-alpha.13/docs/STUDIO_SQL.ko.md) · [Replacement behavior](https://github.com/EricSeokgon/dbnavi/blob/v0.5.0-alpha.13/docs/rfcs/0041-studio-sql-replace.md)
+
 ## [0.5.0-alpha.12] - 2026-12-23
 
 ### Find text in a SQL query

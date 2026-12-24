@@ -4,15 +4,15 @@
 
 [English](README.md) · [한국어](README.ko.md) · [Studio guide](docs/STUDIO.ko.md) · [Development status](docs/STUDIO_STATUS.ko.md) · [Roadmap](docs/ROADMAP.ko.md)
 
-[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.12-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.13-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.5.0-alpha.12`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.5.0-alpha.13`** · **Specification: `0.1.0-draft`**
 
-**New in the alpha.12 source** · Press **Ctrl+F** in the SQL editor to
-find text in the current query. **F3** and **Shift+F3** cycle through
-matches. **Esc** returns focus to the editor. Finding text leaves SQL,
-bindings and returned rows unchanged. [SQL guide](docs/STUDIO_SQL.ko.md)
-· [Search behavior](docs/rfcs/0040-studio-sql-find.md)
+**New in the alpha.13 source** · Press **Ctrl+H** in the SQL editor to
+replace the highlighted match or every match in the active query.
+**Undo** reverses a whole **Replace all** in one step. Editing leaves the
+file, bind values and previous results unchanged.
+[SQL guide](docs/STUDIO_SQL.ko.md) · [Replacement behavior](docs/rfcs/0041-studio-sql-replace.md)
 
 **Try it** · Run `DBNaviStudio.exe` from the extracted portable ZIP or
 `Start_Studio.cmd` from source with Python 3.11+ and Tk. Choose **Create demo
@@ -20,9 +20,9 @@ profiles** to try [Sales and Inventory](docs/STUDIO_DEMO.ko.md) in a new folder.
 
 **Windows downloads** · [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases)
 lists published ZIPs, checksums and build evidence. The
-[alpha.11 portable](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.11)
-includes [profile recovery](docs/STUDIO_CONNECTIONS.ko.md) and predates
-**Find SQL**. Check `manifest.json` for your build's version and source commit.
+[alpha.12 portable](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.12)
+includes **Find SQL** (**Ctrl+F**). Replacement requires alpha.13 or later.
+Check `manifest.json` for your build's version and source commit.
 
 [Main version](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [Development version](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [Version policy](docs/VERSIONING.md)
 
@@ -115,7 +115,7 @@ checksum and validation record. Each later main commit requires its own CI evide
 | Metadata and query extensions | Declared FK metadata, PostgreSQL canonical result values, business glossary, structured FK joins/aggregates, non-executing Explain, audit and diagnostics | [Extension specifications](spec/README.md). Explicit capability/opt-in and source-specific limits |
 | Studio connections | Local profile create/edit/delete/test/open, workspace switching, optional Audit DB and Java executable; syntax readiness, fixed field hints and guarded confirmation dialogs | [Connections](docs/STUDIO_CONNECTIONS.ko.md), [RFC-0037](docs/rfcs/0037-studio-connection-guidance.md). No saved passwords; readiness does not probe files or establish connectivity. Exact feature Reference and Java/PostgreSQL gates passed |
 | Explorer and ERD | Visible table filtering, column/PK/FK details, declared relation diagrams and drill-down | [ERD](docs/STUDIO_ERD.ko.md). No inferred relationships or schema editing |
-| SQL workspace and files | Up to five tabs, formatting/completion, bind values, local result search/sort, Open SQL / Save SQL / Save SQL as | [SQL guide](docs/STUDIO_SQL.ko.md). UTF-8 SQL text only, 16 KiB; no automatic session restore |
+| SQL workspace and files | Up to five tabs, find and replace, formatting/completion, bind values, local result search/sort, Open SQL / Save SQL / Save SQL as | [SQL guide](docs/STUDIO_SQL.ko.md). UTF-8 SQL text only, 16 KiB, no automatic session restore |
 | Keyboard and file selection | F6 focus movement, Ctrl+F6 workspace views, SQL-only Ctrl+PageUp/Down query tabs, F1 help; guarded profile Browse and fixed error guidance | [Windows guide](docs/STUDIO_WINDOWS.ko.md). Navigation does not dispatch reads or model requests |
 | Scaled layout | Font-measured table rows, action-group reflow, wrapped guidance and local focus-revealing scroll areas in startup, profiles and ordinary workspace views | [RFC-0035](docs/rfcs/0035-studio-scaled-layout.md). Fresh-root synthetic Tk 100%/125%/150% checks passed; native Windows DPI and monitor transitions remain separate. ERD canvas card typography and the synthetic-change operator are excluded |
 | Displayed CSV | Export the current tab's returned display cells in their filtered/sorted order | [SQL guide](docs/STUDIO_SQL.ko.md). Bounded display copy, up to 16 MiB; preserves display escaping/clipping |

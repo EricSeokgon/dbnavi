@@ -384,6 +384,8 @@ class StudioKeyboardTests(unittest.TestCase):
         self.assertTrue(app.ai_panel.consent.get())
         self.assertEqual(self.state_snapshot(app.active_editor), before)
         self.assertIn('Ctrl+Enter: Explicitly run', KEYBOARD_HELP)
+        self.assertIn('Ctrl+H', KEYBOARD_HELP)
+        self.assertIn('Ctrl+Z', KEYBOARD_HELP)
 
     def test_closed_help_and_dialog_failure_do_not_dispatch_or_expose_exception_text(self):
         app = self.app
