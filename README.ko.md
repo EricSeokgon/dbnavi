@@ -4,14 +4,14 @@
 
 **하나의 인터페이스로 모든 데이터베이스와 AI를 연결합니다.**
 
-[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.12-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
+[![Source version](https://img.shields.io/badge/source-v0.5.0--alpha.13-blue)](VERSION) [![Core Read specification](https://img.shields.io/badge/spec-0.1.0--draft-informational)](spec/README.md)
 
-**Source version: `v0.5.0-alpha.12`** · **Specification: `0.1.0-draft`**
+**Source version: `v0.5.0-alpha.13`** · **Specification: `0.1.0-draft`**
 
-**alpha.12 소스의 새 기능** · SQL 편집기에서 **Ctrl+F**로 현재 쿼리의 본문을 검색합니다.
-**F3**와 **Shift+F3**로 다음·이전 위치로 이동하고 **Esc**로 편집기에 돌아옵니다.
-찾기는 SQL, 바인딩 값, 조회 결과를 변경하지 않습니다.
-[SQL 편집기 가이드](docs/STUDIO_SQL.ko.md) · [검색 동작과 검증 범위](docs/rfcs/0040-studio-sql-find.md)
+**alpha.13 소스의 새 기능** · SQL 편집기에서 **Ctrl+H**를 누르면 현재 쿼리에서
+강조된 한 곳만 바꾸거나 일치하는 곳을 모두 바꿀 수 있습니다. **Undo**를 한 번 누르면
+**Replace all**로 바꾼 내용을 한꺼번에 되돌립니다. 파일, 바인딩 값과 기존 조회 결과는 그대로 유지됩니다.
+[SQL 편집기 가이드](docs/STUDIO_SQL.ko.md) · [바꾸기 동작과 검증 범위](docs/rfcs/0041-studio-sql-replace.md)
 
 **샘플 실행** · Windows 포터블은 압축을 풀고 `DBNaviStudio.exe`로,
 소스는 Python 3.11 이상과 Tk가 설치된 환경에서 `Start_Studio.cmd`로 시작합니다.
@@ -19,8 +19,8 @@
 
 **Windows 다운로드** · [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases)에서
 게시된 버전별 ZIP과 체크섬, 빌드 기록을 확인할 수 있습니다.
-[alpha.11 포터블](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.11)은
-[연결 설정 복원](docs/STUDIO_CONNECTIONS.ko.md)을 지원하며 **Find SQL**은 포함하지 않습니다.
+[alpha.12 포터블](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.12)에서는
+**Ctrl+F**로 SQL 본문을 찾을 수 있습니다. 바꾸기는 alpha.13부터 지원합니다.
 포터블의 버전과 소스 커밋은 `manifest.json`에 기록됩니다.
 
 [기본 브랜치 버전](https://github.com/EricSeokgon/dbnavi/blob/main/VERSION) · [개발 브랜치 버전](https://github.com/EricSeokgon/dbnavi/blob/develop/VERSION) · [변경 이력](CHANGELOG.md) · [Releases](https://github.com/EricSeokgon/dbnavi/releases) · [Tags](https://github.com/EricSeokgon/dbnavi/tags) · [버전 정책](docs/VERSIONING.md)
@@ -79,7 +79,7 @@ SQL 파일([#82](https://github.com/EricSeokgon/dbnavi/pull/82)),
 | Core Read·연동 | 기능 확인, 허용 테이블·메타데이터, 제한된 파라미터 조회. SQLite 및 Java 21/JDBC PostgreSQL, JSON CLI, 선택형 MCP SDK v2 stdio | [명세](spec/README.md) · [Java/JDBC](java-core/README.md) |
 | 메타데이터·선택 확장 | 객체 ID·선언 FK, PostgreSQL 범용 결과 값, 업무 용어 사전, FK 기반 관계형 읽기, 비실행 Explain | [RFC 목록](docs/rfcs/) · [기능 발견](spec/examples/capabilities.json) |
 | Studio 연결·탐색·ERD | 로컬 프로필 CRUD·접속 검사·작업공간 전환, 입력별 준비 안내·미저장 연결 차단, 허용 객체 탐색, 선언 FK 관계도, 선택형 감사 파일 | [연결](docs/STUDIO_CONNECTIONS.ko.md) · [ERD](docs/STUDIO_ERD.ko.md) |
-| SQL 편집·파일 | 최대 5개 탭, 강조·정리·메타데이터 완성, 결과 검색·정렬, SQL 본문 열기·저장·다른 이름 저장, 미저장 변경 확인 | [SQL 가이드](docs/STUDIO_SQL.ko.md) |
+| SQL 편집·파일 | 최대 5개 탭, 본문 찾기 및 바꾸기, 강조·정리·메타데이터 완성, 결과 검색·정렬, SQL 본문 열기·저장·다른 이름 저장, 미저장 변경 확인 | [SQL 가이드](docs/STUDIO_SQL.ko.md) |
 | 키보드·파일 선택 | F6 포커스 이동, Ctrl+F6 화면 전환, SQL 안의 Ctrl+PageUp/Down 쿼리 탭 전환, F1 도움말. 프로필 Browse 상태 검사·고정 오류 안내 | [Windows 가이드](docs/STUDIO_WINDOWS.ko.md) |
 | 배율·화면 접근 | 글꼴을 측정한 표 행 높이, 작업 버튼 줄바꿈, 시작·연결 폼·일반 작업공간의 로컬 스크롤과 포커스 표시 | [배율 대응 RFC](docs/rfcs/0035-studio-scaled-layout.md). 새 창의 합성 Tk 배율 검사이며 실제 OS DPI 전환은 별도 |
 | 표시 결과 CSV | 현재 탭에 반환된 표시 셀을 현재 검색·정렬 순서로 저장. DB 전체나 잘린 원문을 추가 조회하지 않음 | [CSV 계약](docs/rfcs/0032-studio-csv-export.md) |

@@ -1,7 +1,7 @@
 # DBNavi Studio SQL Editor 실행 가이드
 
-**v0.5.0-alpha.12**부터 현재 SQL 탭의 본문을 **Ctrl+F**로 검색할 수 있습니다.
-공개된 [alpha.11](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.11)에는 이 기능이 없습니다.
+**v0.5.0-alpha.13**부터 **Ctrl+H**로 현재 탭의 SQL 본문을 찾아 바꿀 수 있습니다.
+[alpha.12](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.12)부터 지원하는 **Ctrl+F**는 찾기를 엽니다.
 기존 읽기 전용 정책과 Core Read `0.1.0-draft`는 유지됩니다.
 
 ### 이전 기능의 검증 기록
@@ -75,6 +75,26 @@ WHERE amount > ?
 SQL 문장, 커서, 저장 상태, 결과 필터를 변경하지 않으며 DB 조회나 AI 요청도 보내지 않습니다.
 탭을 전환하거나 다른 SQL 파일을 열면 검색어를 지웁니다. 파일 열기를 취소하면 유지합니다.
 조회 결과는 별도의 **Search returned cells**에서 검색하세요. [설계 및 검사](rfcs/0040-studio-sql-find.md)
+
+### 한 곳만 바꾸거나 모두 바꾸기
+
+위 SQL에서 두 번째 `amount`만 바꿔 본 뒤 두 곳을 한 번에 바꿔 봅니다.
+
+1. 편집기에서 **Ctrl+H**를 누르거나 찾기에서 **Replace…**를 선택합니다.
+   찾을 내용에 `amount`, 바꿀 내용에 `customer_id`를 입력합니다.
+2. **F3**로 `2 / 2`를 선택하고 **Replace**를 누릅니다.
+   두 번째 줄만 `WHERE customer_id > ?`로 바뀝니다. **Undo**로 되돌립니다.
+3. **Replace all**을 누르면 두 줄의 `amount`가 모두 `customer_id`로 바뀝니다.
+   **Esc**로 편집기에 돌아온 뒤 **Ctrl+Z**를 한 번 누르면 두 곳이 모두 원래대로 돌아옵니다.
+
+**바꿀 내용을 비워 두면 일치하는 텍스트가 삭제됩니다.** 검색어와 바꿀 내용은 각각 한 줄에
+최대 256자입니다. **Match case** 설정이 적용되며 주석과 따옴표 안의 텍스트도 바뀝니다.
+전체 바꾸기는 처음 찾은 위치만 한 번씩 처리합니다. 변경 후 본문이 UTF-8 기준 16 KiB를
+넘으면 아무 곳도 바꾸지 않습니다.
+
+변경한 본문은 직접 저장해야 파일에 반영됩니다. 바인딩 값은 그대로이며 화면의 조회 결과는
+이전 실행 결과입니다. 쿼리 탭을 전환하거나 SQL 파일을 열면 두 입력값과 실행 취소 기록이
+초기화되므로, 되돌리려면 탭을 옮기기 전에 실행하세요. [바꾸기 설계 및 검사](rfcs/0041-studio-sql-replace.md)
 
 ## 2. SQL 파일 열기·저장
 

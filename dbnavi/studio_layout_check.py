@@ -459,18 +459,25 @@ def _workspace(tk, ttk, dpi):
                 else:
                     _controls(root, actions, section)
                 if section == 'sql':
-                    # Exercise wrapping and focus reveal with the normally
-                    # hidden search row expanded and its count populated.
+                    # Exercise wrapping and focus reveal in both rows without
+                    # applying an edit to the active query.
                     find = app.sql_find
                     find.button.invoke()
                     find.term.set('amount')
                     _settle(root, section)
                     _require(find.visible and find.status.get().startswith('1 / 2'), section)
                     _controls(root, (find.entry, find.case_button, find.previous_button,
-                                     find.next_button, find.close_button), section)
+                                     find.next_button, find.replace_toggle, find.close_button), section)
+                    find.replace_toggle.invoke()
+                    find.replacement.set('총액')
+                    _settle(root, section)
+                    _require(find.replacing and find.term.get() == 'amount', section)
+                    _controls(root, (find.replace_entry, find.replace_button,
+                                     find.replace_all_button, find.undo_button), section)
                     find.close_button.invoke()
                     _settle(root, section)
-                    _require(not find.visible and not find.frame.winfo_ismapped(), section)
+                    _require(not find.visible and not find.frame.winfo_ismapped()
+                             and not find.replacing and not find.replacement.get(), section)
                 for widget in text_widgets:
                     _focus(root, widget, 'ai_text' if section == 'ai' else section,
                            complete=False)

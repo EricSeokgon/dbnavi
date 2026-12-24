@@ -156,8 +156,30 @@ def _exercise_keyboard(root, app, stage):
     app._save_editor()
     first_values = saved_state(first)
     consent = app.ai_panel.consent.get()
-    with patch.object(app.client.service, 'call', side_effect=unexpected) as source:
+    with patch.object(app.client.service, 'call', side_effect=unexpected) as source, \
+            patch('dbnavi.studio.save_sql_file', side_effect=unexpected) as save:
         app.tabs.select(app.query_tab)
+        # Change both occurrences in the saved query once, even though the
+        # replacement includes the search term. One undo restores its baseline.
+        find = app.sql_find
+        original = first.saved_sql
+        _require(not first.dirty and original.count('amount') == 2, stage)
+        _keyboard_event(root, app.sql, '<Control-h>', stage)
+        _require(find.visible and find.replacing and root.focus_get() == find.entry, stage)
+        find.entry.insert(0, 'AMOUNT')
+        find.replace_entry.insert(0, 'amount_원')
+        root.update()
+        find.replace_all_button.invoke()
+        root.update()
+        _require(app.sql.get('1.0', 'end-1c') == first.sql == original.replace('amount', 'amount_원')
+                 and first.dirty and first.saved_sql == original and first.grid is first_values[4]
+                 and app.result_search.get() == first_values[5], stage)
+        _keyboard_event(root, app.sql, '<Control-z>', stage)
+        _require(app.sql.get('1.0', 'end-1c') == original and saved_state(first) == first_values, stage)
+        _keyboard_event(root, find.replace_entry, '<Escape>', stage)
+        _require(not find.visible and not find.replacing and not find.term.get()
+                 and not find.replacement.get() and root.focus_get() == app.sql, stage)
+
         app.new_query()
         root.update()
         second = app.active_editor
@@ -181,7 +203,6 @@ def _exercise_keyboard(root, app, stage):
 
         # Find must consume Enter and F3 without using the editor selection,
         # moving its insertion point or sending the query to the source.
-        find = app.sql_find
         cursor = app.sql.index('insert')
         _keyboard_event(root, app.sql, '<Control-f>', stage)
         _require(find.visible and root.focus_get() == find.entry, stage)
@@ -204,14 +225,30 @@ def _exercise_keyboard(root, app, stage):
                  and app.sql.index('insert') == cursor and not app.sql.tag_ranges('sel')
                  and app.sql.get('1.0', 'end-1c') == text, stage)
 
-        # A hit after Korean text and an emoji must stay aligned and disappear on tab change.
+        # The second hit, not the first, must be edited. Undo must leave the
+        # preceding Tab keystroke intact, including text after the emoji.
         find.button.invoke()
+        find.term.set('amount')
+        _keyboard_event(root, find.entry, '<Control-h>', stage)
+        _require(find.replacing and root.focus_get() == find.replace_entry, stage)
+        find.replace_entry.insert(0, '금액')
+        _keyboard_event(root, find.replace_entry, '<F3>', stage)
+        find.replace_button.invoke()
+        root.update()
+        _require(app.sql.get('1.0', 'end-1c') == second.sql == text.replace('WHERE amount', 'WHERE 금액')
+                 and second.dirty and app.parameters.get() == '[42]', stage)
+        find.undo_button.invoke()
+        root.update()
+        _require(app.sql.get('1.0', 'end-1c') == second.sql == text, stage)
+
+        # A hit after Korean text and an emoji must stay aligned and disappear on tab change.
         find.term.set('keyboard')
         root.update()
         span = app.sql.tag_ranges(find.tag)
         _require(len(span) == 2 and app.sql.get(*span) == 'keyboard', stage)
-        _keyboard_event(root, find.entry, '<Control-Prior>', stage)
-        _require(not find.visible and not find.term.get() and not app.sql.tag_ranges(find.tag), stage)
+        _keyboard_event(root, find.replace_entry, '<Control-Prior>', stage)
+        _require(not find.visible and not find.replacing and not find.term.get()
+                 and not find.replacement.get() and not app.sql.tag_ranges(find.tag), stage)
         _require(app.active_editor is first, stage)
         _require(saved_state(first) == first_values, stage)
         _require(first.grid is first_values[4], stage)
@@ -256,6 +293,7 @@ def _exercise_keyboard(root, app, stage):
             for flag in ('busy', 'closed'):
                 setattr(app, flag, True)
                 _keyboard_event(root, app.sql, '<Control-f>', stage)
+                _keyboard_event(root, app.sql, '<Control-h>', stage)
                 _require(not find.visible, stage)
                 _keyboard_event(root, app.sql, '<Control-Next>', stage)
                 _keyboard_event(root, app.sql, '<Control-F6>', stage)
@@ -264,7 +302,7 @@ def _exercise_keyboard(root, app, stage):
         finally:
             app.busy = app.closed = False
         _require(app.sql.get('1.0', 'end-1c') == text, stage)
-        _require(source.call_count == 0, stage)
+        _require(source.call_count == save.call_count == 0, stage)
         # Restore the disposable second tab to its empty baseline before closing.
         app.sql.delete('1.0', 'end')
         app.parameters.set('[]')
