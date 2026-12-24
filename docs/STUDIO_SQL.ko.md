@@ -1,11 +1,12 @@
 # DBNavi Studio SQL Editor 실행 가이드
 
-SQL workspace는 기존 v0.5.0-alpha.4 편집기와 읽기 전용 정책을 사용합니다.
-[RFC-0031](rfcs/0031-studio-sql-files.md)은 명시적인 SQL 파일
-열기·저장을 추가합니다. **파일 기능 구현·로컬 회귀·기능 커밋의 원격 CI 검증을
-완료했습니다(Unreleased).** 소스 버전은 `v0.5.0-alpha.8`, Core Read는 `0.1.0-draft`를 유지합니다.
-DB 조회에는 합성 SQLite 또는 로컬 PostgreSQL 테스트 DB를 사용합니다.
+**v0.5.0-alpha.12**부터 현재 SQL 탭의 본문을 **Ctrl+F**로 검색할 수 있습니다.
+공개된 [alpha.11](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.11)에는 이 기능이 없습니다.
+기존 읽기 전용 정책과 Core Read `0.1.0-draft`는 유지됩니다.
 
+### 이전 기능의 검증 기록
+
+[RFC-0031](rfcs/0031-studio-sql-files.md)에서 SQL 파일 열기·저장을 추가했습니다.
 검증 대상은 [PR #82](https://github.com/EricSeokgon/dbnavi/pull/82)의
 `8c2a642c5c6e23bc52d0af2dd471a76cba56f1cc`이며,
 [Reference](https://github.com/EricSeokgon/dbnavi/actions/runs/48433824207)와
@@ -13,10 +14,8 @@ DB 조회에는 합성 SQLite 또는 로컬 PostgreSQL 테스트 DB를 사용합
 CI가 성공했습니다. Windows 컨트롤러 검사와 실제 Linux Tk SQLite/PostgreSQL
 검증은 사용자 Windows의 수동 사용성 확인과 구분합니다.
 
-새 Unreleased 증분인 **Export displayed CSV**는
-[RFC-0032](rfcs/0032-studio-csv-export.md)에 따라 추가했습니다. 아래 CSV 절은 계약과
-사용 흐름을 설명합니다. **CSV 구현·로컬 회귀·기능 커밋의 원격 CI 검증을
-완료했습니다(Unreleased).** [PR #83](https://github.com/EricSeokgon/dbnavi/pull/83)의
+[RFC-0032](rfcs/0032-studio-csv-export.md)에서 **Export displayed CSV**를 추가했습니다.
+[PR #83](https://github.com/EricSeokgon/dbnavi/pull/83)의
 `8f6e53f3271b90f810000734e5de4766cb7c6ba5`에서
 [Reference](https://github.com/EricSeokgon/dbnavi/actions/runs/48442216299)와
 [Java/PostgreSQL](https://github.com/EricSeokgon/dbnavi/actions/runs/48442216224)
@@ -54,6 +53,28 @@ SQL workspace 안에서 **Ctrl+PageUp / Ctrl+PageDown**으로 이전 / 다음 �
 **Ctrl+F6 / Ctrl+Shift+F6**는 작업공간 화면을 전환하며 **F1**은 도움말을 엽니다.
 이 이동 키와 기존 **Ctrl+Enter 조회 실행**을 구분합니다.
 [키보드 가이드](STUDIO_WINDOWS.ko.md) · [RFC-0034](rfcs/0034-studio-keyboard-file-picker.md)
+
+### 현재 SQL 본문 찾기
+
+SQL 편집기에서 아래 문장을 입력합니다. 조회를 실행할 필요는 없습니다.
+
+```sql
+SELECT amount FROM orders
+WHERE amount > ?
+```
+
+1. **Ctrl+F** 또는 **Find SQL**을 누르고 `AMOUNT`를 입력합니다. 첫 번째 `amount`에 색이 표시되고
+   `1 / 2`와 1행 8열이 표시됩니다. 한 줄을 선택하고 열면 선택한 텍스트가 검색어로 들어갑니다.
+2. **F3** 또는 찾기 입력 칸의 **Enter**로 두 번째 위치(2행 7열)로 이동합니다.
+   끝에서 한 번 더 누르면 처음으로 돌아옵니다. 역방향은 **Shift+F3** 또는 **Shift+Enter**입니다.
+3. **Match case**를 켜면 대문자와 소문자를 구분하므로 이 예제에는 `No matches`가 표시됩니다.
+4. **Esc** 또는 **Close find**로 검색어와 강조 표시를 지우고 편집기로 돌아갑니다.
+
+본문 찾기는 16 KiB 이내 SQL에서 주석과 문자열을 포함해 한 줄 최대 256자의 검색어를 그대로 찾습니다.
+`.`, `*`, `?` 같은 기호도 일반 문자로 처리하며 서로 겹치는 위치는 중복 집계하지 않습니다.
+SQL 문장, 커서, 저장 상태, 결과 필터를 변경하지 않으며 DB 조회나 AI 요청도 보내지 않습니다.
+탭을 전환하거나 다른 SQL 파일을 열면 검색어를 지웁니다. 파일 열기를 취소하면 유지합니다.
+조회 결과는 별도의 **Search returned cells**에서 검색하세요. [설계 및 검사](rfcs/0040-studio-sql-find.md)
 
 ## 2. SQL 파일 열기·저장
 

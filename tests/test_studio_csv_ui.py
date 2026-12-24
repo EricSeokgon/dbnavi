@@ -28,6 +28,7 @@ class StudioCSVUITests(unittest.TestCase):
         directory=tempfile.TemporaryDirectory();self.addCleanup(directory.cleanup)
         self.directory=Path(directory.name)
         app=StudioApp.__new__(StudioApp)
+        app.sql_find = Mock()
         app.root=Mock();app.busy=False;app.closed=False;app.loading_editor=False
         self.source=Mock()
         app.client=SimpleNamespace(dialect=None,protected_paths=(),service=self.source,

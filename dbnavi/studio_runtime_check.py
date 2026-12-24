@@ -162,7 +162,7 @@ def _exercise_keyboard(root, app, stage):
         root.update()
         second = app.active_editor
         _require(second is not first, stage)
-        text = 'SELECT amount FROM orders WHERE amount > ? -- keyboard 확인'
+        text = 'SELECT amount FROM orders\nWHERE amount > ? -- 확인 😀 keyboard'
         app.sql.insert('1.0', text)
         app.sql.mark_set('insert', 'end-1c')
         app.parameters.set('[42]')
@@ -179,7 +179,39 @@ def _exercise_keyboard(root, app, stage):
         _require(app.root.focus_get() == app.sql, stage)
         _require(app.sql.get('1.0', 'end-1c') == text, stage)
 
-        _keyboard_event(root, app.sql, '<Control-Prior>', stage)
+        # Find must consume Enter and F3 without using the editor selection,
+        # moving its insertion point or sending the query to the source.
+        find = app.sql_find
+        cursor = app.sql.index('insert')
+        _keyboard_event(root, app.sql, '<Control-f>', stage)
+        _require(find.visible and root.focus_get() == find.entry, stage)
+        find.entry.insert(0, 'AMOUNT')
+        root.update()
+        for sequence, hit in ((None, 1), ('<Return>', 2), ('<F3>', 1),
+                              ('<Shift-Return>', 2), ('<Shift-F3>', 1)):
+            if sequence:
+                _keyboard_event(root, find.entry, sequence, stage)
+            span = app.sql.tag_ranges(find.tag)
+            _require(find.status.get().startswith(f'{hit} / 2') and len(span) == 2
+                     and app.sql.get(*span) == 'amount'
+                     and app.sql.index(span[0]) == ('1.7' if hit == 1 else '2.6')
+                     and root.focus_get() == find.entry, stage)
+        find.case_button.invoke()
+        root.update()
+        _require(find.status.get() == 'No matches' and not app.sql.tag_ranges(find.tag), stage)
+        _keyboard_event(root, find.entry, '<Escape>', stage)
+        _require(not find.visible and not find.term.get() and root.focus_get() == app.sql
+                 and app.sql.index('insert') == cursor and not app.sql.tag_ranges('sel')
+                 and app.sql.get('1.0', 'end-1c') == text, stage)
+
+        # A hit after Korean text and an emoji must stay aligned and disappear on tab change.
+        find.button.invoke()
+        find.term.set('keyboard')
+        root.update()
+        span = app.sql.tag_ranges(find.tag)
+        _require(len(span) == 2 and app.sql.get(*span) == 'keyboard', stage)
+        _keyboard_event(root, find.entry, '<Control-Prior>', stage)
+        _require(not find.visible and not find.term.get() and not app.sql.tag_ranges(find.tag), stage)
         _require(app.active_editor is first, stage)
         _require(saved_state(first) == first_values, stage)
         _require(first.grid is first_values[4], stage)
@@ -223,6 +255,8 @@ def _exercise_keyboard(root, app, stage):
         try:
             for flag in ('busy', 'closed'):
                 setattr(app, flag, True)
+                _keyboard_event(root, app.sql, '<Control-f>', stage)
+                _require(not find.visible, stage)
                 _keyboard_event(root, app.sql, '<Control-Next>', stage)
                 _keyboard_event(root, app.sql, '<Control-F6>', stage)
                 _require(app.active_editor is second and app.tabs.select() == str(app.query_tab), stage)

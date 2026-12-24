@@ -2,6 +2,23 @@
 
 Source snapshots are recorded here; published releases are listed separately on [GitHub Releases](https://github.com/EricSeokgon/dbnavi/releases).
 
+## [0.5.0-alpha.12] - 2026-12-23
+
+### Find text in a SQL query
+
+Select a column name in the SQL editor and press **Ctrl+F**. Studio shows
+the current match, total count, line and column in the active query. Use
+**F3** or **Shift+F3** to move through matches, **Match case** to narrow
+the search, and **Esc** to return to SQL.
+
+- Find searches literal text, including strings and comments, without
+  executing SQL or modifying the editor, bind values or result filter.
+- Switching query tabs or opening another SQL file clears the search.
+  The existing SQL file and profile formats and Core Read `0.1.0-draft`
+  are unchanged. The Python package version is `0.5.0a12`.
+
+[한국어 SQL 가이드](https://github.com/EricSeokgon/dbnavi/blob/v0.5.0-alpha.12/docs/STUDIO_SQL.ko.md) · [Search behavior](https://github.com/EricSeokgon/dbnavi/blob/v0.5.0-alpha.12/docs/rfcs/0040-studio-sql-find.md)
+
 ## [0.5.0-alpha.11] - 2026-12-23
 
 ### Keep or restore connection settings

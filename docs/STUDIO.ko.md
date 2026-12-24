@@ -3,7 +3,7 @@
 Studio를 처음 사용한다면 [판매·재고 샘플 가이드](STUDIO_DEMO.ko.md)를 참고하세요. **Create demo profiles**는 [배포된 alpha.9 포터블](https://github.com/EricSeokgon/dbnavi/releases/tag/v0.5.0-alpha.9) 이후에 추가한 기능입니다.
 
 실행 가능한 Python/Tkinter 데스크톱 GUI입니다. 기본 작업공간은
-v0.5.0-alpha.1에서 도입했으며, 아래에는 alpha.2부터 alpha.11까지 추가한
+v0.5.0-alpha.1에서 도입했으며, 아래에는 alpha.2부터 alpha.12까지 추가한
 기능을 함께 안내합니다. 일반 Studio는 기존 읽기 전용 엔진을 재사용합니다.
 별도 합성 변경 창의 범위와 검증 상태는 [개발 현황](STUDIO_STATUS.ko.md)을 참고하십시오.
 아래의 Windows 소스 실행에는 Python 3.11 이상과 Tkinter가 포함된 Python 설치가 필요합니다.
@@ -100,7 +100,11 @@ AI 제안·검토·데모 결과 표시도 별도로 확인했으며, 전체 화
 ## 테이블 검색 및 ERD (alpha.3)
 [ERD 실행 가이드](STUDIO_ERD.ko.md)를 참고하십시오. 표시 대상은 조회 정책상 보이는 테이블의 선언 FK이며 실제 행을 읽지 않습니다.
 
-## SQL Editor 및 결과 탐색 (alpha.4)
+## SQL Editor 및 결과 탐색 (alpha.4부터)
+
+alpha.12부터 SQL 본문에서 **Ctrl+F**를 누르면 현재 탭의 텍스트를 찾을 수 있습니다.
+**F3**와 **Shift+F3**는 일치하는 위치를 순서대로 표시합니다. 조회 결과는 **Search returned cells**에서 검색합니다.
+
 [SQL Editor 실행 가이드](STUDIO_SQL.ko.md)를 참고하십시오. 최대 5개 로컬 편집 탭, 키워드 강조/정리, 명시적 메타데이터 자동완성, 반환 결과 검색/정렬을 제공합니다.
 같은 가이드에서 Open SQL / Save SQL / Save SQL as와
 Export displayed CSV의 파일 형식·확인 절차·검증 범위를 설명합니다.

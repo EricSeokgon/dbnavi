@@ -142,6 +142,7 @@ class Notebook(Widget):
 class StudioKeyboardTests(unittest.TestCase):
     def setUp(self):
         app = StudioApp.__new__(StudioApp)
+        app.sql_find = Mock()
         app.root = Widget('.workspace', kind='Toplevel')
         app.closed = app.busy = app.loading_editor = False
         app.tabs = Notebook('.workspace.views', app.root)
